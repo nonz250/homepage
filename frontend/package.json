@@ -28,7 +28,7 @@
     "open-graph-scraper": "^6.11.0",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
-    "sanitize-html": "^2.18.1",
+    "sanitize-html": "^2.18.2",
     "sass": "^1.57.1",
     "satori": "^0.33.5",
     "subset-font": "^2.5.0",
