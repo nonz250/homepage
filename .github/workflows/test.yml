@@ -8,9 +8,9 @@ name: Test
 #     昇格させる。通常 PR / main push では空文字 (fetch 実行)。
 #
 # paths フィルタ:
-#   - docs-only PR で 3 ジョブ全部が起動するコストを削減するため、
+#   - docs-only PR で全ジョブが起動するコストを削減するため、
 #     workflow trigger に paths allowlist を導入する。`frontend/`, `scripts/`,
-#     `site-articles/`, `.github/workflows/test.yml` のいずれにも
+#     `site-articles/`, `images/`, `.github/workflows/test.yml` のいずれにも
 #     変更がない PR ではジョブが起動しない。required check に紐付ける場合は、
 #     skip 時に check が pending のままになるため branch protection 側で
 #     対象外にするか、必要な check は別の常時起動ジョブで担保すること。
@@ -24,12 +24,14 @@ on:
       - 'frontend/**'
       - 'scripts/**'
       - 'site-articles/**'
+      - 'images/**'
       - '.github/workflows/test.yml'
   pull_request:
     paths:
       - 'frontend/**'
       - 'scripts/**'
       - 'site-articles/**'
+      - 'images/**'
       - '.github/workflows/test.yml'
 
 permissions:
@@ -115,3 +117,26 @@ jobs:
       - name: Assert no external images in build output
         working-directory: ${{ github.workspace }}
         run: bash scripts/assert-no-external-images.sh
+
+  generate-articles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 画像を過去のコミットの時点と比べるため、浅い取得にはできない。
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+          cache: 'npm'
+      - name: Install root dependencies
+        run: npm ci --ignore-scripts
+      - name: Run generator tests
+        run: npm test
+      - name: Generate articles and public
+        run: npm run generate
+      - name: Summarize Qiita articles to be updated
+        if: github.event_name == 'pull_request'
+        # HEAD と比べると、PR に含まれる public/ の変更が一覧に出ない。
+        # main 側のコミットである、マージコミットの 1 つ目の親と比べる。
+        run: bash scripts/summarize-qiita-changes.sh HEAD^1 >> "${GITHUB_STEP_SUMMARY}"
