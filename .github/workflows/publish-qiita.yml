@@ -26,6 +26,19 @@
 # artifact の published-articles にある記事 ID と更新日時を、次の実行の前に main へ
 # 手で反映する。
 #
+# qiita-publish が失敗したときは、やり直す前に、投稿や更新が済んだ記事が無いかを
+# Qiita で確かめる。1 件も無ければ「Re-run failed jobs」でやり直す。あれば、次の
+# 手順で直す。
+#
+#   1. artifact の generated-articles にある public/<slug>.md に、Qiita の記事 ID と
+#      更新日時を書き、main へ手で反映する。値は
+#      https://qiita.com/api/v2/items/<記事 ID> の id と updated_at にある
+#   2. すべての job をやり直す
+#
+# 記事 ID を反映しても「Re-run failed jobs」は使わない。反映する前の artifact を
+# もう一度使うため、新しい記事が二重に投稿される。更新日時が古いままだと、次に
+# その記事を変えたときに qiita-cli が更新を拒む。
+#
 # fork PR ガード:
 #   各 job の先頭 if で fork からの PR を弾く。push トリガーは base 側の
 #   リポジトリからしか動かないが、workflow_dispatch を fork から呼ばれる
