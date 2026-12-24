@@ -11,7 +11,7 @@
 #                   ローカル generate のし忘れはここで検出して publish を止める。
 # - qiita-publish : npm install -g 経由の qiita-cli を直接叩いて Qiita へ publish。
 #                   QIITA_TOKEN は publish step の env スコープにのみ渡す。
-#                   publish 直後に sync で pull された UUID basename と
+#                   publish 直後に sync で pull された記事と
 #                   public/.remote/ を明示削除し、限定共有記事の漏洩を遮断。
 # - auto-commit   : qiita-cli が `public/<slug>.md` に書き戻した記事 ID の差分
 #                   のみを [skip ci] 付きで push する。main の branch ruleset
@@ -132,8 +132,7 @@ jobs:
       - name: Install qiita-cli
         # 公式 composite action (increments/qiita-cli/actions/publish) は最後に
         # `git add ./public/*` を実行するが、当リポジトリは .gitignore で
-        # `/public/[a-f0-9]*.md` (Qiita 上の既存記事の UUID basename) を除外し
-        # ているため、composite action の git add が exit 1 になる。
+        # `public/<記事 ID>.md` (Qiita 上の既存記事) を除外しているため、composite action の git add が exit 1 になる。
         # composite action 内部の publish コマンドだけを直接実行する。
         run: npm install -g @qiita/qiita-cli@1.8.0
 
@@ -143,13 +142,13 @@ jobs:
           QIITA_TOKEN: ${{ secrets.QIITA_TOKEN }}
         run: qiita publish --all --root .
 
-      - name: Remove synced UUID drafts and remote cache
+      - name: Remove synced Qiita articles and remote cache
         # qiita publish は内部で sync-articles-from-qiita を走らせ、Qiita 上の
-        # 既存記事 (限定共有含む可能性あり) を `public/<uuid>.md` に pull する。
-        # 限定共有記事の漏洩を防ぐため、UUID basename と public/.remote/ を
+        # 既存記事 (限定共有含む可能性あり) を `public/<記事 ID>.md` に pull する。
+        # 限定共有記事の漏洩を防ぐため、記事 ID の名前のファイルと public/.remote/ を
         # auto-commit 前に必ず削除する (.gitignore + この削除で二重防御)。
         run: |
-          find public -maxdepth 1 -type f -regextype posix-extended -regex '.*/[a-f0-9]+\.md$' -print -delete || true
+          find public -maxdepth 1 -type f -regextype posix-extended -regex '.*/[a-f0-9]{20}\.md$' -print -delete || true
           rm -rf public/.remote
 
       - name: Upload published public/ (with qiita ids written back)
@@ -157,7 +156,7 @@ jobs:
         # フロントマター `id` フィールドに書き戻す。この変更を auto-commit job に
         # 受け渡さないと、リポジトリには id 空のまま残り、次回 publish で再び
         # 新規記事として作成されてしまう (Qiita 上に同一記事が量産される)。
-        # UUID drafts 削除と public/.remote 除去後の状態を artifact 化することで、
+        # sync された記事と public/.remote 除去後の状態を artifact 化することで、
         # 漏洩リスクを避けつつ id 書き戻しのみを永続化する。
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

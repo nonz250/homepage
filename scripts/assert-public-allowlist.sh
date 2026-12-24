@@ -6,7 +6,7 @@
 # 登録された qiitaSlug 集合に含まれていることを検査する。
 # 下記のような事故を防ぐ fail-closed:
 #
-#   - qiita-cli sync が UUID basename を勝手に書き込んだ場合
+#   - qiita-cli sync が記事 ID の名前のファイルを勝手に書き込んだ場合
 #   - 原典から削除された記事が public/ に取り残された場合
 #   - 手動で追加されたテスト用ファイルが残っていた場合
 #

@@ -7,12 +7,14 @@ node_modules/
 # 含むことがあるため、漏洩リスクを避けて追跡しない。
 public/.remote/
 
-# Qiita から sync された UUID basename の記事ファイル。generator 出力では
-# ない (原典外) ため追跡しない。basename は 16 進小文字 32 桁 UUID 様。
-/public/[a-f0-9]*.md
+# Qiita から sync された、16 進小文字 20 桁の記事 ID を名前に持つファイル。
+# generator の出力ではないため追跡しない。gitignore には桁数を指定する
+# 書き方が無いため、20 回繰り返す。`*` で短く書くと、`a`〜`f` か数字で始まる
+# qiitaSlug の記事まで無視され、投稿後の記事 ID がコミットされない。
+/public/[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9].md
 
 # ただし allowlist マニフェスト (public/.allowlist) は追跡する。
-# 上の /public/[a-f0-9]*.md には dotfile は含まれないが、明示で残す。
+# 上の行には dotfile は含まれないが、明示で残す。
 !public/.allowlist
 
 # Nuxt のビルド成果物 / キャッシュ。
