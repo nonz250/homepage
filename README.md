@@ -129,9 +129,6 @@ generator (`scripts/generate.ts`) が派生生成する成果物である (Zenn 
   slug として使われる。Zenn / Qiita 側の basename は `zennSlug` /
   `qiitaSlug` で独立に指定する (Zenn は過去に公開した slug を保持できる)。
 - `zennSlug` 同士 / `qiitaSlug` 同士で衝突すると **ビルドが失敗する**。
-- 詳細な設計根拠は ADR
-  `frontend/docs/decisions/phase-3-qiita-crosspost.md` を参照
-  (旧 `site-only-articles.md` は Superseded)。
 
 ## サポートしている Zenn 記法 (Phase 2 時点)
 
@@ -163,8 +160,6 @@ generator (`scripts/generate.ts`) が派生生成する成果物である (Zenn 
 コードブロックのファイル名指定 (` ```ts:index.ts `) はビルドこそ通るが、
 `ts:index.ts` 全体が言語名と解釈されてシンタックスハイライトが効かない。
 本サイトではファイル名を表示する仕組みもないため、言語名だけを書くこと。
-
-詳細な設計は ADR `frontend/docs/decisions/phase-2-zenn-syntax.md` を参照。
 
 ## タグ別一覧ページ
 

@@ -19,7 +19,7 @@ import type { Root, RootContent } from 'mdast'
  *     `paragraph(body)`, `</details>`) に差し替える。
  *   - 段落をまたいでコンテナがある (空行を含む本文) ケースは、remark-parse
  *     が別 paragraph として扱う。このケースは本 transform では **暫定通過**
- *     とし、ADR に preview 検証後 throw の方針を明記する予定 (指示書より)。
+ *     とし、Qiita の preview で表示が崩れると確認できたら throw に切り替える。
  *     現段階では "単一 paragraph に閉じたコンテナ" のみを変換対象とし、
  *     それ以外は text のまま残す。
  */
