@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { articleFrontmatterSchema } from '../../content/schema/article'
+import { isArticleVisibleNow } from '../../utils/article/articleVisibility'
 import { comparePublishedAtDesc } from '../../utils/article/comparePublishedAt'
 import { buildRssFeed } from '../../utils/rss/buildRssFeed'
 
@@ -12,6 +14,12 @@ import { buildRssFeed } from '../../utils/rss/buildRssFeed'
 
 /** 公開日時。日本時間の 2026-01-01 21:00 */
 const PUBLISHED_AT_MS = Date.parse('2026-01-01T12:00:00Z')
+
+/** 公開日時の直前と直後を表す最小の差 */
+const ONE_MILLISECOND = 1
+
+/** 日時を解釈できれば必ず公開と判定される、十分に後の時刻 */
+const FAR_FUTURE_MS = Date.parse('2099-01-01T00:00:00Z')
 
 /** `PUBLISHED_AT_MS` と同じ時刻を表す、原稿での 3 通りの書き方 */
 const SAME_INSTANT_NOTATIONS = [
@@ -41,6 +49,51 @@ describe.each([
 
   it('runs in the stubbed time zone', () => {
     expect(new Date(LOCAL_DATE_TIME).toISOString()).toBe(localDateTimeInUtc)
+  })
+
+  describe('visibility', () => {
+    describe.each(SAME_INSTANT_NOTATIONS)('published_at: %s', (published_at) => {
+      const article = { published: true, published_at }
+
+      it('is hidden just before the publish time', () => {
+        expect(
+          isArticleVisibleNow(article, PUBLISHED_AT_MS - ONE_MILLISECOND),
+        ).toBe(false)
+      })
+
+      it('is visible exactly at the publish time', () => {
+        expect(isArticleVisibleNow(article, PUBLISHED_AT_MS)).toBe(true)
+      })
+
+      it('is visible just after the publish time', () => {
+        expect(
+          isArticleVisibleNow(article, PUBLISHED_AT_MS + ONE_MILLISECOND),
+        ).toBe(true)
+      })
+    })
+
+    it.each(['2026-01-01 25:00', 'abc'])(
+      'hides an article whose published_at is unreadable: %s',
+      (published_at) => {
+        expect(
+          isArticleVisibleNow({ published: true, published_at }, FAR_FUTURE_MS),
+        ).toBe(false)
+      },
+    )
+  })
+
+  describe('site schema', () => {
+    it.each(SAME_INSTANT_NOTATIONS)('keeps %s as written', (dateTime) => {
+      const parsed = articleFrontmatterSchema.parse({
+        title: 'sample',
+        type: 'tech',
+        published_at: dateTime,
+        updated_at: dateTime,
+      })
+
+      expect(parsed.published_at).toBe(dateTime)
+      expect(parsed.updated_at).toBe(dateTime)
+    })
   })
 
   describe('RSS pubDate', () => {

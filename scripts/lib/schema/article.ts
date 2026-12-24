@@ -58,7 +58,7 @@ const qiitaPayloadSchema = z
 
 /**
  * updated_at は Zenn / Qiita に出力しないため、published_at のような Zenn 旧形式の
- * 受理は不要。frontend 側 schema と同じ ISO 8601 (offset 付き) に揃える。
+ * 受理は不要。frontend 側 schema は形式を検査しないため、形式の誤りはここで止める。
  */
 const UPDATED_AT_FORMAT_ERROR_MESSAGE =
   'updated_at は "YYYY-MM-DDTHH:mm:ss±HH:mm" (例: 2026-04-19T21:00:00+09:00) の形式で指定してください'
