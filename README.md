@@ -13,14 +13,23 @@ Qiita 用の `public/` は、main にマージしたあと GitHub Actions が生
 2. PR を作る。更新される Qiita の記事の一覧が、`test.yml` の実行結果のページに出る
 3. main にマージする
 
-原稿のファイルを消すか `zennSlug` / `qiitaSlug` を変えるときは、元の slug の
-`articles/<zennSlug>.md` と `public/<qiitaSlug>.md` も同じ PR で消す。generator は
-原稿から無くなった slug のファイルを消さず、`public/` に残ったファイルは投稿前の
-検査で失敗する。
-
 生成される内容を確かめたいときだけ、ローカルでリポジトリ root の
 `npm run generate` を実行する。差分はコミットしなくてよい。画像を過去のコミットと
 比べるため、履歴をすべて取得した clone で実行する。
+
+### 原稿を消すときと slug を変えるとき
+
+generator は、使わなくなった slug のファイルを消さない。原稿を変える PR で、生成済みの
+ファイルも次のように変える。
+
+- 原稿を消すときは、`articles/<zennSlug>.md` と `public/<qiitaSlug>.md` も消す。
+  `public/` に残すと、投稿前の検査で失敗する。Zenn と Qiita の記事は残るので、
+  それぞれのサイトで消す
+- `qiitaSlug` を変えるときは、`public/<元の slug>.md` を消さず、`git mv` で新しい
+  slug の名前に変える。消すと記事 ID が失われ、Qiita に二重に投稿される
+- `zennSlug` を変えるときは、`articles/<元の slug>.md` を消す。Zenn は slug で記事を
+  区別するため、新しい slug の記事は別の記事になる。元の記事は Zenn の
+  ダッシュボードで消す
 
 ### Qiita の記事が更新される条件
 
