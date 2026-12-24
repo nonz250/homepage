@@ -21,6 +21,8 @@ const ZENN_PATH = `articles/${SLUG}.md`
 const QIITA_PATH = `public/${SLUG}.md`
 const ALLOWLIST_PATH = 'public/.allowlist'
 
+const DEFAULT_TITLE = 'サンプル記事'
+
 const FIRST_IMAGE = '/images/sample/first_image.png'
 const SECOND_IMAGE = '/images/sample/second.png'
 
@@ -103,14 +105,22 @@ function commitAll(repo: string): string {
 
 function writeSource(
   repo: string,
-  { topics, images }: { topics: readonly string[]; images: readonly string[] },
+  {
+    topics,
+    images,
+    title = DEFAULT_TITLE,
+  }: {
+    topics: readonly string[]
+    images: readonly string[]
+    title?: string
+  },
 ): void {
   write(
     repo,
     SOURCE_PATH,
     [
       '---',
-      'title: サンプル記事',
+      `title: ${title}`,
       'emoji: "🤖"',
       'type: tech',
       `topics: ${JSON.stringify(topics)}`,
@@ -135,10 +145,12 @@ function writePublishedQiita(
     tags,
     organizationUrlName = null,
     imageUrls = [],
+    titleLines = [`title: ${DEFAULT_TITLE}`],
   }: {
     tags: readonly string[]
     organizationUrlName?: string | null
     imageUrls?: readonly string[]
+    titleLines?: readonly string[]
   },
 ): void {
   write(
@@ -146,7 +158,7 @@ function writePublishedQiita(
     QIITA_PATH,
     [
       '---',
-      'title: サンプル記事',
+      ...titleLines,
       'tags:',
       ...tags.map((tag) => `  - ${tag}`),
       'private: false',
@@ -276,6 +288,52 @@ describe('投稿済みの記事', () => {
 
     assert.deepEqual(readGeneratedFiles(repo), before)
     assert.equal(git(repo, 'status', '--porcelain'), '')
+  })
+
+  it('qiita-cli が折り返さずに保存する最長のタイトルでも、記事が変わらない', () => {
+    const repo = createRepo()
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [],
+      title:
+        'Build a small command line tool with TypeScript and publish it to npm for free',
+    })
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      titleLines: [
+        'title: Build a small command line tool with TypeScript and publish it to npm for free',
+      ],
+    })
+    commitAll(repo)
+    const before = read(repo, QIITA_PATH)
+
+    generate(repo)
+
+    assert.equal(read(repo, QIITA_PATH), before)
+  })
+
+  it('qiita-cli が折り返して保存した長いタイトルでも、記事が変わらない', () => {
+    const repo = createRepo()
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [],
+      title:
+        'Build a small command line tool with TypeScript and publish it to npm for teams',
+    })
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      titleLines: [
+        'title: >-',
+        '  Build a small command line tool with TypeScript and publish it to npm for',
+        '  teams',
+      ],
+    })
+    commitAll(repo)
+    const before = read(repo, QIITA_PATH)
+
+    generate(repo)
+
+    assert.equal(read(repo, QIITA_PATH), before)
   })
 
   it('組織の名前が入っていれば、そのまま残す', () => {

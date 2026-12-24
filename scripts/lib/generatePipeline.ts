@@ -28,7 +28,7 @@ import {
   toQiitaFrontmatter,
   type QiitaMergeSource,
 } from './frontmatter/toQiitaFrontmatter'
-import { stringifyQiitaFrontmatter } from './frontmatter/qiitaStringifier'
+import { stringifyQiitaArticle } from './frontmatter/qiitaStringifier'
 import {
   applyZennToQiitaPipeline,
   type PipelineOptions,
@@ -50,7 +50,7 @@ import { detectSlugCollisions, type SlugEntry } from './slug'
  *   4. zenn: true の記事 → stringifyZennFrontmatter + 本文 (未加工) で
  *      articles/<zennSlug>.md に書き出す
  *   5. qiita: true の記事 → 本文に Zenn → Qiita pipeline を適用し、
- *      stringifyQiitaFrontmatter で public/<qiitaSlug>.md に書き出す
+ *      stringifyQiitaArticle で public/<qiitaSlug>.md に書き出す
  *      (未来日なら書き出さず既存を削除)
  *   6. public/.allowlist マニフェストを書き出す (assert-public-allowlist.sh
  *      が参照)
@@ -317,7 +317,7 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
                 ),
             },
           })
-      const composed = stringifyQiitaFrontmatter(qiitaFm) + '\n' + transformedBody
+      const composed = stringifyQiitaArticle(qiitaFm, transformedBody)
       writeArticleFile(qiitaPath, composed, {
         title: qiitaFm.title,
         tags: qiitaFm.tags,
