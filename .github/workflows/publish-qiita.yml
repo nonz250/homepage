@@ -20,28 +20,31 @@
 # job を 1 つにまとめないのは、qiita-cli を実行する job に Deploy key を渡さない
 # ためである。
 #
-# qiita-publish か auto-commit が失敗したときは、投稿や更新が済んだ記事の ID と
-# 更新日時が main に入るまで、手動実行も、`on.push.paths` に当たる変更の main への
-# マージもしない。どちらも次の実行になり、ID が main に無い新しい記事が、Qiita に
-# 二重に投稿される。失敗の原因になった原稿の直しをマージするときも同じである。
+# 失敗したときの直し方:
+#
+# 記事を投稿か更新する実行が始まってから、記事 ID と更新日時が main に入るまでは、
+# 手動実行も、`on.push.paths` に当たる変更の main へのマージもしない。次の実行は
+# 前の実行が失敗しても始まり、ID が main に無い新しい記事を Qiita に二重に投稿する。
+# 待機中の実行があれば取り消し、ID と更新日時が main に入ってからやり直す。二重に
+# 投稿されたときは、1 件を残して Qiita で消す。ID が main にある記事があれば、それを
+# 残す。
+#
+# generate が失敗したときは、投稿もコミットもされていない。原因を直してやり直す。
 #
 # auto-commit だけが失敗したときは「Re-run failed jobs」でやり直す。すべての job を
-# やり直すと、新しい記事が二重に投稿されるおそれがある。rebase の競合で失敗した
-# ときは、やり直しても同じ競合になる。artifact の published-articles にある記事 ID と
-# 更新日時を、main へ手で反映する。
+# やり直すと、新しい記事が二重に投稿されるおそれがある。rebase の競合か artifact の
+# 期限切れでやり直せないときは、次の手順で直す。
 #
-# qiita-publish が失敗したときは、やり直す前に、投稿や更新が済んだ記事が無いかを
-# Qiita で確かめる。1 件も無ければ「Re-run failed jobs」でやり直す。あれば、次の
-# 手順で直す。
+# qiita-publish が失敗したときも、次の手順で直す。「Re-run failed jobs」は、記事 ID が
+# 空の artifact をもう一度使い、新しい記事を二重に投稿するおそれがあるため使わない。
 #
-#   1. artifact の generated-articles にある public/<slug>.md に、Qiita の記事 ID と
-#      更新日時を書き、main へ手で反映する。値は
-#      https://qiita.com/api/v2/items/<記事 ID> の id と updated_at にある
-#   2. すべての job をやり直す
-#
-# 記事 ID を反映しても「Re-run failed jobs」は使わない。反映する前の artifact を
-# もう一度使うため、新しい記事が二重に投稿される。更新日時が古いままだと、次に
-# その記事を変えたときに qiita-cli が更新を拒む。
+#   1. 投稿や更新が済んだ記事が無いかを Qiita で確かめる。あれば、ID と更新日時を
+#      main の public/<slug>.md へ手で反映する。main にファイルが無ければ、artifact か、
+#      ローカルの `npm run generate` で作ったものを使う。値は
+#      https://qiita.com/api/v2/items/<記事 ID> の id と updated_at にある。更新日時が
+#      古いままだと、次にその記事を変えたときに qiita-cli が更新を拒む
+#   2. すべての job をやり直すか、手動実行するか、原因を直す変更を main にマージする。
+#      手順 1 だけでは、Zenn 用の articles/ が main に入らない
 #
 # fork PR ガード:
 #   各 job の先頭 if で fork からの PR を弾く。push トリガーは base 側の
