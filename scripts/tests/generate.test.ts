@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -23,6 +24,9 @@ const ALLOWLIST_PATH = 'public/.allowlist'
 
 const DEFAULT_TITLE = 'サンプル記事'
 const DEFAULT_PUBLISHED_AT = '2026-01-01T00:00:00Z'
+const FUTURE_PUBLISHED_AT = '2026-02-01T00:00:00Z'
+
+const PUBLISHED_ARTICLE_ID = 'published-article-id'
 
 const FIRST_IMAGE = '/images/sample/first_image.png'
 const SECOND_IMAGE = '/images/sample/second.png'
@@ -48,9 +52,19 @@ const REPO_ROOT = resolve(__dirname, '../..')
 const TSX_CLI = join(REPO_ROOT, 'node_modules/tsx/dist/cli.mjs')
 const GENERATE_SCRIPT = join(REPO_ROOT, 'scripts/generate.ts')
 const EXIT_SUCCESS = 0
+const ALLOWLIST_CHECK = ['bash', 'scripts/assert-public-allowlist.sh'] as const
 const SHALLOW_CLONE_DEPTH = 1
 
 const CLOCK = fixedClock('2026-01-02T00:00:00Z')
+
+const UNPUBLISHED_STATES = [
+  { state: 'published を false にした状態', source: { published: false } },
+  { state: 'qiita を false にした状態', source: { qiita: false } },
+  {
+    state: 'published_at を未来の日時にした状態',
+    source: { publishedAt: FUTURE_PUBLISHED_AT },
+  },
+] as const
 
 const tempDirs: string[] = []
 
@@ -110,12 +124,18 @@ function writeSource(
     topics,
     images,
     title = DEFAULT_TITLE,
+    published = true,
     publishedAt = DEFAULT_PUBLISHED_AT,
+    qiita = true,
+    qiitaSlug = SLUG,
   }: {
     topics: readonly string[]
     images: readonly string[]
     title?: string
+    published?: boolean
     publishedAt?: string
+    qiita?: boolean
+    qiitaSlug?: string
   },
 ): void {
   write(
@@ -127,12 +147,12 @@ function writeSource(
       'emoji: "🤖"',
       'type: tech',
       `topics: ${JSON.stringify(topics)}`,
-      'published: true',
+      `published: ${published}`,
       `published_at: '${publishedAt}'`,
       'zenn: true',
       `zennSlug: ${SLUG}`,
-      'qiita: true',
-      `qiitaSlug: ${SLUG}`,
+      `qiita: ${qiita}`,
+      `qiitaSlug: ${qiitaSlug}`,
       '---',
       '',
       '本文',
@@ -146,11 +166,13 @@ function writePublishedQiita(
   repo: string,
   {
     tags,
+    id = PUBLISHED_ARTICLE_ID,
     organizationUrlName = null,
     imageUrls = [],
     titleLines = [`title: ${DEFAULT_TITLE}`],
   }: {
     tags: readonly string[]
+    id?: string | null
     organizationUrlName?: string | null
     imageUrls?: readonly string[]
     titleLines?: readonly string[]
@@ -166,7 +188,7 @@ function writePublishedQiita(
       ...tags.map((tag) => `  - ${tag}`),
       'private: false',
       "updated_at: '2026-01-01T09:00:00+09:00'",
-      'id: published-article-id',
+      `id: ${id === '' ? "''" : id}`,
       `organization_url_name: ${organizationUrlName}`,
       'slide: false',
       'ignorePublish: false',
@@ -189,6 +211,21 @@ function generate(repo: string): void {
     commitSha: git(repo, 'rev-parse', 'HEAD'),
     clock: CLOCK,
   })
+}
+
+function runInRepo(
+  repo: string,
+  [command, script, ...args]: readonly [string, string, ...string[]],
+): { exitCode: number | null; stdout: string; stderr: string } {
+  const result = spawnSync(command, [join(REPO_ROOT, script), ...args], {
+    cwd: repo,
+    encoding: 'utf8',
+  })
+  return {
+    exitCode: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  }
 }
 
 function readGeneratedFiles(repo: string): Record<string, string> {
@@ -268,6 +305,80 @@ describe('まだ Qiita に投稿していない記事', () => {
     assert.equal(qiitaFrontmatter(repo).id, '')
     assert.ok(read(repo, QIITA_PATH).includes(rawUrl(head, FIRST_IMAGE)))
     assert.equal(read(repo, ALLOWLIST_PATH), `${SLUG}\n`)
+  })
+})
+
+describe('Qiita に公開しない記事', () => {
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    it(`${state}で、まだ投稿していなければ public/ に出ない`, () => {
+      const repo = createRepo()
+      writeSource(repo, { topics: ['ai'], images: [], ...source })
+      commitAll(repo)
+
+      generate(repo)
+
+      assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+    })
+
+    for (const { label, id } of [
+      { label: '空文字', id: '' },
+      { label: 'null', id: null },
+    ]) {
+      it(`${state}で、記事 ID が${label}のファイルがあれば消える`, () => {
+        const repo = createRepo()
+        writeSource(repo, { topics: ['ai'], images: [], ...source })
+        writePublishedQiita(repo, { tags: ['ai'], id })
+        commitAll(repo)
+
+        generate(repo)
+
+        assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+      })
+    }
+  }
+
+  it('published を false にしても、Zenn 用の記事は変わらない', () => {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], published: false })
+    write(repo, ZENN_PATH, EXPECTED_ZENN_ARTICLE)
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.equal(read(repo, ZENN_PATH), EXPECTED_ZENN_ARTICLE)
+  })
+})
+
+describe('使わなくなった slug のファイル', () => {
+  it('原稿を消しても public/ のファイルは変わらず、投稿前の検査が失敗する', () => {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [] })
+    writePublishedQiita(repo, { tags: ['ai'] })
+    commitAll(repo)
+    const before = read(repo, QIITA_PATH)
+    rmSync(join(repo, SOURCE_PATH))
+
+    generate(repo)
+
+    assert.equal(read(repo, QIITA_PATH), before)
+    const { exitCode, stderr } = runInRepo(repo, ALLOWLIST_CHECK)
+    assert.notEqual(exitCode, EXIT_SUCCESS)
+    assert.ok(stderr.includes(QIITA_PATH))
+  })
+
+  it('git mv をせずに qiitaSlug を変えると元のファイルは変わらず、投稿前の検査が失敗する', () => {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], qiitaSlug: 'new-slug' })
+    writePublishedQiita(repo, { tags: ['ai'] })
+    commitAll(repo)
+    const before = read(repo, QIITA_PATH)
+
+    generate(repo)
+
+    assert.equal(read(repo, QIITA_PATH), before)
+    const { exitCode, stderr } = runInRepo(repo, ALLOWLIST_CHECK)
+    assert.notEqual(exitCode, EXIT_SUCCESS)
+    assert.ok(stderr.includes(QIITA_PATH))
   })
 })
 
