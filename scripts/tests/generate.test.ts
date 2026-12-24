@@ -22,6 +22,7 @@ const QIITA_PATH = `public/${SLUG}.md`
 const ALLOWLIST_PATH = 'public/.allowlist'
 
 const DEFAULT_TITLE = 'サンプル記事'
+const DEFAULT_PUBLISHED_AT = '2026-01-01T00:00:00Z'
 
 const FIRST_IMAGE = '/images/sample/first_image.png'
 const SECOND_IMAGE = '/images/sample/second.png'
@@ -109,10 +110,12 @@ function writeSource(
     topics,
     images,
     title = DEFAULT_TITLE,
+    publishedAt = DEFAULT_PUBLISHED_AT,
   }: {
     topics: readonly string[]
     images: readonly string[]
     title?: string
+    publishedAt?: string
   },
 ): void {
   write(
@@ -125,7 +128,7 @@ function writeSource(
       'type: tech',
       `topics: ${JSON.stringify(topics)}`,
       'published: true',
-      "published_at: '2026-01-01T00:00:00Z'",
+      `published_at: '${publishedAt}'`,
       'zenn: true',
       `zennSlug: ${SLUG}`,
       'qiita: true',
@@ -446,6 +449,41 @@ describe('投稿済みの記事の画像 URL', () => {
     assert.ok(generated.includes(rawUrl(published, FIRST_IMAGE)))
     assert.ok(generated.includes(rawUrl(head, SECOND_IMAGE)))
   })
+})
+
+describe('原稿の公開日時', () => {
+  for (const publishedAt of [
+    '2024-02-29 21:00',
+    '2024-02-29T21:00:00+09:00',
+    '2024-02-29T12:00:00Z',
+  ]) {
+    it(`うるう日の ${publishedAt} は、書いたとおりに Zenn の記事に入る`, () => {
+      const repo = createRepo()
+      writeSource(repo, { topics: ['ai'], images: [], publishedAt })
+      commitAll(repo)
+
+      generate(repo)
+
+      assert.equal(matter(read(repo, ZENN_PATH)).data.published_at, publishedAt)
+    })
+  }
+
+  for (const publishedAt of [
+    '2025-02-29 21:00',
+    '2025-02-29T21:00:00+09:00',
+    '2025-02-29T12:00:00Z',
+    '2025-04-31 21:00',
+    '2025-01-01 25:00',
+    'abc',
+  ]) {
+    it(`実在しない日時の ${publishedAt} は、エラーになる`, () => {
+      const repo = createRepo()
+      writeSource(repo, { topics: ['ai'], images: [], publishedAt })
+      commitAll(repo)
+
+      assert.throws(() => generate(repo), /published_at は実在する日時を/)
+    })
+  }
 })
 
 describe('generate コマンド', () => {
