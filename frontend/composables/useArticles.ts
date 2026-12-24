@@ -14,6 +14,7 @@ import {
   toArticle,
   type Article,
 } from '../utils/article/articleVisibility'
+import { comparePublishedAtDesc } from '../utils/article/comparePublishedAt'
 
 export type { Article }
 
@@ -39,9 +40,7 @@ export async function useArticles(
   opts: UseArticlesOptions = {},
 ): Promise<Article[]> {
   const preview = opts.preview ?? useContentPreview()
-  const items = await queryCollection('articles')
-    .order('published_at', 'DESC')
-    .all()
+  const items = await queryCollection('articles').all()
 
   const now = Date.now()
   const filtered = preview
@@ -50,6 +49,8 @@ export async function useArticles(
         .filter((item) => isArticleVisibleNow(item, now))
         .filter((item) => isArticleSiteVisible(item))
 
-  const mapped = filtered.map((item) => toArticle(item))
-  return typeof opts.limit === 'number' ? mapped.slice(0, opts.limit) : mapped
+  const sorted = filtered
+    .map((item) => toArticle(item))
+    .sort(comparePublishedAtDesc)
+  return typeof opts.limit === 'number' ? sorted.slice(0, opts.limit) : sorted
 }

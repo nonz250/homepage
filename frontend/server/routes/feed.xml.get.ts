@@ -23,6 +23,7 @@ import {
   isArticleSiteVisible,
   isArticleVisibleNow,
 } from '../../utils/article/articleVisibility'
+import { comparePublishedAtDesc } from '../../utils/article/comparePublishedAt'
 import {
   buildRssFeed,
   type RssFeedItem,
@@ -73,13 +74,7 @@ export default defineEventHandler((event) => {
     .filter((article) => isArticleVisibleNow(article, now))
     .filter((article) => isArticleSiteVisible(article))
     .filter((article) => article.title !== '' && article.published_at !== undefined)
-    .sort((a, b) => {
-      // フィルタ済みで undefined ではないことは保証されているが、
-      // 型ガードのため再度 fallback を置く。
-      const aMs = a.published_at ? Date.parse(a.published_at) : 0
-      const bMs = b.published_at ? Date.parse(b.published_at) : 0
-      return bMs - aMs
-    })
+    .sort(comparePublishedAtDesc)
     .map((article) => ({
       slug: article.slug,
       title: article.title,

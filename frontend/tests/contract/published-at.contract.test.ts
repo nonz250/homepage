@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { comparePublishedAtDesc } from '../../utils/article/comparePublishedAt'
 import { buildRssFeed } from '../../utils/rss/buildRssFeed'
 
 /**
@@ -52,5 +53,48 @@ describe.each([
 
       expect(xml).toContain('<pubDate>Thu, 01 Jan 2026 12:00:00 GMT</pubDate>')
     })
+  })
+
+  describe('article order', () => {
+    it('sorts mixed notations from newest to oldest', () => {
+      const articles = [
+        { published_at: '2026-01-01T10:00:00Z' },
+        { published_at: '2026-01-01 21:00' },
+        { published_at: '2026-01-01T20:00:00+09:00' },
+      ]
+
+      expect(articles.sort(comparePublishedAtDesc)).toEqual([
+        { published_at: '2026-01-01 21:00' },
+        { published_at: '2026-01-01T20:00:00+09:00' },
+        { published_at: '2026-01-01T10:00:00Z' },
+      ])
+    })
+
+    it('keeps the input order for the same instant', () => {
+      const articles = SAME_INSTANT_NOTATIONS.map((published_at) => ({
+        published_at,
+      }))
+
+      expect(articles.toSorted(comparePublishedAtDesc)).toEqual(articles)
+    })
+
+    it.each([undefined, '', 'abc', '2026-01-01 25:00'])(
+      'puts an article whose published_at is %j last',
+      (unreadable) => {
+        const articles = [
+          { published_at: unreadable },
+          { published_at: '2026-01-01T10:00:00Z' },
+          { published_at: unreadable },
+          { published_at: '2026-01-01 21:00' },
+        ]
+
+        expect(articles.sort(comparePublishedAtDesc)).toEqual([
+          { published_at: '2026-01-01 21:00' },
+          { published_at: '2026-01-01T10:00:00Z' },
+          { published_at: unreadable },
+          { published_at: unreadable },
+        ])
+      },
+    )
   })
 })
