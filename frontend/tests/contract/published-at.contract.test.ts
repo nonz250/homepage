@@ -113,10 +113,12 @@ describe.each([
       const articles = [
         { published_at: '2026-01-01T10:00:00Z' },
         { published_at: '2026-01-01 21:00' },
+        { published_at: '2026-01-01T13:00:00Z' },
         { published_at: '2026-01-01T20:00:00+09:00' },
       ]
 
       expect(articles.sort(comparePublishedAtDesc)).toEqual([
+        { published_at: '2026-01-01T13:00:00Z' },
         { published_at: '2026-01-01 21:00' },
         { published_at: '2026-01-01T20:00:00+09:00' },
         { published_at: '2026-01-01T10:00:00Z' },
