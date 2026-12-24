@@ -25,16 +25,15 @@ on:
     branches:
       - main
     # paths は allowlist。Nuxt SSG が読む入力 (frontend, articles, site-articles)
-    # と、build 時に動作するスクリプト群 (scripts) と、本番 nginx 設定 (infra)
-    # を含める。`public/**` は Qiita 専用派生で SSG は読まないため除外する
-    # ことで、publish-qiita.yml の auto-commit (= public のみ更新する push)
+    # と、build 時に動作するスクリプト群 (scripts) を含める。`public/**` は
+    # Qiita 専用派生で SSG は読まないため除外することで、
+    # publish-qiita.yml の auto-commit (= public のみ更新する push)
     # が deploy を起動しないようにする (= `[skip ci]` と二重防御)。
     paths:
       - 'frontend/**'
       - 'articles/**'
       - 'site-articles/**'
       - 'scripts/**'
-      - 'infra/**'
       - '.github/workflows/deploy.yml'
       - 'package.json'
       - 'package-lock.json'
