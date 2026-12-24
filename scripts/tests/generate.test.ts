@@ -14,7 +14,7 @@ import { after, describe, it } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import matter from 'gray-matter'
 import { fixedClock } from '../lib/clock'
-import { runGenerator } from '../lib/generatePipeline'
+import { runGenerator, type GeneratorResult } from '../lib/generatePipeline'
 
 const SLUG = 'sample-article'
 const SOURCE_PATH = `site-articles/${SLUG}.md`
@@ -221,8 +221,8 @@ function rawUrl(sha: string, image: string): string {
   return `https://raw.githubusercontent.com/nonz250/homepage/${sha}${image}`
 }
 
-function generate(repo: string): void {
-  runGenerator({
+function generate(repo: string): GeneratorResult {
+  return runGenerator({
     rootDir: repo,
     commitSha: git(repo, 'rev-parse', 'HEAD'),
     clock: CLOCK,
@@ -251,6 +251,7 @@ function readGeneratedFiles(repo: string): Record<string, string> {
 
 function runGenerateScript(repo: string): {
   exitCode: number | null
+  stdout: string
   stderr: string
 } {
   const env = { ...process.env }
@@ -261,7 +262,11 @@ function runGenerateScript(repo: string): {
     encoding: 'utf8',
     env,
   })
-  return { exitCode: result.status, stderr: result.stderr }
+  return {
+    exitCode: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  }
 }
 
 function qiitaFrontmatter(repo: string): Record<string, unknown> {
@@ -331,9 +336,10 @@ describe('Qiita に公開しない記事', () => {
       writeSource(repo, { topics: ['ai'], images: [], ...source })
       commitAll(repo)
 
-      generate(repo)
+      const result = generate(repo)
 
       assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+      assert.deepEqual(result.suspendedQiitaOutputs, [])
     })
 
     for (const { label, id } of [
@@ -346,9 +352,11 @@ describe('Qiita に公開しない記事', () => {
         writePublishedQiita(repo, { tags: ['ai'], id })
         commitAll(repo)
 
-        generate(repo)
+        const result = generate(repo)
 
         assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+        assert.deepEqual(result.suspendedQiitaOutputs, [])
+        assert.deepEqual(result.removedQiitaOutputs, [join(repo, QIITA_PATH)])
       })
     }
   }
@@ -408,6 +416,22 @@ describe('投稿済みの記事の公開をやめる', () => {
         assert.equal(git(repo, 'status', '--porcelain'), '')
       })
 
+      it('投稿を止めた記事として結果に入り、続けて生成しても入り続ける', () => {
+        const repo = createPublishedRepo()
+        writeSource(repo, { ...ARTICLE, ...source })
+
+        const first = generate(repo)
+        const second = generate(repo)
+
+        for (const result of [first, second]) {
+          assert.deepEqual(result.suspendedQiitaOutputs, [
+            join(repo, QIITA_PATH),
+          ])
+          assert.deepEqual(result.removedQiitaOutputs, [])
+          assert.deepEqual(result.qiitaOutputs, [])
+        }
+      })
+
       it('投稿前の検査がすべて成功する', () => {
         const repo = createPublishedRepo()
         writeSource(repo, { ...ARTICLE, ...source })
@@ -437,6 +461,18 @@ describe('投稿済みの記事の公開をやめる', () => {
       })
     })
   }
+
+  it('公開に戻すと、投稿を止めた記事として結果に入らなくなる', () => {
+    const repo = createPublishedRepo()
+    writeSource(repo, { ...ARTICLE, published: false })
+    generate(repo)
+    writeSource(repo, ARTICLE)
+
+    const result = generate(repo)
+
+    assert.deepEqual(result.suspendedQiitaOutputs, [])
+    assert.deepEqual(result.qiitaOutputs, [join(repo, QIITA_PATH)])
+  })
 
   it('下書きの間に変えたタイトルは、公開に戻すと同じ記事 ID のまま反映される', () => {
     const repo = createPublishedRepo()
@@ -850,6 +886,29 @@ describe('generate コマンド', () => {
     const { exitCode, stderr } = runGenerateScript(repo)
 
     assert.equal(exitCode, EXIT_SUCCESS, stderr)
+  })
+
+  it('投稿を止めた記事が無ければ、ログの件数が 0 になる', () => {
+    const repo = createPublishedRepo()
+
+    const { stdout } = runGenerateScript(repo)
+
+    assert.match(stdout, /kept 0 suspended qiita outputs/)
+  })
+
+  it('投稿を止めた記事の件数がログに出て、続けて生成しても変わらない', () => {
+    const repo = createPublishedRepo()
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [FIRST_IMAGE],
+      published: false,
+    })
+
+    const first = runGenerateScript(repo)
+    const second = runGenerateScript(repo)
+
+    assert.match(first.stdout, /kept 1 suspended qiita outputs/)
+    assert.equal(second.stdout, first.stdout)
   })
 
   it('履歴が一部しか無い repo では失敗し、public/ を変えない', () => {

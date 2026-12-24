@@ -52,6 +52,7 @@ function main(): void {
   console.log(
     `[generate] wrote ${result.zennOutputs.length} zenn + ${result.qiitaOutputs.length} qiita articles, ` +
       `removed ${result.removedQiitaOutputs.length} obsolete qiita outputs, ` +
+      `kept ${result.suspendedQiitaOutputs.length} suspended qiita outputs, ` +
       `skipped ${result.skippedDrafts.length} drafts.`,
   )
 }

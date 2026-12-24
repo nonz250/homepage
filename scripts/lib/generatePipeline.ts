@@ -83,6 +83,11 @@ export interface GeneratorResult {
   readonly qiitaOutputs: readonly string[]
   /** 公開しない記事のうち、記事 ID が無いため削除した public/<slug>.md のパス配列 */
   readonly removedQiitaOutputs: readonly string[]
+  /**
+   * 公開しない記事のうち、記事 ID があるため残した public/<slug>.md のパス配列。
+   * 前回までの生成で投稿を止めた記事も含む
+   */
+  readonly suspendedQiitaOutputs: readonly string[]
   /** 下書き扱いで変換しなかった原典パスの配列 */
   readonly skippedDrafts: readonly string[]
 }
@@ -269,6 +274,7 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
   const zennOutputs: string[] = []
   const qiitaOutputs: string[] = []
   const removedQiitaOutputs: string[] = []
+  const suspendedQiitaOutputs: string[] = []
   const skippedDrafts: string[] = []
   const zennSlugEntries: SlugEntry[] = []
   const qiitaSlugEntries: SlugEntry[] = []
@@ -279,6 +285,9 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
     const result = suspendQiitaArticle(qiitaPath)
     if (result === 'removed') {
       removedQiitaOutputs.push(qiitaPath)
+    }
+    if (result === 'suspended') {
+      suspendedQiitaOutputs.push(qiitaPath)
     }
     return result
   }
@@ -378,6 +387,7 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
     zennOutputs,
     qiitaOutputs,
     removedQiitaOutputs,
+    suspendedQiitaOutputs,
     skippedDrafts,
   }
 }
