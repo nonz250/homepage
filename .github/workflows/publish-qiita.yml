@@ -20,19 +20,19 @@
 # job を 1 つにまとめないのは、qiita-cli を実行する job に Deploy key を渡さない
 # ためである。
 #
+# qiita-publish か auto-commit が失敗したときは、投稿や更新が済んだ記事の ID と
+# 更新日時が main に入るまで、手動実行も、`on.push.paths` に当たる変更の main への
+# マージもしない。どちらも次の実行になり、ID が main に無い新しい記事が、Qiita に
+# 二重に投稿される。失敗の原因になった原稿の直しをマージするときも同じである。
+#
 # auto-commit だけが失敗したときは「Re-run failed jobs」でやり直す。すべての job を
-# やり直すと、記事 ID がまだ main に無い新しい記事が、Qiita に二重に投稿される
-# おそれがある。rebase の競合で失敗したときは、やり直しても同じ競合になる。
-# artifact の published-articles にある記事 ID と更新日時を、次の実行の前に main へ
-# 手で反映する。
+# やり直すと、新しい記事が二重に投稿されるおそれがある。rebase の競合で失敗した
+# ときは、やり直しても同じ競合になる。artifact の published-articles にある記事 ID と
+# 更新日時を、main へ手で反映する。
 #
-# qiita-publish が失敗したときは、投稿や更新が済んだ記事が無いかを Qiita で
-# 確かめる。確かめ終わるまでは、やり直しも手動実行もせず、`on.push.paths` に
-# 当たる変更も main にマージしない。どれもこの workflow の次の実行になり、投稿
-# できた記事が二重に投稿される。失敗の原因になった原稿の直しも同じである。
-#
-# 投稿や更新が済んだ記事が 1 件も無ければ「Re-run failed jobs」でやり直す。
-# あれば、次の手順で直す。手順 1 を終えるまでは、次の実行を始めない。
+# qiita-publish が失敗したときは、やり直す前に、投稿や更新が済んだ記事が無いかを
+# Qiita で確かめる。1 件も無ければ「Re-run failed jobs」でやり直す。あれば、次の
+# 手順で直す。
 #
 #   1. artifact の generated-articles にある public/<slug>.md に、Qiita の記事 ID と
 #      更新日時を書き、main へ手で反映する。値は
