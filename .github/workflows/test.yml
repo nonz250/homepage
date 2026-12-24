@@ -10,8 +10,9 @@ name: Test
 # paths フィルタ:
 #   - docs-only PR で全ジョブが起動するコストを削減するため、
 #     workflow trigger に paths allowlist を導入する。`frontend/`, `scripts/`,
-#     `site-articles/`, `images/`, `.github/workflows/test.yml` のいずれにも
-#     変更がない PR ではジョブが起動しない。required check に紐付ける場合は、
+#     `site-articles/`, `images/`, `.github/workflows/test.yml`, root の
+#     `package.json` と `package-lock.json` のいずれにも変更がない PR では
+#     ジョブが起動しない。required check に紐付ける場合は、
 #     skip 時に check が pending のままになるため branch protection 側で
 #     対象外にするか、必要な check は別の常時起動ジョブで担保すること。
 #
@@ -26,6 +27,8 @@ on:
       - 'site-articles/**'
       - 'images/**'
       - '.github/workflows/test.yml'
+      - 'package.json'
+      - 'package-lock.json'
   pull_request:
     paths:
       - 'frontend/**'
@@ -33,6 +36,8 @@ on:
       - 'site-articles/**'
       - 'images/**'
       - '.github/workflows/test.yml'
+      - 'package.json'
+      - 'package-lock.json'
 
 permissions:
   contents: read

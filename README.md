@@ -39,7 +39,7 @@ Qiita 用の `public/` は、main にマージしたあと GitHub Actions が生
 | --- | --- | --- |
 | `.github/workflows/publish-qiita.yml` | 生成と検査 → qiita-cli publish → `articles/` `public/` の auto-commit | `site-articles/**`, `images/**`, `scripts/**`, `package*.json` 等 |
 | `.github/workflows/deploy.yml` | Nuxt SSG (`nuxt generate`) → rsync で本番 nginx に配布 | `frontend/**`, `site-articles/**`, `scripts/**` 等 |
-| `.github/workflows/test.yml` | typecheck / contract / サイトのビルド / 記事の生成のテスト | `frontend/**`, `scripts/**`, `site-articles/**`, `images/**` 等 |
+| `.github/workflows/test.yml` | typecheck / contract / サイトのビルド / 記事の生成のテスト | `frontend/**`, `scripts/**`, `site-articles/**`, `images/**`, `package*.json` 等 |
 
 `publish-qiita.yml` の auto-commit ジョブは、Deploy key (`AUTO_COMMIT_DEPLOY_KEY`、
 main の branch ruleset を bypass するために登録) 経由の SSH で push する。この push で
