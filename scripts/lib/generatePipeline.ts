@@ -191,7 +191,10 @@ function readExistingQiitaArticle(filePath: string): ExistingQiitaArticle {
   ) {
     result.tags = data.tags
   }
-  if (typeof data.organization_url_name === 'string') {
+  if (
+    typeof data.organization_url_name === 'string' ||
+    data.organization_url_name === null
+  ) {
     result.organization_url_name = data.organization_url_name
   }
   if (typeof data.slide === 'boolean') {

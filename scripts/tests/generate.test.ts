@@ -17,11 +17,26 @@ import { runGenerator } from '../lib/generatePipeline'
 
 const SLUG = 'sample-article'
 const SOURCE_PATH = `site-articles/${SLUG}.md`
+const ZENN_PATH = `articles/${SLUG}.md`
 const QIITA_PATH = `public/${SLUG}.md`
 const ALLOWLIST_PATH = 'public/.allowlist'
 
 const FIRST_IMAGE = '/images/sample/first_image.png'
 const SECOND_IMAGE = '/images/sample/second.png'
+
+const EXPECTED_ZENN_ARTICLE = `---
+title: "サンプル記事"
+emoji: "🤖"
+type: "tech"
+topics: ["ai", "typescript"]
+published: true
+published_at: '2026-01-01T00:00:00Z'
+---
+
+本文
+
+![画像](${FIRST_IMAGE})
+`
 
 const COMMIT_SHA_LENGTH = 40
 const UNKNOWN_SHA = '0'.repeat(COMMIT_SHA_LENGTH)
@@ -161,6 +176,11 @@ function generate(repo: string): void {
   })
 }
 
+function readGeneratedFiles(repo: string): Record<string, string> {
+  const paths = [ZENN_PATH, QIITA_PATH, ALLOWLIST_PATH]
+  return Object.fromEntries(paths.map((path) => [path, read(repo, path)]))
+}
+
 function runGenerateScript(repo: string): {
   exitCode: number | null
   stderr: string
@@ -233,6 +253,43 @@ describe('まだ Qiita に投稿していない記事', () => {
     assert.equal(qiitaFrontmatter(repo).id, '')
     assert.ok(read(repo, QIITA_PATH).includes(rawUrl(head, FIRST_IMAGE)))
     assert.equal(read(repo, ALLOWLIST_PATH), `${SLUG}\n`)
+  })
+})
+
+describe('投稿済みの記事', () => {
+  it('原稿も画像も変えていなければ、生成したファイルが 1 バイトも変わらない', () => {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, { topics: ['ai', 'typescript'], images: [FIRST_IMAGE] })
+    const published = commitAll(repo)
+    writePublishedQiita(repo, {
+      tags: ['TypeScript', 'AI'],
+      organizationUrlName: null,
+      imageUrls: [rawUrl(published, FIRST_IMAGE)],
+    })
+    write(repo, ZENN_PATH, EXPECTED_ZENN_ARTICLE)
+    write(repo, ALLOWLIST_PATH, `${SLUG}\n`)
+    commitAll(repo)
+    const before = readGeneratedFiles(repo)
+
+    generate(repo)
+
+    assert.deepEqual(readGeneratedFiles(repo), before)
+    assert.equal(git(repo, 'status', '--porcelain'), '')
+  })
+
+  it('組織の名前が入っていれば、そのまま残す', () => {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [] })
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      organizationUrlName: 'sample-org',
+    })
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.equal(qiitaFrontmatter(repo).organization_url_name, 'sample-org')
   })
 })
 

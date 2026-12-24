@@ -30,7 +30,7 @@ export interface QiitaFrontmatter {
   readonly private: boolean
   readonly updated_at: string
   readonly id: string
-  readonly organization_url_name: string
+  readonly organization_url_name: string | null
   readonly slide: boolean
   readonly ignorePublish: boolean
 }
@@ -46,7 +46,7 @@ export interface QiitaFrontmatter {
 export interface QiitaMergeSource {
   readonly tags?: readonly string[]
   readonly id?: string
-  readonly organization_url_name?: string
+  readonly organization_url_name?: string | null
   readonly slide?: boolean
   readonly updated_at?: string
 }
@@ -129,7 +129,12 @@ export function toQiitaFrontmatter(
     private: !source.published,
     updated_at: existing.updated_at ?? '',
     id: existing.id ?? '',
-    organization_url_name: existing.organization_url_name ?? '',
+    // Qiita 側に組織が無い記事は null になる。`??` は null も空文字に変え、
+    // qiita-cli が差分とみなすため使わない。
+    organization_url_name:
+      existing.organization_url_name === undefined
+        ? ''
+        : existing.organization_url_name,
     slide: existing.slide ?? false,
     ignorePublish: resolveIgnorePublish(source, clock),
   }
