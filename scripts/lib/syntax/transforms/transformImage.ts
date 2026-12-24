@@ -25,7 +25,8 @@ import { assertSafeImagePath } from '../../image-path-validator'
  *     あれば reject (throw) する二段防御。
  *   - 出力 URL:
  *     `https://<RAW_HOST>/<owner>/<repo>/<sha>/images/<path>.ext`
- *   - commit SHA は **純関数の引数** として受け取る (I/O 混入禁止)。
+ *   - commit SHA は、画像のパスから SHA を返す関数として受け取る。画像ごとに
+ *     違うコミットを指せるようにするため、全画像で共通の値にはしない。
  *   - 既に絶対 URL や相対パス (`./`, `../`) の画像は素通し。
  *   - `data:` / `//protocol-relative` / `http:` 混入時は他 transform
  *     (`transformImagePathForQiita` や PR-B 以降) で検査するため、
@@ -50,11 +51,11 @@ export const INVALID_LOCAL_IMAGE_PATH_ERROR_PREFIX =
 /**
  * transformImage のオプション。
  *
- * `commitSha` は画像 URL を永続化する基準となる git commit SHA。純関数契約
- * を守るため、呼び出し側で必ず解決してから渡す。
+ * `resolveCommitSha` は `/images/...` 形式のパスを受け取り、その画像の URL に
+ * 入れる git commit SHA を返す。
  */
 export interface TransformImageOptions {
-  readonly commitSha: string
+  readonly resolveCommitSha: (imagePath: string) => string
   /**
    * オプショナル: owner/repo を差し替えるためのフック。default は
    * `CANONICAL_GITHUB_OWNER/REPO`。テストで他リポジトリを指す URL を生成
@@ -65,7 +66,7 @@ export interface TransformImageOptions {
 }
 
 /**
- * 指定 SHA を基準に、`/images/...` ローカル画像パスを絶対 URL に書き換える。
+ * `/images/...` ローカル画像パスを、commit SHA 入りの絶対 URL に書き換える。
  *
  * 副作用: image ノードの url フィールドを in-place で更新する。冪等性は
  * image url が既に絶対 URL の場合にスキップすることで担保される。
@@ -76,12 +77,6 @@ export function transformImage(
 ): void {
   const owner = options.owner ?? CANONICAL_GITHUB_OWNER
   const repo = options.repo ?? CANONICAL_GITHUB_REPO
-  const sha = options.commitSha
-  if (sha.length === 0) {
-    throw new Error(
-      `${INVALID_LOCAL_IMAGE_PATH_ERROR_PREFIX} commitSha must be a non-empty string`,
-    )
-  }
   visit(tree, 'image', (node: Image) => {
     const url = node.url
     if (typeof url !== 'string' || url.length === 0) {
@@ -98,6 +93,12 @@ export function transformImage(
     // assertSafeImagePath が throw した場合は上位で fail-closed で止める
     // ことが目的のため、ここでは捕捉しない。
     assertSafeImagePath(url)
+    const sha = options.resolveCommitSha(url)
+    if (sha.length === 0) {
+      throw new Error(
+        `${INVALID_LOCAL_IMAGE_PATH_ERROR_PREFIX} commit SHA must be a non-empty string: ${url}`,
+      )
+    }
     node.url = buildRawImageUrl(owner, repo, sha, url)
   })
 }

@@ -7,11 +7,17 @@ import remarkStringify from 'remark-stringify'
 import type { Root } from 'mdast'
 import {
   ARTICLES_DIR_NAME,
+  CANONICAL_GITHUB_OWNER,
+  CANONICAL_GITHUB_REPO,
+  COMMIT_SHA_PATTERN_SOURCE,
+  IMAGES_DIR_NAME,
   PUBLIC_DIR_NAME,
+  RAW_GITHUBUSERCONTENT_HOST,
   SITE_ARTICLES_DIR_NAME,
 } from './constants'
 import type { Clock } from './clock'
 import { isFuturePublish, systemClock } from './clock'
+import { resolveBlobId } from './git-rev'
 import { listSourceArticles } from './io/listSourceArticles'
 import { readArticleFile } from './io/readArticleFile'
 import { removeObsoleteFile } from './io/removeObsoleteFile'
@@ -22,7 +28,7 @@ import {
   toQiitaFrontmatter,
   type QiitaMergeSource,
 } from './frontmatter/toQiitaFrontmatter'
-import { stringifyQiitaFrontmatter } from './frontmatter/qiitaStringifier'
+import { stringifyQiitaArticle } from './frontmatter/qiitaStringifier'
 import {
   applyZennToQiitaPipeline,
   type PipelineOptions,
@@ -34,8 +40,8 @@ import { detectSlugCollisions, type SlugEntry } from './slug'
  *
  * - fs を使うのは `io/` 配下のユーティリティ経由のみ
  * - 時刻判定は Clock を引数で受けて純関数化
- * - commit SHA は resolve 済みの文字列を引数で受ける (I/O 層はエントリポイント
- *   `scripts/generate.ts` の責務)
+ * - 最新の commit SHA は resolve 済みの文字列を引数で受ける
+ * - 画像の中身の比較だけは `git-rev.ts` 経由で git を呼ぶ
  *
  * オーケストレーション:
  *   1. site-articles/*.md を列挙
@@ -44,7 +50,7 @@ import { detectSlugCollisions, type SlugEntry } from './slug'
  *   4. zenn: true の記事 → stringifyZennFrontmatter + 本文 (未加工) で
  *      articles/<zennSlug>.md に書き出す
  *   5. qiita: true の記事 → 本文に Zenn → Qiita pipeline を適用し、
- *      stringifyQiitaFrontmatter で public/<qiitaSlug>.md に書き出す
+ *      stringifyQiitaArticle で public/<qiitaSlug>.md に書き出す
  *      (未来日なら書き出さず既存を削除)
  *   6. public/.allowlist マニフェストを書き出す (assert-public-allowlist.sh
  *      が参照)
@@ -57,7 +63,7 @@ import { detectSlugCollisions, type SlugEntry } from './slug'
 export interface GeneratorOptions {
   /** リポジトリルートのパス (CI/本番では `process.cwd()`、テストでは tmp) */
   readonly rootDir: string
-  /** 画像 URL 生成に使う commit SHA (resolveCommitSha で解決済み) */
+  /** 新しい画像と、中身の変わった画像の URL に使う最新の commit SHA */
   readonly commitSha: string
   /** 時刻 (テスト時は fixedClock を注入) */
   readonly clock?: Clock
@@ -110,12 +116,67 @@ function applyQiitaPipeline(
 }
 
 /**
- * 既存の public/<slug>.md から merge 対象 (id / organization_url_name 等) を
- * 読み込む純関数 I/O。
+ * 生成済みの画像 URL から、commit SHA と `/images/...` 形式のパスを取り出す
+ * 正規表現。
  */
-function readExistingQiitaMerge(filePath: string): QiitaMergeSource {
+const RAW_IMAGE_URL_PATTERN = new RegExp(
+  `https://${RAW_GITHUBUSERCONTENT_HOST.replaceAll('.', '\\.')}` +
+    `/${CANONICAL_GITHUB_OWNER}/${CANONICAL_GITHUB_REPO}` +
+    `/(${COMMIT_SHA_PATTERN_SOURCE})(/${IMAGES_DIR_NAME}/[^\\s)]+)`,
+  'g',
+)
+
+/**
+ * 既存の public/<slug>.md から引き継ぐ値。
+ */
+interface ExistingQiitaArticle {
+  readonly merge: QiitaMergeSource
+  /** `/images/...` 形式のパスから、記事に入っている commit SHA への対応 */
+  readonly imageShas: ReadonlyMap<string, string>
+}
+
+function collectImageShas(body: string): ReadonlyMap<string, string> {
+  const shas = new Map<string, string>()
+  for (const [, sha, imagePath] of body.matchAll(RAW_IMAGE_URL_PATTERN)) {
+    if (sha !== undefined && imagePath !== undefined && !shas.has(imagePath)) {
+      shas.set(imagePath, sha)
+    }
+  }
+  return shas
+}
+
+/**
+ * 画像 URL に入れる commit SHA を決める。
+ *
+ * 常に最新の SHA を使うと、画像を変えていない記事まで URL が変わり、Qiita の
+ * 記事が更新される。
+ */
+function selectImageSha(
+  rootDir: string,
+  imagePath: string,
+  existingSha: string | undefined,
+  latestSha: string,
+): string {
+  if (existingSha === undefined) {
+    return latestSha
+  }
+  const repoRelativePath = imagePath.replace(/^\//, '')
+  const existingBlobId = resolveBlobId(rootDir, existingSha, repoRelativePath)
+  // どちらのコミットにも画像が無いと undefined どうしが一致するため、先に除く。
+  if (existingBlobId === undefined) {
+    return latestSha
+  }
+  const latestBlobId = resolveBlobId(rootDir, latestSha, repoRelativePath)
+  return existingBlobId === latestBlobId ? existingSha : latestSha
+}
+
+/**
+ * 既存の public/<slug>.md から、frontmatter の merge 対象と画像の commit SHA を
+ * 読み込む。
+ */
+function readExistingQiitaArticle(filePath: string): ExistingQiitaArticle {
   if (!existsSync(filePath)) {
-    return {}
+    return { merge: {}, imageShas: new Map() }
   }
   const raw = readFileSync(filePath, 'utf8')
   const parsed = matter(raw)
@@ -124,7 +185,16 @@ function readExistingQiitaMerge(filePath: string): QiitaMergeSource {
   if (typeof data.id === 'string') {
     result.id = data.id
   }
-  if (typeof data.organization_url_name === 'string') {
+  if (
+    Array.isArray(data.tags) &&
+    data.tags.every((tag) => typeof tag === 'string')
+  ) {
+    result.tags = data.tags
+  }
+  if (
+    typeof data.organization_url_name === 'string' ||
+    data.organization_url_name === null
+  ) {
     result.organization_url_name = data.organization_url_name
   }
   if (typeof data.slide === 'boolean') {
@@ -133,7 +203,10 @@ function readExistingQiitaMerge(filePath: string): QiitaMergeSource {
   if (typeof data.updated_at === 'string') {
     result.updated_at = data.updated_at
   }
-  return result as QiitaMergeSource
+  return {
+    merge: result as QiitaMergeSource,
+    imageShas: collectImageShas(parsed.content),
+  }
 }
 
 /**
@@ -226,7 +299,7 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
         }
         continue
       }
-      const merge = readExistingQiitaMerge(qiitaPath)
+      const { merge, imageShas } = readExistingQiitaArticle(qiitaPath)
       // ignorePublish の最終判定は toQiitaFrontmatter に集約する。
       // clock を渡すことで「qiita:true かつ published:true かつ過去日」の
       // 条件下でのみ false に上書きされる。
@@ -234,9 +307,17 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
       const transformedBody = options.skipImageUrlRewrite
         ? body
         : applyQiitaPipeline(body, {
-            image: { commitSha: options.commitSha },
+            image: {
+              resolveCommitSha: (imagePath) =>
+                selectImageSha(
+                  options.rootDir,
+                  imagePath,
+                  imageShas.get(imagePath),
+                  options.commitSha,
+                ),
+            },
           })
-      const composed = stringifyQiitaFrontmatter(qiitaFm) + '\n' + transformedBody
+      const composed = stringifyQiitaArticle(qiitaFm, transformedBody)
       writeArticleFile(qiitaPath, composed, {
         title: qiitaFm.title,
         tags: qiitaFm.tags,

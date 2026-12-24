@@ -1,11 +1,10 @@
-# Deploy pipeline for nozomi.bike (v5 = B' ローカル運用)
+# Deploy pipeline for nozomi.bike
 #
 # 単一 job 構成: checkout -> nuxt build -> assert -> rsync。
 #
-# `scripts/generate.ts` は CI 側では呼ばない (ローカル運用)。本ワークフローは
-# 既に main にコミットされた `articles/` `public/` を SSOT として信頼し、
-# Nuxt SSG (`npm run generate` = nuxt generate) で `.output/public/` を生成して
-# rsync で本番 nginx に配布する。
+# Nuxt SSG (`npm run generate` = nuxt generate) で `site-articles/` から
+# `.output/public/` を生成し、rsync で本番 nginx に配布する。Zenn 用の
+# `articles/` と Qiita 用の `public/` は読まない。
 #
 # fork PR ガード:
 #   先頭 if で fork からの PR を弾く。push トリガーは base 側のリポジトリ
@@ -24,14 +23,10 @@ on:
   push:
     branches:
       - main
-    # paths は allowlist。Nuxt SSG が読む入力 (frontend, articles, site-articles)
-    # と、build 時に動作するスクリプト群 (scripts) を含める。`public/**` は
-    # Qiita 専用派生で SSG は読まないため除外することで、
-    # publish-qiita.yml の auto-commit (= public のみ更新する push)
-    # が deploy を起動しないようにする (= `[skip ci]` と二重防御)。
+    # `articles/**` と `public/**` は含めない。含めると、publish-qiita.yml の
+    # auto-commit が push するたびに、サイトの内容が変わらないデプロイが走る。
     paths:
       - 'frontend/**'
-      - 'articles/**'
       - 'site-articles/**'
       - 'scripts/**'
       - '.github/workflows/deploy.yml'

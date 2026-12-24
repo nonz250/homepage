@@ -5,19 +5,22 @@ import {
 } from './constants'
 
 /**
- * git 由来の commit SHA および repository 判定を扱う薄い adapter。
+ * git 由来の commit SHA、画像の blob ID、repository 判定を扱う薄い adapter。
  *
  * 設計:
- *   - 本番 (CI) では `CONTENT_COMMIT_SHA` env を必ず注入する運用にする
- *     (PR-E で GitHub Actions に設定)。
- *   - env が無い場合はローカル開発向けに `git rev-parse HEAD` にフォールバック。
+ *   - 画像 URL の SHA には、CI でもローカルでも checkout 済みの HEAD を使う。
+ *     `CONTENT_COMMIT_SHA` env は、別のコミットを指したいときだけ渡す。
  *   - fork CI では `GITHUB_REPOSITORY` が canonical と一致しないため、画像 URL
  *     生成を skip する判定フックを提供する (raw.githubusercontent を他人の
  *     リポジトリ向けに生成しないための措置)。
  *
- * I/O (child_process) はフォールバック 1 箇所に閉じ、テストでは純関数経路を
- * 検証できるよう env と fallback を引数注入可能にする。
+ * env と fallback は引数で注入できる。
  */
+
+/**
+ * `git rev-parse --verify --quiet` が、指定した object が無いときに返す終了コード。
+ */
+const GIT_OBJECT_NOT_FOUND_EXIT_CODE = 1
 
 /**
  * resolveCommitSha に渡す依存注入コンテナ。
@@ -75,6 +78,47 @@ function defaultFallback(): string {
       `[resolveCommitSha] git rev-parse HEAD failed: ${(error as Error).message}`,
     )
   }
+}
+
+/**
+ * 指定コミットの時点でのファイルの blob ID を返す。
+ *
+ * コミットが履歴に無いときと、そのコミットにファイルが無いときは undefined を
+ * 返す。それ以外の失敗まで undefined にすると、git を実行できない環境で全画像の
+ * URL が変わるため、例外のまま上げる。
+ */
+export function resolveBlobId(
+  rootDir: string,
+  commitSha: string,
+  repoRelativePath: string,
+): string | undefined {
+  try {
+    return execFileSync(
+      'git',
+      ['rev-parse', '--verify', '--quiet', `${commitSha}:${repoRelativePath}`],
+      { cwd: rootDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    ).trim()
+  } catch (error) {
+    if (
+      (error as { status?: number | null }).status ===
+      GIT_OBJECT_NOT_FOUND_EXIT_CODE
+    ) {
+      return undefined
+    }
+    throw error
+  }
+}
+
+/**
+ * 履歴の一部しか取得していない clone かどうかを判定する。
+ */
+export function isShallowRepository(rootDir: string): boolean {
+  const stdout = execFileSync(
+    'git',
+    ['rev-parse', '--is-shallow-repository'],
+    { cwd: rootDir, encoding: 'utf8' },
+  )
+  return stdout.trim() === 'true'
 }
 
 /**

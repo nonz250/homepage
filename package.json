@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "generate": "tsx scripts/generate.ts",
+    "test": "tsx --test scripts/tests/*.test.ts",
     "verify:generated": "node scripts/verify-generated-frontmatter.js",
     "assert:public-allowlist": "bash scripts/assert-public-allowlist.sh",
     "assert:no-qiita-leaked-drafts": "bash scripts/assert-no-qiita-leaked-drafts.sh",

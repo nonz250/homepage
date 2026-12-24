@@ -1,28 +1,50 @@
-# Qiita publish pipeline for nonz250/homepage (v5 = B' ローカル運用)
+# Qiita publish pipeline for nonz250/homepage
 #
 # 3 job 直列構成:
 #
-#   verify -> qiita-publish -> auto-commit
+#   generate -> qiita-publish -> auto-commit
 #
-# - verify        : main 上の articles/ と public/ が site-articles/ と整合して
-#                   いるか fail-closed で確認する。`scripts/generate.ts` は CI
-#                   側では呼ばず、ユーザーがローカルで `npm run generate` を
-#                   走らせて派生物を同じ commit に同梱する運用 (README 参照)。
-#                   ローカル generate のし忘れはここで検出して publish を止める。
+# - generate      : main の先端の `site-articles/` から `articles/` と `public/` を
+#                   生成し、検査する。失敗すると後続の job は実行されないため、
+#                   Qiita への投稿も main へのコミットも行われない。
 # - qiita-publish : npm install -g 経由の qiita-cli を直接叩いて Qiita へ publish。
 #                   QIITA_TOKEN は publish step の env スコープにのみ渡す。
-#                   publish 直後に sync で pull された UUID basename と
+#                   publish 直後に sync で pull された記事と
 #                   public/.remote/ を明示削除し、限定共有記事の漏洩を遮断。
-# - auto-commit   : qiita-cli が `public/<slug>.md` に書き戻した記事 ID の差分
-#                   のみを [skip ci] 付きで push する。main の branch ruleset
+# - auto-commit   : 生成した `articles/` `public/` と、qiita-cli が書き戻した
+#                   記事 ID を main に push する。main の branch ruleset
 #                   (pull_request 必須) を bypass するため、リポジトリ専用
 #                   Deploy key (`AUTO_COMMIT_DEPLOY_KEY`、ruleset bypass actors
 #                   に actor_type: DeployKey で登録済み) で SSH push する。
-#                   Deploy key の push は GITHUB_TOKEN と違って他ワークフロー
-#                   を起動し得るが、commit message の `[skip ci]` が主防御。
-#                   publish-qiita.yml の paths には `public/**` を含めるため、
-#                   従来の paths による self-loop 防御は成立しない (代わりに
-#                   [skip ci] で塞ぐ)。
+#
+# job を 1 つにまとめないのは、qiita-cli を実行する job に Deploy key を渡さない
+# ためである。
+#
+# 失敗したときの直し方:
+#
+# 記事を投稿か更新する実行が始まってから、記事 ID と更新日時が main に入るまでは、
+# 手動実行も、`on.push.paths` に当たる変更の main へのマージもしない。次の実行は
+# 前の実行が失敗しても始まり、ID が main に無い新しい記事を Qiita に二重に投稿する。
+# 待機中の実行があれば取り消し、ID と更新日時が main に入ってからやり直す。二重に
+# 投稿されたときは、1 件を残して Qiita で消す。ID が main にある記事があれば、それを
+# 残す。
+#
+# generate が失敗したときは、投稿もコミットもされていない。原因を直してやり直す。
+#
+# auto-commit だけが失敗したときは「Re-run failed jobs」でやり直す。すべての job を
+# やり直すと、新しい記事が二重に投稿されるおそれがある。rebase の競合か artifact の
+# 期限切れでやり直せないときは、次の手順で直す。
+#
+# qiita-publish が失敗したときも、次の手順で直す。「Re-run failed jobs」は、記事 ID が
+# 空の artifact をもう一度使い、新しい記事を二重に投稿するおそれがあるため使わない。
+#
+#   1. 投稿や更新が済んだ記事が無いかを Qiita で確かめる。あれば、ID と更新日時を
+#      main の public/<slug>.md へ手で反映する。main にファイルが無ければ、artifact か、
+#      ローカルの `npm run generate` で作ったものを使う。値は
+#      https://qiita.com/api/v2/items/<記事 ID> の id と updated_at にある。更新日時が
+#      古いままだと、次にその記事を変えたときに qiita-cli が更新を拒む
+#   2. すべての job をやり直すか、手動実行するか、原因を直す変更を main にマージする。
+#      手順 1 だけでは、Zenn 用の articles/ が main に入らない
 #
 # fork PR ガード:
 #   各 job の先頭 if で fork からの PR を弾く。push トリガーは base 側の
@@ -45,12 +67,12 @@ on:
   push:
     branches:
       - main
-    # paths は allowlist。コンテンツ系 (= ローカル generate 結果が乗る public/)
-    # と generator/アサーション関連のみ。`articles/` は Zenn 用なので除外、
-    # `site-articles/` 単独変更は public/ 差分を伴う前提のため allowlist から
-    # 落とす (= 取りこぼし時は verify が落ちる)。
+    # `articles/**` と `public/**` は含めない。Deploy key の push は GITHUB_TOKEN と
+    # 違って workflow を起動するため、含めると auto-commit の push でこの workflow が
+    # もう一度実行される。
     paths:
-      - 'public/**'
+      - 'site-articles/**'
+      - 'images/**'
       - 'scripts/**'
       - '.github/workflows/publish-qiita.yml'
       - 'package.json'
@@ -58,7 +80,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  # auto-commit job が public/ の id 差分を push するために必要。
   contents: write
 
 concurrency:
@@ -68,17 +89,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify:
-    name: Verify generated articles/public are in sync with site-articles
+  generate:
+    name: Generate and verify articles/public
     # fork PR / fork workflow_dispatch ガード。
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          fetch-depth: 1
+          # 起動時のコミットを指す github.sha には、直前の実行が書き戻した記事 ID が
+          # 入っていないことがある。そのまま生成すると ID が空になり、同じ記事が
+          # Qiita に二重に投稿される。
+          ref: ${{ github.ref_name }}
+          # 画像を過去のコミットの時点と比べるため、浅い取得にはできない。
+          fetch-depth: 0
+
+      - name: Record source commit
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -91,11 +123,12 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Assert site-articles frontmatter size
-        run: bash scripts/assert-frontmatter-size.sh site-articles
+        run: npm run assert:frontmatter-size
+
+      - name: Generate articles and public
+        run: npm run generate
 
       - name: Verify generated frontmatter round-trip
-        # main 上の articles/ と public/ が site-articles と整合しているかを
-        # fail-closed で検査する。ローカル generate のし忘れはここで落ちる。
         run: npm run verify:generated
 
       - name: Assert forbidden patterns are absent
@@ -107,9 +140,21 @@ jobs:
       - name: Assert no leaked Qiita drafts
         run: npm run assert:no-qiita-leaked-drafts
 
+      - name: Upload generated articles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: generated-articles
+          path: |
+            articles/
+            public/
+          if-no-files-found: error
+          retention-days: 7
+          # public/.allowlist を含めるため hidden files を許可。
+          include-hidden-files: true
+
   qiita-publish:
     name: Publish to Qiita via qiita-cli
-    needs: verify
+    needs: generate
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -117,23 +162,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
+          ref: ${{ needs.generate.outputs.source_sha }}
           fetch-depth: 1
+
+      - name: Remove committed articles before download
+        # artifact は上書きで展開されるため、消しておかないと、生成で削除された
+        # 記事が残る。
+        run: rm -rf articles public
+
+      - name: Download generated articles
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: generated-articles
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '26.x'
 
-      - name: Remove stale qiita-cli remote cache
-        # 前回実行が残した public/.remote を除去する (サーバ側 state の複製が
-        # 古い commit SHA とズレるのを避ける)。初回は存在しない想定。
-        run: rm -rf public/.remote
-
       - name: Install qiita-cli
         # 公式 composite action (increments/qiita-cli/actions/publish) は最後に
         # `git add ./public/*` を実行するが、当リポジトリは .gitignore で
-        # `/public/[a-f0-9]*.md` (Qiita 上の既存記事の UUID basename) を除外し
-        # ているため、composite action の git add が exit 1 になる。
+        # `public/<記事 ID>.md` (Qiita 上の既存記事) を除外しているため、
+        # composite action の git add が exit 1 になる。
         # composite action 内部の publish コマンドだけを直接実行する。
         run: npm install -g @qiita/qiita-cli@1.8.0
 
@@ -143,41 +194,44 @@ jobs:
           QIITA_TOKEN: ${{ secrets.QIITA_TOKEN }}
         run: qiita publish --all --root .
 
-      - name: Remove synced UUID drafts and remote cache
+      - name: Remove synced Qiita articles and remote cache
         # qiita publish は内部で sync-articles-from-qiita を走らせ、Qiita 上の
-        # 既存記事 (限定共有含む可能性あり) を `public/<uuid>.md` に pull する。
-        # 限定共有記事の漏洩を防ぐため、UUID basename と public/.remote/ を
+        # 既存記事 (限定共有含む可能性あり) を `public/<記事 ID>.md` に pull する。
+        # 限定共有記事の漏洩を防ぐため、記事 ID の名前のファイルと public/.remote/ を
         # auto-commit 前に必ず削除する (.gitignore + この削除で二重防御)。
         run: |
-          find public -maxdepth 1 -type f -regextype posix-extended -regex '.*/[a-f0-9]+\.md$' -print -delete || true
+          find public -maxdepth 1 -type f -regextype posix-extended -regex '.*/[a-f0-9]{20}\.md$' -print -delete || true
           rm -rf public/.remote
 
-      - name: Upload published public/ (with qiita ids written back)
+      - name: Upload published articles (with qiita ids written back)
         # qiita-cli は publish 成功時にレスポンスの記事 ID を public/<slug>.md の
         # フロントマター `id` フィールドに書き戻す。この変更を auto-commit job に
         # 受け渡さないと、リポジトリには id 空のまま残り、次回 publish で再び
         # 新規記事として作成されてしまう (Qiita 上に同一記事が量産される)。
-        # UUID drafts 削除と public/.remote 除去後の状態を artifact 化することで、
-        # 漏洩リスクを避けつつ id 書き戻しのみを永続化する。
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: published-public
-          path: public/
-          if-no-files-found: warn
+          name: published-articles
+          path: |
+            articles/
+            public/
+          if-no-files-found: error
           retention-days: 7
           # public/.allowlist を含めるため hidden files を許可。
           include-hidden-files: true
 
   auto-commit:
-    name: Commit qiita ids back to main
-    needs: qiita-publish
+    name: Commit generated articles and qiita ids back to main
+    needs: [generate, qiita-publish]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      SOURCE_SHA: ${{ needs.generate.outputs.source_sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
+          ref: ${{ needs.generate.outputs.source_sha }}
           fetch-depth: 0
           # main の branch ruleset (pull_request 必須) を bypass するため、
           # GITHUB_TOKEN ではなくリポジトリ専用 Deploy key (write 権限つき) で
@@ -186,26 +240,14 @@ jobs:
           # `git pull --rebase` と `git push` がそのまま SSH 経由で走る。
           ssh-key: ${{ secrets.AUTO_COMMIT_DEPLOY_KEY }}
 
-      - name: Pull latest (defensive rebase)
-        # 並列 push (人手コミット等) が来ても衝突しないよう保険として rebase。
-        # rebase 失敗時は fail させて人間に委ねる (勝手に上書きしない)。
-        # download-artifact より前に実行する: artifact が public/ の tracked
-        # file を上書きすると unstaged changes として認識され、
-        # `git pull --rebase` が exit 128 で失敗するため。
-        run: git pull --rebase origin "${GITHUB_REF_NAME}"
+      - name: Remove committed articles before download
+        # qiita-publish と同じく、生成で削除された記事を残さないため。
+        run: rm -rf articles public
 
-      - name: Download published public/ (qiita ids)
+      - name: Download published articles
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: published-public
-          path: .published-public/
-
-      - name: Overlay qiita-written-back ids onto public/
-        # qiita-cli が id を書き戻した public/<slug>.md を main の public/ に
-        # 上書きする。同名ファイルは published-public 側が後勝ち。
-        run: |
-          cp -a .published-public/. public/
-          rm -rf .published-public
+          name: published-articles
 
       - name: Configure git identity
         # github-actions[bot] を commit 主体にする。user.email は GitHub 推奨
@@ -214,18 +256,23 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-      - name: Commit and push qiita id diff
-        # public/ (allowlist 含む) の未 commit 差分のみ commit。
-        # [skip ci] で publish-qiita.yml と deploy.yml の自己ループを抑制する。
-        # publish-qiita.yml は paths に `public/**` を含むため、`[skip ci]` が
-        # 無いと auto-commit の push で再起動してしまう。
-        env:
-          SOURCE_SHA: ${{ github.sha }}
+      - name: Commit and push generated articles
+        # `[skip ci]` は付けない。付けたコミットを Zenn が反映しないという情報が
+        # あるため、workflow の再実行は paths だけで防ぐ。
+        #
+        # rebase は commit の後に行う。先に main を取り込んでからファイルを
+        # 上書きすると、実行中に main で変わった articles/ と public/ を黙って
+        # 元に戻してしまう。競合したときは失敗させ、人間に委ねる。
+        #
+        # Zenn の記事が 1 件も無いと、artifact に articles/ が入らない。存在しない
+        # パスを渡すと git add が失敗するため、先に作る。
         run: |
-          git add -- public
+          mkdir -p articles
+          git add -A -- articles public
           if git diff --staged --exit-code --quiet; then
             echo "no diff to commit"
             exit 0
           fi
-          git commit -m "chore(content): sync qiita ids from ${SOURCE_SHA} [skip ci]"
+          git commit -m "chore(content): sync generated output from ${SOURCE_SHA}"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"

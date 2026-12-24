@@ -22,7 +22,7 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *      transformMessage より後に置くのは message 系の重複 text を残さない
  *      ためだが、現段階では両者独立なので依存は弱い。
  *   5. transformImage — image ノードの URL を raw.githubusercontent 化。
- *      commitSha が必要なため options を取るバリアント。
+ *      画像ごとの commit SHA が必要なため options を取るバリアント。
  *   6. transformImagePathForQiita — transformImage 後に残ったサイズ指定
  *      (image.title = "=250x" 等) を剥がす。順序依存: transformImage 後。
  *   7. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
@@ -63,9 +63,8 @@ export type ZennToQiitaTransformName =
 /**
  * 各 transform を適用できる共通シグネチャ (option あり / なし両対応)。
  *
- * transformImage のみ options (commitSha) を要求する。generator は image
- * 変換用の commitSha を外部から解決し、このレコードに入れてパイプラインを
- * 駆動する。
+ * transformImage のみ options (resolveCommitSha) を要求する。generator は画像
+ * ごとの commit SHA を返す関数を、このレコードに入れてパイプラインを駆動する。
  */
 export interface PipelineOptions {
   readonly image: TransformImageOptions
