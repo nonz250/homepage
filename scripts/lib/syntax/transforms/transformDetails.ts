@@ -17,11 +17,11 @@ import type { Root, RootContent } from 'mdast'
  *     `:::details ` で始まり最終行が `:::` の形 (= 単一 paragraph にコンテナ
  *     全体が詰まっている) であれば、`html` ノード 3 つ (`<details>...`,
  *     `paragraph(body)`, `</details>`) に差し替える。
- *   - 段落をまたいでコンテナがある (空行を含む本文) ケースは、remark-parse
- *     が別 paragraph として扱う。このケースは本 transform では **暫定通過**
- *     とし、Qiita の preview で表示が崩れると確認できたら throw に切り替える。
- *     現段階では "単一 paragraph に閉じたコンテナ" のみを変換対象とし、
- *     それ以外は text のまま残す。
+ *   - 本文に空行を含むコンテナは、remark-parse が複数の paragraph に分ける。
+ *     本 transform は変換せず text のまま残し、公開前の検査
+ *     `scripts/grep-forbidden-patterns.sh` で失敗させる。
+ *   - `<details>` への変換は暫定とする。Qiita の preview で表示が崩れると
+ *     確認できたら、変換をやめて throw に切り替える。
  */
 
 /**
