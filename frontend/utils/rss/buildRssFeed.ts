@@ -23,6 +23,7 @@ import {
   SITE_LANGUAGE,
   SITE_TITLE,
 } from '../../constants/rss'
+import { parsePublishedAtMs } from '../article/parsePublishedAt'
 
 /**
  * RSS フィード 1 件分のアイテム。
@@ -35,7 +36,7 @@ import {
 export interface RssFeedItem {
   readonly slug: string
   readonly title: string
-  /** ISO 8601 の公開日時 (`published_at`) */
+  /** 公開日時。原稿の `published_at` の文字列をそのまま渡す */
   readonly publishedAt: string
   /** 本文抜粋 (optional、未指定なら <description> を省略) */
   readonly description?: string
@@ -102,18 +103,18 @@ export function escapeXmlText(value: string): string {
 }
 
 /**
- * ISO 8601 → RFC 822 (`<pubDate>` 用) に変換する。
+ * `published_at` の文字列を RFC 822 (`<pubDate>` 用) に変換する。
  *
  * `Date.prototype.toUTCString` は RFC 7231 形式 (`Sun, 06 Nov 1994
  * 08:49:37 GMT`) で、RFC 822 / RFC 1123 と互換がある。フィード
  * リーダー互換性の観点で UTC 基準に正規化する (元の timezone
  * offset は捨てるが、絶対時刻は保存される)。
  *
- * 不正な日時文字列 (`Date.parse` が NaN) は呼び出し側で弾く想定。
+ * 不正な日時文字列 (`parsePublishedAtMs` が NaN) は呼び出し側で弾く想定。
  * ここでは fail-closed で空文字を返す。
  */
-export function toRfc822(isoString: string): string {
-  const ms = Date.parse(isoString)
+export function toRfc822(publishedAt: string): string {
+  const ms = parsePublishedAtMs(publishedAt)
   if (Number.isNaN(ms)) {
     return ''
   }

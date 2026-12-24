@@ -23,15 +23,27 @@ const ACCEPTED_PUBLISHED_AT_PATTERNS: readonly RegExp[] = [
  * 即判明するよう、3 形式を本文に列挙する。
  */
 export const PUBLISHED_AT_FORMAT_ERROR_MESSAGE =
-  'published_at は次のいずれかの形式で指定してください: ' +
+  'published_at は実在する日時を、次のいずれかの形式で指定してください: ' +
   '"YYYY-MM-DD HH:mm" (例: 2026-04-19 21:00), ' +
   '"YYYY-MM-DDTHH:mm:ss±HH:mm" (例: 2026-04-19T21:00:00+09:00), ' +
   '"YYYY-MM-DDTHH:mm:ssZ" (例: 2026-04-19T12:00:00Z)'
 
+/** 日付と時刻の区切り。Zenn 形式は空白、ISO 8601 は `T` */
+const DATE_TIME_SEPARATOR_PATTERN = /[ T]/
+
+/**
+ * `Date.parse` で判定しないのは、`2026-02-30` を 3 月 2 日と読み、エラーに
+ * しないためである。
+ */
+function hasExistingDate(value: string): boolean {
+  const [date] = value.split(DATE_TIME_SEPARATOR_PATTERN)
+  return z.string().date().safeParse(date).success
+}
+
 /**
  * published_at の zod schema。
  *
- * 3 つの受理形式のうち少なくとも 1 つに match する文字列のみ通す。
+ * 3 つの受理形式のうち少なくとも 1 つに match し、日付が実在する文字列のみ通す。
  * パース後の値は **入力文字列そのまま** とし、ISO 変換・正規化を行わない。
  *
  * これは Zenn Connect が現状 "YYYY-MM-DD HH:mm" を採用しているため、
@@ -44,7 +56,9 @@ export const publishedAtSchema = z
     invalid_type_error: PUBLISHED_AT_FORMAT_ERROR_MESSAGE,
   })
   .refine(
-    (value) => ACCEPTED_PUBLISHED_AT_PATTERNS.some((p) => p.test(value)),
+    (value) =>
+      ACCEPTED_PUBLISHED_AT_PATTERNS.some((p) => p.test(value)) &&
+      hasExistingDate(value),
     { message: PUBLISHED_AT_FORMAT_ERROR_MESSAGE },
   )
 

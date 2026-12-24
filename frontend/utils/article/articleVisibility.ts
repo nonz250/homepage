@@ -6,6 +6,7 @@
  * 純関数として単体テストも可能にしている。
  */
 import type { ArticleFrontmatter } from '../../content/schema/article'
+import { parsePublishedAtMs } from './parsePublishedAt'
 
 /**
  * アプリケーション内で扱う記事の最小形。
@@ -99,7 +100,7 @@ const ARTICLE_TYPE_VALUES: ReadonlyArray<Article['type']> = ['tech', 'idea']
  * - `published !== true` は常に非公開
  * - `published_at` が undefined / 空文字なら「日付未指定・公開扱い」で true
  * - `published_at` が valid なら `nowMs` 以下で true
- * - `Date.parse` が NaN (不正な文字列) なら false (fail-closed)
+ * - `parsePublishedAtMs` が NaN (不正な文字列) なら false (fail-closed)
  */
 export function isArticleVisibleNow(
   item: VisibilityInput,
@@ -111,7 +112,7 @@ export function isArticleVisibleNow(
   if (typeof item.published_at !== 'string' || item.published_at === '') {
     return true
   }
-  const publishedAtMs = Date.parse(item.published_at)
+  const publishedAtMs = parsePublishedAtMs(item.published_at)
   if (Number.isNaN(publishedAtMs)) {
     return false
   }

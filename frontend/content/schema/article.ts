@@ -34,8 +34,11 @@ export const articleFrontmatterSchema = z
       .max(ARTICLE_TOPIC_MAX_COUNT)
       .default([]),
     published: z.boolean().default(false),
-    published_at: z.string().datetime({ offset: true }).optional(),
-    updated_at: z.string().datetime({ offset: true }).optional(),
+    // datetime() は付けない。付けると Nuxt Content が DB に入れるときに UTC へ
+    // 変えてタイムゾーンを落とすため、"YYYY-MM-DD HH:mm" と区別できなくなる。
+    // 形式は scripts/lib/schema/article.ts が検査する。
+    published_at: z.string().optional(),
+    updated_at: z.string().optional(),
     /**
      * 本サイト ([nozomi.bike](https://nozomi.bike)) 上に公開するか。
      * v4 で導入した配信フラグの 1 つで、未指定時は true (= 旧挙動と同じく
