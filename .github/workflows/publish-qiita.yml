@@ -26,9 +26,13 @@
 # artifact の published-articles にある記事 ID と更新日時を、次の実行の前に main へ
 # 手で反映する。
 #
-# qiita-publish が失敗したときは、やり直す前に、投稿や更新が済んだ記事が無いかを
-# Qiita で確かめる。1 件も無ければ「Re-run failed jobs」でやり直す。あれば、次の
-# 手順で直す。
+# qiita-publish が失敗したときは、投稿や更新が済んだ記事が無いかを Qiita で
+# 確かめる。確かめ終わるまでは、やり直しも手動実行もせず、`on.push.paths` に
+# 当たる変更も main にマージしない。どれもこの workflow の次の実行になり、投稿
+# できた記事が二重に投稿される。失敗の原因になった原稿の直しも同じである。
+#
+# 投稿や更新が済んだ記事が 1 件も無ければ「Re-run failed jobs」でやり直す。
+# あれば、次の手順で直す。手順 1 を終えるまでは、次の実行を始めない。
 #
 #   1. artifact の generated-articles にある public/<slug>.md に、Qiita の記事 ID と
 #      更新日時を書き、main へ手で反映する。値は
