@@ -260,7 +260,11 @@ jobs:
         # rebase は commit の後に行う。先に main を取り込んでからファイルを
         # 上書きすると、実行中に main で変わった articles/ と public/ を黙って
         # 元に戻してしまう。競合したときは失敗させ、人間に委ねる。
+        #
+        # Zenn の記事が 1 件も無いと、artifact に articles/ が入らない。存在しない
+        # パスを渡すと git add が失敗するため、先に作る。
         run: |
+          mkdir -p articles
           git add -A -- articles public
           if git diff --staged --exit-code --quiet; then
             echo "no diff to commit"
