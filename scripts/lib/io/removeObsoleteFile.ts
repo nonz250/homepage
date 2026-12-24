@@ -4,8 +4,7 @@ import { existsSync, rmSync, statSync } from 'node:fs'
  * 既存の生成ファイルを削除する I/O モジュール。
  *
  * 主なユースケース:
- *   - 未来日付に戻された記事: public/<slug>.md を削除して公開を取り下げる
- *   - qiita:false に切り替えた記事: public/<slug>.md を削除
+ *   - Qiita に公開しない記事: 記事 ID の入っていない public/<slug>.md を削除
  *
  * 仕様:
  *   - ファイルが存在しない場合は no-op (冪等性)
