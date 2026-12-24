@@ -9,7 +9,8 @@ import { visit } from 'unist-util-visit'
  *   - Zenn (KaTeX) はインライン数式を `$...$` で囲む記法を採用している。
  *   - Qiita (Qiita 仕様) はインライン数式を `` $`...`$ `` (= dollar + backtick
  *     + expr + backtick + dollar) で囲む独自記法を採用している。
- *   - ブロック数式 `$$...$$` は両者共通で通過させる (暫定)。
+ *   - ブロック数式 `$$...$$` は両者共通の記法なので、暫定で通過させる。Qiita
+ *     の preview で表示が崩れると確認できたら throw に切り替える。
  *
  * 設計:
  *   - remark-parse は `$...$` を数式として認識しないため、AST 上ではすべて

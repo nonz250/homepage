@@ -30,7 +30,7 @@
  *   - Gist script は読み込み時に `document.write` を用いる古い形式だが、
  *     `onMounted` 後 (= body 構築後) に差し込まれた場合、ブラウザは append
  *     相当に解釈するため実害は限定的。厳密な隔離 (iframe srcdoc 化) は
- *     将来の強化課題として ADR に残す
+ *     将来の強化課題とする
  *   - SSR / JS 無効環境では `<ClientOnly>` の `#fallback` が Gist への
  *     外部リンクのみを描画する
  *   - `url` props は深層防御として `isSafeHref` でスキーム検証し、非許容なら

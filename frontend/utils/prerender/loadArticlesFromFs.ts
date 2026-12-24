@@ -5,12 +5,11 @@
  *
  * Nuxt Content v3 の `queryCollection` はサーバーランタイム側 API であり、
  * Nuxt の build hook (nitro:config / prerender:routes) からは直接呼べない。
- * そこで ADR Phase 1 の合意に従い、build 時だけ gray-matter で frontmatter
- * を直接パースする fallback 方式を採用する。
+ * そこで build 時だけ gray-matter で frontmatter を直接パースする
+ * fallback 方式を採用する。
  *
  * 入力は 1 ディレクトリでも、複数ディレクトリの配列でも受け付ける。
- * これは `articles/` (Zenn 共有) と `site-articles/` (本サイト限定) を同一
- * コレクションとして扱うための拡張 (ADR `site-only-articles.md` 参照)。
+ * 本サイトのビルドでは、原典である `site-articles/` だけを渡す。
  *
  * 戻り値は `Article` (prerender 用) と `TagIndexArticle` (タグ index 用)
  * の共通 superset を返す。両者とも構造的部分型として受け取れる。

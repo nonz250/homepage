@@ -404,7 +404,7 @@ export default defineNuxtConfig({
   },
 
   nitro: {
-    // ADR V-2: Zenn Connect / Zenn CLI 互換のため、リポジトリ root 直下の
+    // Zenn Connect / Zenn CLI 互換のため、リポジトリ root 直下の
     // `images/` を `/articles-images/` として静的配信する。remarkZennImage が
     // Markdown 内の `/images/...` を `/articles-images/...` に書換える。
     publicAssets: [
@@ -432,7 +432,7 @@ export default defineNuxtConfig({
     // ビルド時に articles の frontmatter を列挙し、prerender 対象に追加する。
     // Nuxt Content v3 の `queryCollection` は server runtime API なので
     // build hook からは使えない。gray-matter で frontmatter を直接パースする
-    // fallback を採用 (ADR Phase 1 で合意済み)。
+    // fallback を採用。
     //
     // タグ index は nitro server handler (`server/routes/tags.json.get.ts`)
     // 経由で `/tags.json` として配信する。prerender 時に `crawlLinks` で

@@ -11,7 +11,7 @@
  *       * "published_at" が 3 形式のいずれかに match すること (regex)
  *   - public/*.md:
  *       * "ignorePublish" が "true" または "false" 文字列であること
- *         (設計 D-6: 二段防御の最終判定値が bool リテラルで書き出されている
+ *         (二段防御の最終判定値が bool リテラルで書き出されている
  *          ことを担保。"yes"/"y"/"1" などの truthy 文字列は FAILSAFE 解釈で
  *          通らない運用に揃える)
  *       * "private" が "true" または "false" 文字列であること
