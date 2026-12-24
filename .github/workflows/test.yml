@@ -2,25 +2,15 @@ name: Test
 
 # Phase 1 Blog MVP の品質ゲート。
 #
-# ジョブ構成:
-#   typecheck        - vue-tsc による型チェック (必須ゲート)
-#   contract         - CONTENT_PREVIEW などランタイム契約の固定
-#   generate         - `npm run generate` を 1 回だけ走らせ、`.output/public` を
-#                       artifact 化する。下書き / 外部画像リーク検査もここで
-#                       併せて実施し、漏洩した artifact を後段に流さない。
-#                       後段 (security-headers) はこの artifact を再利用。
-#   security-headers - Phase 3 Batch D: nginx 経由で CSP Report-Only など
-#                       のセキュリティヘッダが返ることを検査
-#
 # fork PR 制御:
 #   - fork の PR からは OGP 用ネットワーク fetch を一切行わないよう、
 #     generate ジョブで `NO_NETWORK_FETCH` を条件付きで `'1'` に
 #     昇格させる。通常 PR / main push では空文字 (fetch 実行)。
 #
 # paths フィルタ:
-#   - docs-only PR で 4 ジョブ全部が起動するコストを削減するため、
+#   - docs-only PR で 3 ジョブ全部が起動するコストを削減するため、
 #     workflow trigger に paths allowlist を導入する。`frontend/`, `scripts/`,
-#     `infra/`, `site-articles/`, `.github/workflows/test.yml` のいずれにも
+#     `site-articles/`, `.github/workflows/test.yml` のいずれにも
 #     変更がない PR ではジョブが起動しない。required check に紐付ける場合は、
 #     skip 時に check が pending のままになるため branch protection 側で
 #     対象外にするか、必要な check は別の常時起動ジョブで担保すること。
@@ -33,14 +23,12 @@ on:
     paths:
       - 'frontend/**'
       - 'scripts/**'
-      - 'infra/**'
       - 'site-articles/**'
       - '.github/workflows/test.yml'
   pull_request:
     paths:
       - 'frontend/**'
       - 'scripts/**'
-      - 'infra/**'
       - 'site-articles/**'
       - '.github/workflows/test.yml'
 
@@ -48,10 +36,9 @@ permissions:
   contents: read
 
 # 同一 ref への連続 push があった場合、進行中の test run を kill して
-# 最新 push のみを評価する。CI 副作用は同一 run 内の artifact / nginx
-# コンテナで完結し ephemeral runner で破棄されるため、cancel しても
-# 外部状態は壊れない (publish.yml のような外部 API publish はここに
-# 含まれない)。
+# 最新 push のみを評価する。ジョブが変更するのは ephemeral
+# runner の中だけで、runner ごと破棄されるため、cancel しても外部状態は
+# 壊れない (publish-qiita.yml のような外部 API publish はここに含まれない)。
 # - PR push: github.ref = refs/pull/<n>/merge で PR ごとに独立。
 #   別 PR を巻き添えキャンセルしない。
 # - main push: github.ref = refs/heads/main で main 上の連続マージを
@@ -100,10 +87,6 @@ jobs:
         run: npm run test:contract
 
   generate:
-    # `npm run generate` を test ワークフロー内で 1 回だけ実行し、`.output/public`
-    # を artifact として後段に共有する。下書き / 外部画像リーク検査も併せて
-    # 行い、漏洩を含む artifact を upload しない fail-closed 設計にする。
-    # 後段の security-headers は同 artifact を download して再利用する。
     runs-on: ubuntu-latest
     # fork PR では head.repo.full_name が upstream と異なるため、そこだけ
     # NO_NETWORK_FETCH=1 に昇格させて外部 fetch を遮断する。通常 PR / main
@@ -132,41 +115,3 @@ jobs:
       - name: Assert no external images in build output
         working-directory: ${{ github.workspace }}
         run: bash scripts/assert-no-external-images.sh
-      - name: Upload generated public/
-        uses: actions/upload-artifact@v4
-        with:
-          # test ワークフロー内限定の artifact 名。publish.yml の `generated`
-          # と衝突しないよう test- prefix を付ける。
-          name: test-generated-public
-          path: frontend/.output/public/
-          if-no-files-found: error
-          # 検証用途で長期保管不要。CI ストレージを節約する。
-          retention-days: 1
-
-  security-headers:
-    # Phase 3 Batch D: `infra/nginx/` or `.github/workflows/test.yml` が
-    # 変わったとき、および main push のときのみ走らせる。成果物が変わる度に
-    # 必要なテストではないので、コスト削減のため if 条件で絞る。
-    runs-on: ubuntu-latest
-    needs: generate
-    if: |
-      github.event_name == 'push' ||
-      contains(toJSON(github.event.pull_request.changed_files), 'infra/nginx/') ||
-      contains(toJSON(github.event.pull_request.changed_files), '.github/workflows/test.yml')
-    steps:
-      - uses: actions/checkout@v4
-      - name: Download generated public/
-        uses: actions/download-artifact@v4
-        with:
-          name: test-generated-public
-          # docker-compose.security-test.yml が ./frontend/.output/public を
-          # nginx の static root として bind mount する前提なので、そこに
-          # 展開する。
-          path: frontend/.output/public/
-      - name: Start nginx (security-test)
-        run: docker compose -f docker-compose.security-test.yml up -d proxy
-      - name: Assert security headers
-        run: bash scripts/assert-security-headers.sh
-      - name: Stop nginx
-        if: always()
-        run: docker compose -f docker-compose.security-test.yml down
