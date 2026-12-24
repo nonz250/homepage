@@ -1,194 +1,145 @@
 # homepage
 
-個人サイト ([nozomi.bike](https://nozomi.bike)) と Zenn を兼ねるリポジトリ。
+個人サイト [nozomi.bike](https://nozomi.bike) のソースコードと、ブログ記事の原稿を置いているリポジトリです。1 つの原稿から、サイト、Zenn、Qiita の 3 か所に記事を公開できます。
 
-## 記事の編集フロー
+サイトは Nuxt で作った静的サイトで、コードは `frontend/` にあります。
 
-`site-articles/*.md` と `images/` だけをコミットする。Zenn 用の `articles/` と
-Qiita 用の `public/` は、main にマージしたあと GitHub Actions が生成し、Qiita への
-投稿と main へのコミットまで行う。
+## ローカルで動かす
 
-1. `site-articles/<slug>.md` を編集する。画像は `images/` に置き、
-   `/images/<path>.png` の形で参照する
-2. PR を作る。更新される Qiita の記事の一覧が、`test.yml` の実行結果のページに出る
-3. main にマージする
+Node.js は `frontend/.node-version` に書いてあるバージョンを使います。
 
-生成される内容を確かめたいときだけ、ローカルでリポジトリ root の
-`npm run generate` を実行する。差分はコミットしなくてよい。画像を過去のコミットと
-比べるため、履歴をすべて取得した clone で実行する。
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
 
-### 原稿を消すときと slug を変えるとき
+http://localhost:3000 でサイトが開きます。下書きと公開日時前の記事も表示するときは、`CONTENT_PREVIEW=1` を付けて起動します。
 
-generator は、使わなくなった slug のファイルを消さない。原稿を変える PR で、生成済みの
-ファイルも次のように変える。
+```bash
+CONTENT_PREVIEW=1 npm --prefix frontend run dev
+```
 
-- 原稿を消すときは、`articles/<zennSlug>.md` と `public/<qiitaSlug>.md` も消す。
-  `public/` に残すと、投稿前の検査で失敗する。Zenn と Qiita の記事は残るので、
-  それぞれのサイトで消す
-- `qiitaSlug` を変えるときは、`public/<元の slug>.md` を消さず、`git mv` で新しい
-  slug の名前に変える。消すと記事 ID が失われ、Qiita に二重に投稿される。
-  どちらの場合も、PR に出る一覧には「新規」と「削除」が並ぶ。新しい名前のファイルに
-  `id` が残っていれば、新しい記事としては投稿されない。原稿の中身も変えたときは、
-  元の記事が更新される
-- `zennSlug` を変えるときは、`articles/<元の slug>.md` を消す。Zenn は slug で記事を
-  区別するため、新しい slug の記事は別の記事になる。元の記事は Zenn の
-  ダッシュボードで消す
+## 記事を書く
 
-### Qiita の記事が更新される条件
-
-原稿も画像も変えていない記事は、生成しても `public/` が変わらず、Qiita でも
-更新されない。そのために、generator は `public/` にある次の値を引き継ぐ。
-
-- 画像 URL の commit SHA。Qiita 側の画像は
-  `https://raw.githubusercontent.com/<owner>/<repo>/<sha>/...` の永続 URL で参照する。
-  `<sha>` は、画像の中身が変わったときと、新しい画像のときだけ最新のコミットに変わる
-- タグの表記と順序。原稿とは大文字・小文字か順序だけが違うときに引き継ぐ
-- `organization_url_name`
-
-### Workflow の役割
-
-| Workflow | 役割 | 起動条件 (paths) |
+| ディレクトリ | 役割 | 編集 |
 | --- | --- | --- |
-| `.github/workflows/publish-qiita.yml` | 生成と検査 → qiita-cli publish → `articles/` `public/` の auto-commit | `site-articles/**`, `images/**`, `scripts/**`, `package*.json` 等 |
-| `.github/workflows/deploy.yml` | Nuxt SSG (`nuxt generate`) → rsync で本番 nginx に配布 | `frontend/**`, `site-articles/**`, `scripts/**` 等 |
-| `.github/workflows/test.yml` | typecheck / contract / サイトのビルド / 記事の生成のテスト | `frontend/**`, `scripts/**`, `site-articles/**`, `images/**`, `package*.json` 等 |
+| `site-articles/` | 記事の原稿。サイトはこのファイルを直接読む | **ここだけを編集する** |
+| `articles/` | 原稿から作る Zenn 用の記事 | しない。GitHub Actions が生成するときに上書きする |
+| `public/` | 原稿から作る Qiita 用の記事 | しない。GitHub Actions が生成するときに上書きする |
 
-`publish-qiita.yml` の auto-commit ジョブは、Deploy key (`AUTO_COMMIT_DEPLOY_KEY`、
-main の branch ruleset を bypass するために登録) 経由の SSH で push する。この push で
-workflow がもう一度実行されないように、どの workflow の起動条件にも `articles/**` と
-`public/**` を入れない。
+1. `site-articles/<slug>.md` を作ります。サイトの URL は `/articles/<slug>` になります。
+2. `CONTENT_PREVIEW=1` を付けて起動したサイトで表示を確認し、`published` を `true` にします。
+3. 原稿と画像だけをコミットし、main への PR を作ります。更新される Qiita の記事の一覧が、GitHub Actions の「Test」の実行結果のページに出ます。
+4. PR を main にマージします。
 
-## Qiita 連携
+マージしたあとの公開は自動で進みます。
 
-Qiita 側の記事は `public/*.md` として generator (`scripts/generate.ts`) が
-`site-articles/*.md` から派生生成する。生成は `publish-qiita.yml` が行う。
-`public/*.md` を手で編集してはいけない (generator 実行時に上書き破棄される)。
+- サイトは、GitHub Actions の「Deploy homepage」がビルドして本番サーバーに送ります。
+- Qiita は、「Publish to Qiita」が `public/` を生成して投稿します。
+- Zenn は、「Publish to Qiita」が main にコミットした `articles/` を、Zenn の GitHub 連携が読み込みます。
 
-### `qiita.config.json` の意味論
+「Publish to Qiita」が失敗したときは、やり直す前に [publish-qiita.yml](.github/workflows/publish-qiita.yml) の冒頭にある「失敗したときの直し方」を読みます。手順を誤ると、Qiita に同じ記事が二重に投稿されます。
 
-| キー | 値 | 意図 |
+### 記事の設定
+
+原稿の先頭に書きます。
+
+```yaml
+---
+title: "記事のタイトル"
+emoji: "📝"
+type: "tech" # tech か idea
+topics: ["nuxt", "typescript"] # 小文字の英数字で 1〜5 個。Zenn に出す記事では、ハイフンを使わず 1 個 18 文字まで
+published: false # false の間は下書き
+published_at: "2026-01-01 21:00" # 公開日時。日本時間
+site: true # サイトに出す。今は false にすると、公開した記事でサイトのビルドが失敗する
+zenn: true # Zenn に出す
+zennSlug: "nonz250-example" # zenn が true なら必須。小文字の英数字とハイフンで 12〜50 文字
+qiita: true # Qiita に出す
+qiitaSlug: "nonz250-example" # qiita が true なら必須。生成するファイルの名前になる
+---
+```
+
+### 公開日時を決める
+
+`published_at` の書き方は、Zenn に出すかどうかで変わります。
+
+- Zenn に出す記事は `"2026-01-01 21:00"` と書きます。すぐに公開するときは、9 時間以上前の日時にします。
+- Zenn に出さない記事は `"2026-01-01T21:00:00+09:00"` と書きます。Zenn はこの書き方を受け付けません。
+
+9 時間以上前にするのは、サイトのビルドが `"2026-01-01 21:00"` を日本時間より 9 時間遅い時刻として扱うためです。公開日時から 9 時間が過ぎるまでは、「Deploy homepage」が失敗します。
+
+未来の日時を書いたときに自動で公開されるのは、Zenn だけです。サイトと Qiita は、GitHub の Actions の画面から次の workflow を手動で実行します。
+
+| 公開先 | 実行する workflow | 実行する時期 |
 | --- | --- | --- |
-| `includePrivate` | `false` | Qiita 側で `private: true` (Qiita 公開範囲の**限定共有**) になった記事を qiita-cli の publish/pull 対象から除外する |
-| `host` / `port` | `localhost` / `8888` | qiita-cli のローカル preview サーバ設定 |
+| サイト | Deploy homepage | 公開日時を過ぎてから。`"2026-01-01 21:00"` の書き方なら、さらに 9 時間が過ぎてから |
+| Qiita | Publish to Qiita | 公開日時を過ぎてから。ほかの「Publish to Qiita」が実行中なら、終わってから |
 
-> **重要**: `includePrivate: false` は **Qiita 側 `private` フラグのみを
-> 除外**する。本リポジトリの `site-articles/` 側で `published: false`
-> (Zenn の下書き) にしていても、Qiita 側では `private` とは別概念のため
-> generator/qiita-cli の対象判定に影響しない。下書き漏洩防止は generator
-> 本体 (`published !== true` を reject) と `npm run assert:*` の多層防御で
-> 担保している。
+### 使える記法
 
-### Qiita sync はローカル開発者のみ
+本文は [Zenn の記法](https://zenn.dev/zenn/articles/markdown-guide)で書きます。サイトが対応している Zenn 独自の記法は次のとおりです。
 
-- CI では `qiita pull` / `qiita sync` 相当の **取得系コマンドは実行しない**
-  (publish-qiita.yml は publish 系のみ)
-- 必要があればローカル開発者が手動で実行する
-- 実行前に `.gitignore` が以下を無視していることを必ず確認する
-  - `public/.remote/` (qiita-cli のサーバ側キャッシュ)
-  - `/public/<記事 ID>.md` (Qiita から pull された、16 進 20 桁の名前のファイル)
-  - ただし `!public/.allowlist` は tracked で残す (allowlist マニフェスト)
-- `public/*.md` は generator 出力のみが git 管理下に入る前提で、CI は
-  `npm run assert:public-allowlist` で basename のホワイトリスト外を
-  `exit 1` で reject する
+- `:::message`、`:::message alert`、`:::details`
+- `@[card]`、`@[tweet]`、`@[gist]`、`@[youtube]`、`@[codepen]`、`@[codesandbox]`、`@[stackblitz]`
+- `mermaid` のコードブロックと、`$` で囲む数式
 
-### CI で実行される fail-closed アサーション
+一覧に無い記法は使いません。`@[ ]` と `:::warning` はサイトのビルドが失敗しますが、`:::note` のように、失敗せずに表示だけが崩れるものもあります。
 
-`scripts/` 配下に並んでいる shell/node スクリプト群で、publish 前に多層
-防御をかけている (いずれか 1 つでも fail したらビルド全体を止める):
+`@[codesandbox]` は、サイトと Zenn の両方に出す記事では使えません。受け付ける URL の形が違うためです。
 
-| スクリプト | 役割 |
+コードブロックには言語名だけを書きます。`ts:index.ts` のようにファイル名を付けると、サイトで色分けされません。
+
+Qiita にも出す記事では、次の点に気を付けます。
+
+- `:::details` の中には、装飾の無い文章を 1 段落だけ書きます。空行、リンク、コード、箇条書きなどを入れると、マージしたあとの検査で失敗し、記事が投稿されません。
+- `@[youtube]` には動画の URL を書きます。動画 ID を書くと、Qiita では動画が表示されません。
+- 埋め込みの URL や、本文にそのまま書いた URL に `_` か `&` があると、生成した URL に `\` が入ります。投稿したあとに、Qiita での表示を確かめます。
+- `$$` で囲む数式は使いません。`$` で囲む数式には、`\{` や `\\` のような `\` と記号の組と、2 つ以上の `*` を書きません。どちらも、生成で数式が崩れます。
+- 行や項目の先頭の `~~` と、チェックボックスの `- [ ]` は使いません。生成で記号の前に `\` が入り、打ち消し線やチェックボックスになりません。
+
+### 画像を使う
+
+画像は `images/<記事の名前>/` に置き、本文では `/images/<記事の名前>/sample.png` のように書きます。ディレクトリとファイルの名前には、半角の英数字、ハイフン、アンダースコアを使います。拡張子は小文字の `png`、`jpg`、`jpeg`、`gif`、`webp` のどれかにし、1 枚 3MB までにします。ほかのサイトにある画像の URL は使えません。
+
+原稿を変えずに画像だけを差し替えたときは、サイトが自動でデプロイされません。「Deploy homepage」を手動で実行します。
+
+### 公開した記事を消す、slug を変える
+
+生成では、使わなくなった slug のファイルが消えません。原稿を変える PR で、生成済みのファイルも変えます。
+
+| すること | 生成済みのファイル | 公開済みの記事 |
+| --- | --- | --- |
+| 原稿を消す | `articles/<zennSlug>.md` と `public/<qiitaSlug>.md` も消す | Zenn と Qiita に残るので、それぞれのサイトで消す |
+| `zennSlug` を変える | `articles/<元の slug>.md` を消す | Zenn では別の記事になる。元の記事は Zenn のダッシュボードで消す |
+| `qiitaSlug` を変える | `git mv` で `public/<元の slug>.md` を新しい slug の名前に変える | Qiita の同じ記事が引き継がれる |
+
+`public/` のファイルには Qiita の記事 ID が入っています。`qiitaSlug` を変えるときにファイルを消すと、同じ記事が Qiita に二重に投稿されます。
+
+`git mv` で名前を変えても、PR に出る一覧には「新規」と「削除」が並びます。新しい名前のファイルに `id` が残っていれば、新しい記事としては投稿されません。
+
+`published`、`zenn`、`qiita` を `false` に戻しても、公開済みの記事は Zenn と Qiita に残ります。取り下げるときは、それぞれのサイトで記事を消します。Zenn の記事は、`published` か `zenn` を `false` に戻す PR で `articles/<zennSlug>.md` も消し、マージしたあとにダッシュボードで消します。ファイルが残っていると、次のデプロイで記事が復活します。
+
+Qiita に公開した記事では、次の変更をすると `public/` のファイルが記事 ID ごと消えます。Qiita の記事は残るので、あとで公開し直すと二重に投稿されます。
+
+- `published` か `qiita` を `false` に戻す
+- `published_at` を未来の日時に変える
+
+## よく使うコマンド
+
+リポジトリのルートで実行します。`npm --prefix frontend` で始まらないコマンドには、ルートでの `npm ci` が先に要ります。
+
+| コマンド | すること |
 | --- | --- |
-| `assert-frontmatter-size.sh` | `site-articles/*.md` のバイト上限 (256 KiB) |
-| `verify-generated-frontmatter.js` | 生成物 `articles/` `public/` の frontmatter 再 parse |
-| `grep-forbidden-patterns.sh public` | Qiita 側で Zenn 独自記法が消え残りしていないか |
-| `assert-public-allowlist.sh` | `public/*.md` basename が allowlist 内 |
-| `assert-no-qiita-leaked-drafts.sh` | `public/*.md` frontmatter に `private: true` が無い |
-| `assert-no-drafts.sh` | Nuxt `generate` 成果物に `published !== true` の slug/MARKER が残らない |
-| `assert-no-external-images.sh` | 成果物に外部画像 URL が残らない |
+| `npm --prefix frontend run generate` | サイトをビルドする |
+| `npm --prefix frontend run typecheck` | サイトの型を検査する |
+| `npm --prefix frontend run test:contract` | サイトのテストを実行する |
+| `npm run generate` | Zenn 用と Qiita 用の記事を生成し、内容を確かめる |
+| `npx zenn preview` | `npm run generate` で生成した記事の、Zenn での表示を確かめる |
+| `npm test` | 記事を生成するスクリプトのテストを実行する |
 
-## 記事の書き分け (v4 単一原典モデル)
+`npm run generate` は、履歴をすべて取得した clone で実行します。生成したファイルをコミットする必要はありません。
 
-記事の原典は `site-articles/*.md` の **1 箇所のみ**。配信先は frontmatter の
-`site` / `zenn` / `qiita` 真偽フラグで制御し、`articles/` と `public/` は
-generator (`scripts/generate.ts`) が派生生成する成果物である (Zenn Connect と
-`qiita-cli` の仕様上、物理ファイル配置が必須なので git 追跡する)。
+## Google Analytics の設定
 
-### 配信フラグ
-
-| フラグ | デフォルト | 効果 |
-| --- | --- | --- |
-| `site` | `true` | 本サイト (`nozomi.bike`) に公開 |
-| `zenn` | `false` | Zenn Connect 向けに `articles/<zennSlug>.md` を生成 |
-| `qiita` | `false` | Qiita 向けに `public/<qiitaSlug>.md` を生成 |
-
-- `site` / `zenn` / `qiita` のいずれも `true` でない記事は受理されない
-  (配信先なしの記事は定義不可)。
-- `zenn: true` のとき `zennSlug` (Zenn の slug 形式) が必須。
-- `qiita: true` のとき `qiitaSlug` (Qiita の basename) が必須。
-- `published: false` の記事はいずれの配信先にも出力されない (下書き)。
-- 型は `zod.strict()` + `z.boolean()` で fail-closed。`"true"` のような
-  truthy 文字列は **reject される**。
-
-### 各ディレクトリの役割
-
-| パス | 役割 | 手動編集 |
-| --- | --- | --- |
-| `site-articles/*.md` | 唯一の原典 | **ここだけ編集する** |
-| `articles/*.md` | Zenn Connect が読む派生物 | 禁止 (generator が上書き) |
-| `public/*.md` | qiita-cli が読む派生物 | 禁止 (generator が上書き) |
-
-- 原典のファイル名 (拡張子なし) はサイト側 URL (`/articles/[slug]`) の
-  slug として使われる。Zenn / Qiita 側の basename は `zennSlug` /
-  `qiitaSlug` で独立に指定する (Zenn は過去に公開した slug を保持できる)。
-- `zennSlug` 同士 / `qiitaSlug` 同士で衝突すると **ビルドが失敗する**。
-
-## サポートしている Zenn 記法 (Phase 2 時点)
-
-本サイトが対応している Zenn 互換記法。記事内で以下の記法を使うと、Zenn と
-本サイトの双方で同じように描画される。
-
-| 記法 | 例 | 挙動 |
-| --- | --- | --- |
-| `:::message` | `:::message\n本文\n:::` | 情報メッセージとして表示 (info レベル) |
-| `:::message alert` | `:::message alert\n本文\n:::` | 警告メッセージとして表示 (alert レベル) |
-| `:::details <title>` | `:::details クリックして開く\n本文\n:::` | 折りたたみブロック |
-| `@[youtube](id)` | `@[youtube](dQw4w9WgXcQ)` | YouTube 動画埋め込み (nocookie ドメイン) |
-| `@[codepen](url)` | `@[codepen](https://codepen.io/user/pen/abc123)` | CodePen 埋め込み |
-| `@[codesandbox](id-or-share-url)` | `@[codesandbox](https://codesandbox.io/s/mysbx)` | CodeSandbox 埋め込み |
-| `@[stackblitz](url)` | `@[stackblitz](https://stackblitz.com/edit/foo)` | StackBlitz 埋め込み |
-| `$...$` (インライン数式) | `$E=mc^2$` | KaTeX でレンダリング |
-| `$$...$$` (ブロック数式) | `$$\na + b\n$$` | KaTeX でレンダリング (ブロック) |
-
-### 未対応 (Phase 3 で対応予定)
-
-以下の記法を含む記事は **ビルドが失敗する**。Phase 3 対応までは使わないこと。
-
-- `@[card](url)`: ページリンクカード
-- `@[tweet](url)`: X/Twitter 埋め込み
-- `@[gist](url)`: GitHub Gist 埋め込み
-- `@[mermaid]` / ` ```mermaid ` フェンス: Mermaid 図
-- `:::warning` / `:::tip` / `:::info` など、`message` / `details` 以外のコンテナ
-
-コードブロックのファイル名指定 (` ```ts:index.ts `) はビルドこそ通るが、
-`ts:index.ts` 全体が言語名と解釈されてシンタックスハイライトが効かない。
-本サイトではファイル名を表示する仕組みもないため、言語名だけを書くこと。
-
-## タグ別一覧ページ
-
-記事 frontmatter の `topics` ごとに `/articles/tags/[tag]` でタグ別一覧が
-閲覧できる。タグはビルド時に集計され、`.output/public/tags.json` としても
-emit される (外部利用可)。
-
-## `NO_NETWORK_FETCH`
-
-build 時の OGP 取得 (`@[card]` 記法) をネットワーク呼び出しごと無効化
-するフラグ。
-
-- `NO_NETWORK_FETCH=1`: fetch を 1 回も行わず、全てを failure fallback に
-  倒す。card 記法はホスト名だけを使った簡易カードとして表示される。
-- 未設定 or 空文字: 通常の OGP 取得 (`open-graph-scraper` + 画像ダウンロード)
-  を実行する。
-
-CI では fork PR のみ `'1'` に昇格する (`.github/workflows/test.yml` の
-`generate` ジョブ)。メンテナのブランチ (upstream PR) と main push では
-fetch を実行する。
+Google Analytics は Google タグマネージャー経由で読み込みます。`GTM-` で始まるコンテナ ID を、GitHub Actions の secret `NUXT_PUBLIC_GTM_ID` に登録します。
