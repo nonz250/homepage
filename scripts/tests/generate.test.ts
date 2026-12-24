@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
   mkdirSync,
   mkdtempSync,
@@ -8,8 +8,9 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
+import { pathToFileURL } from 'node:url'
 import matter from 'gray-matter'
 import { fixedClock } from '../lib/clock'
 import { runGenerator } from '../lib/generatePipeline'
@@ -21,6 +22,15 @@ const ALLOWLIST_PATH = 'public/.allowlist'
 
 const FIRST_IMAGE = '/images/sample/first_image.png'
 const SECOND_IMAGE = '/images/sample/second.png'
+
+const COMMIT_SHA_LENGTH = 40
+const UNKNOWN_SHA = '0'.repeat(COMMIT_SHA_LENGTH)
+
+const REPO_ROOT = resolve(__dirname, '../..')
+const TSX_CLI = join(REPO_ROOT, 'node_modules/tsx/dist/cli.mjs')
+const GENERATE_SCRIPT = join(REPO_ROOT, 'scripts/generate.ts')
+const EXIT_SUCCESS = 0
+const SHALLOW_CLONE_DEPTH = 1
 
 const CLOCK = fixedClock('2026-01-02T00:00:00Z')
 
@@ -151,6 +161,21 @@ function generate(repo: string): void {
   })
 }
 
+function runGenerateScript(repo: string): {
+  exitCode: number | null
+  stderr: string
+} {
+  const env = { ...process.env }
+  delete env.GITHUB_REPOSITORY
+  delete env.CONTENT_COMMIT_SHA
+  const result = spawnSync(process.execPath, [TSX_CLI, GENERATE_SCRIPT], {
+    cwd: repo,
+    encoding: 'utf8',
+    env,
+  })
+  return { exitCode: result.status, stderr: result.stderr }
+}
+
 function qiitaFrontmatter(repo: string): Record<string, unknown> {
   return matter(read(repo, QIITA_PATH)).data
 }
@@ -197,5 +222,144 @@ describe('まだ Qiita に投稿していない記事', () => {
     assert.equal(qiitaFrontmatter(repo).id, '')
     assert.ok(read(repo, QIITA_PATH).includes(rawUrl(head, FIRST_IMAGE)))
     assert.equal(read(repo, ALLOWLIST_PATH), `${SLUG}\n`)
+  })
+})
+
+describe('投稿済みの記事の画像 URL', () => {
+  it('変えた画像の URL だけが最新のコミットを指し、ほかの行は変わらない', () => {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    write(repo, SECOND_IMAGE, 'second')
+    writeSource(repo, { topics: ['ai'], images: [FIRST_IMAGE, SECOND_IMAGE] })
+    const published = commitAll(repo)
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      organizationUrlName: 'sample-org',
+      imageUrls: [
+        rawUrl(published, FIRST_IMAGE),
+        rawUrl(published, SECOND_IMAGE),
+      ],
+    })
+    write(repo, FIRST_IMAGE, 'first (updated)')
+    const head = commitAll(repo)
+    const before = read(repo, QIITA_PATH)
+
+    generate(repo)
+
+    assert.equal(
+      read(repo, QIITA_PATH),
+      before.replace(rawUrl(published, FIRST_IMAGE), rawUrl(head, FIRST_IMAGE)),
+    )
+  })
+
+  it('記事に入っているコミットが履歴に無ければ、最新のコミットを指す', () => {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, { topics: ['ai'], images: [FIRST_IMAGE] })
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      imageUrls: [rawUrl(UNKNOWN_SHA, FIRST_IMAGE)],
+    })
+    const head = commitAll(repo)
+
+    generate(repo)
+
+    const generated = read(repo, QIITA_PATH)
+    assert.ok(generated.includes(rawUrl(head, FIRST_IMAGE)))
+    assert.ok(!generated.includes(UNKNOWN_SHA))
+  })
+
+  it('記事に入っているコミットの時点に画像が無ければ、最新のコミットを指す', () => {
+    const repo = createRepo()
+    const beforeImage = commitAll(repo)
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, { topics: ['ai'], images: [FIRST_IMAGE] })
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      imageUrls: [rawUrl(beforeImage, FIRST_IMAGE)],
+    })
+    const head = commitAll(repo)
+
+    generate(repo)
+
+    const generated = read(repo, QIITA_PATH)
+    assert.ok(generated.includes(rawUrl(head, FIRST_IMAGE)))
+    assert.ok(!generated.includes(beforeImage))
+  })
+
+  it('どちらのコミットにも画像が無ければ、最新のコミットを指す', () => {
+    const repo = createRepo()
+    const published = commitAll(repo)
+    writeSource(repo, { topics: ['ai'], images: [FIRST_IMAGE] })
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      imageUrls: [rawUrl(published, FIRST_IMAGE)],
+    })
+    const head = commitAll(repo)
+
+    generate(repo)
+
+    assert.ok(read(repo, QIITA_PATH).includes(rawUrl(head, FIRST_IMAGE)))
+  })
+
+  it('画像を足すと、足した画像だけが最新のコミットを指す', () => {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    const published = commitAll(repo)
+    write(repo, SECOND_IMAGE, 'second')
+    writeSource(repo, { topics: ['ai'], images: [FIRST_IMAGE, SECOND_IMAGE] })
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      imageUrls: [rawUrl(published, FIRST_IMAGE)],
+    })
+    const head = commitAll(repo)
+
+    generate(repo)
+
+    const generated = read(repo, QIITA_PATH)
+    assert.ok(generated.includes(rawUrl(published, FIRST_IMAGE)))
+    assert.ok(generated.includes(rawUrl(head, SECOND_IMAGE)))
+  })
+})
+
+describe('generate コマンド', () => {
+  function createPublishedRepo(): string {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    const published = commitAll(repo)
+    writeSource(repo, { topics: ['ai'], images: [FIRST_IMAGE] })
+    writePublishedQiita(repo, {
+      tags: ['ai'],
+      imageUrls: [rawUrl(published, FIRST_IMAGE)],
+    })
+    commitAll(repo)
+    return repo
+  }
+
+  it('履歴がすべてある repo では成功する', () => {
+    const repo = createPublishedRepo()
+
+    const { exitCode, stderr } = runGenerateScript(repo)
+
+    assert.equal(exitCode, EXIT_SUCCESS, stderr)
+  })
+
+  it('履歴が一部しか無い repo では失敗し、public/ を変えない', () => {
+    const origin = createPublishedRepo()
+    const shallow = join(createTempDir(), 'shallow')
+    git(
+      origin,
+      'clone',
+      '--quiet',
+      `--depth=${SHALLOW_CLONE_DEPTH}`,
+      pathToFileURL(origin).href,
+      shallow,
+    )
+
+    const { exitCode, stderr } = runGenerateScript(shallow)
+
+    assert.notEqual(exitCode, EXIT_SUCCESS)
+    assert.match(stderr, /shallow clone/)
+    assert.equal(git(shallow, 'status', '--porcelain'), '')
   })
 })

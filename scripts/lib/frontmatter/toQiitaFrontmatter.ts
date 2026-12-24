@@ -96,7 +96,7 @@ export function toQiitaFrontmatter(
   // qiita-cli v0.5.0 以降は 4 キー (updated_at/id/organization_url_name/slide)
   // を必須バリデートする。merge 元が無い初回投稿では空文字列と false で
   // 埋めて、qiita-cli の型検査を通過させる。publish 後は qiita-cli が
-  // id / updated_at を書き戻し、次回 generate のときに readExistingQiitaMerge
+  // id / updated_at を書き戻し、次回 generate のときに readExistingQiitaArticle
   // 経由で保持される。
   return {
     title: source.title,

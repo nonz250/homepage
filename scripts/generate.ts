@@ -4,8 +4,8 @@
  *
  * 役割:
  *   - CI / ローカルから `npm run generate` で呼び出される
- *   - commit SHA の解決 (env / git fallback) のみ担当し、純ロジックは
- *     `scripts/lib/generatePipeline.ts` に委譲する
+ *   - commit SHA の解決 (env / git fallback) と実行環境の検査のみ担当し、
+ *     変換は `scripts/lib/generatePipeline.ts` に委譲する
  *   - fork CI (GITHUB_REPOSITORY が canonical と異なる) では画像 URL 書き換えを
  *     skip する (raw.githubusercontent が他リポジトリ向けにならないよう保護)
  *
@@ -17,6 +17,7 @@
 import { runGenerator } from './lib/generatePipeline'
 import {
   isCanonicalRepository,
+  isShallowRepository,
   resolveCommitSha,
 } from './lib/git-rev'
 import { systemClock } from './lib/clock'
@@ -26,6 +27,13 @@ import { systemClock } from './lib/clock'
  */
 function main(): void {
   const rootDir = process.cwd()
+  // 警告だけで進むと、履歴に無い SHA と判定された画像の URL がすべて変わり、
+  // 変えていない Qiita の記事まで更新される。
+  if (isShallowRepository(rootDir)) {
+    throw new Error(
+      'shallow clone detected; fetch the full history (git fetch --unshallow) before running generate',
+    )
+  }
   const commitSha = resolveCommitSha()
   const canonical = isCanonicalRepository()
   if (!canonical) {

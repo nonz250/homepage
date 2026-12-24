@@ -39,6 +39,13 @@ export const CANONICAL_GITHUB_REPO = 'homepage'
  */
 export const RAW_GITHUBUSERCONTENT_HOST = 'raw.githubusercontent.com'
 
+/**
+ * 省略しない 40 桁の commit SHA に一致する正規表現の文字列。
+ *
+ * URL の正規表現に組み込んで使うため、RegExp ではなく文字列で持つ。
+ */
+export const COMMIT_SHA_PATTERN_SOURCE = '[0-9a-f]{40}'
+
 // ============================================================================
 // ディレクトリ名
 // ============================================================================
