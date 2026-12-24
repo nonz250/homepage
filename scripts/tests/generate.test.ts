@@ -750,6 +750,86 @@ describe('原稿の公開日時', () => {
   }
 })
 
+describe('PR に出る Qiita の記事の一覧', () => {
+  const ARTICLE = { topics: ['ai'], images: [] }
+
+  function summarize(repo: string, baseCommit: string): string {
+    const { exitCode, stdout, stderr } = runInRepo(repo, [
+      'bash',
+      'scripts/summarize-qiita-changes.sh',
+      baseCommit,
+    ])
+    assert.equal(exitCode, EXIT_SUCCESS, stderr)
+    return stdout
+  }
+
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    it(`${state}になった投稿済みの記事は、投稿停止と出る`, () => {
+      const repo = createRepo()
+      writeSource(repo, ARTICLE)
+      writePublishedQiita(repo, { tags: ['ai'] })
+      const base = commitAll(repo)
+      writeSource(repo, { ...ARTICLE, ...source })
+      generate(repo)
+
+      assert.ok(
+        summarize(repo, base).includes(
+          `| 投稿停止（Qiita の記事は公開のまま） | \`${QIITA_PATH}\` |`,
+        ),
+      )
+    })
+  }
+
+  it('本文だけに ignorePublish: true の行がある公開中の記事は、更新と出る', () => {
+    const repo = createRepo()
+    writeSource(repo, ARTICLE)
+    writePublishedQiita(repo, { tags: ['ai'] })
+    const base = commitAll(repo)
+    writeSource(repo, {
+      ...ARTICLE,
+      body: ['```yaml', '---', 'ignorePublish: true', '---', '```'].join('\n'),
+    })
+    generate(repo)
+
+    assert.match(read(repo, QIITA_PATH), /^ignorePublish: true$/m)
+    assert.ok(summarize(repo, base).includes(`| 更新 | \`${QIITA_PATH}\` |`))
+  })
+
+  it('初めて投稿する記事は、新規と出る', () => {
+    const repo = createRepo()
+    const base = commitAll(repo)
+    writeSource(repo, ARTICLE)
+    generate(repo)
+
+    assert.ok(summarize(repo, base).includes(`| 新規 | \`${QIITA_PATH}\` |`))
+  })
+
+  it('public/ のファイルを消した記事は、削除と出る', () => {
+    const repo = createRepo()
+    writePublishedQiita(repo, { tags: ['ai'] })
+    const base = commitAll(repo)
+    rmSync(join(repo, QIITA_PATH))
+
+    assert.ok(
+      summarize(repo, base).includes(
+        `| 削除（Qiita の記事は残る） | \`${QIITA_PATH}\` |`,
+      ),
+    )
+  })
+
+  it('どの記事も変わらなければ、更新される記事は無いと出る', () => {
+    const repo = createRepo()
+    writeSource(repo, ARTICLE)
+    writePublishedQiita(repo, { tags: ['ai'] })
+    const base = commitAll(repo)
+    generate(repo)
+
+    assert.ok(
+      summarize(repo, base).includes('更新される Qiita の記事はありません。'),
+    )
+  })
+})
+
 describe('generate コマンド', () => {
   function createPublishedRepo(): string {
     const repo = createRepo()
