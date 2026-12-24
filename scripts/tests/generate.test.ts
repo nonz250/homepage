@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -13,7 +14,7 @@ import { after, describe, it } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import matter from 'gray-matter'
 import { fixedClock } from '../lib/clock'
-import { runGenerator } from '../lib/generatePipeline'
+import { runGenerator, type GeneratorResult } from '../lib/generatePipeline'
 
 const SLUG = 'sample-article'
 const SOURCE_PATH = `site-articles/${SLUG}.md`
@@ -23,6 +24,11 @@ const ALLOWLIST_PATH = 'public/.allowlist'
 
 const DEFAULT_TITLE = 'サンプル記事'
 const DEFAULT_PUBLISHED_AT = '2026-01-01T00:00:00Z'
+const FUTURE_PUBLISHED_AT = '2026-02-01T00:00:00Z'
+const NOW = '2026-01-02T00:00:00Z'
+const ONE_SECOND_AFTER_NOW = '2026-01-02T00:00:01Z'
+
+const PUBLISHED_ARTICLE_ID = 'published-article-id'
 
 const FIRST_IMAGE = '/images/sample/first_image.png'
 const SECOND_IMAGE = '/images/sample/second.png'
@@ -48,9 +54,27 @@ const REPO_ROOT = resolve(__dirname, '../..')
 const TSX_CLI = join(REPO_ROOT, 'node_modules/tsx/dist/cli.mjs')
 const GENERATE_SCRIPT = join(REPO_ROOT, 'scripts/generate.ts')
 const EXIT_SUCCESS = 0
+const ALLOWLIST_CHECK = ['bash', 'scripts/assert-public-allowlist.sh'] as const
+/** publish-qiita.yml が投稿の前に実行する検査。 */
+const PRE_PUBLISH_CHECKS = [
+  ['bash', 'scripts/assert-frontmatter-size.sh', 'site-articles'],
+  [process.execPath, 'scripts/verify-generated-frontmatter.js'],
+  ['bash', 'scripts/grep-forbidden-patterns.sh', 'public'],
+  ALLOWLIST_CHECK,
+  ['bash', 'scripts/assert-no-qiita-leaked-drafts.sh'],
+] as const
 const SHALLOW_CLONE_DEPTH = 1
 
-const CLOCK = fixedClock('2026-01-02T00:00:00Z')
+const CLOCK = fixedClock(NOW)
+
+const UNPUBLISHED_STATES = [
+  { state: 'published を false にした状態', source: { published: false } },
+  { state: 'qiita を false にした状態', source: { qiita: false } },
+  {
+    state: 'published_at を未来の日時にした状態',
+    source: { publishedAt: FUTURE_PUBLISHED_AT },
+  },
+] as const
 
 const tempDirs: string[] = []
 
@@ -110,32 +134,44 @@ function writeSource(
     topics,
     images,
     title = DEFAULT_TITLE,
+    published = true,
     publishedAt = DEFAULT_PUBLISHED_AT,
+    qiita = true,
+    zennSlug = SLUG,
+    qiitaSlug = SLUG,
+    body = '本文',
+    path = SOURCE_PATH,
   }: {
     topics: readonly string[]
     images: readonly string[]
     title?: string
+    published?: boolean
     publishedAt?: string
+    qiita?: boolean
+    zennSlug?: string
+    qiitaSlug?: string
+    body?: string
+    path?: string
   },
 ): void {
   write(
     repo,
-    SOURCE_PATH,
+    path,
     [
       '---',
       `title: ${title}`,
       'emoji: "🤖"',
       'type: tech',
       `topics: ${JSON.stringify(topics)}`,
-      'published: true',
+      `published: ${published}`,
       `published_at: '${publishedAt}'`,
       'zenn: true',
-      `zennSlug: ${SLUG}`,
-      'qiita: true',
-      `qiitaSlug: ${SLUG}`,
+      `zennSlug: ${zennSlug}`,
+      `qiita: ${qiita}`,
+      `qiitaSlug: ${qiitaSlug}`,
       '---',
       '',
-      '本文',
+      body,
       '',
       ...images.flatMap((image) => [`![画像](${image})`, '']),
     ].join('\n'),
@@ -146,11 +182,13 @@ function writePublishedQiita(
   repo: string,
   {
     tags,
+    id = PUBLISHED_ARTICLE_ID,
     organizationUrlName = null,
     imageUrls = [],
     titleLines = [`title: ${DEFAULT_TITLE}`],
   }: {
     tags: readonly string[]
+    id?: string | null
     organizationUrlName?: string | null
     imageUrls?: readonly string[]
     titleLines?: readonly string[]
@@ -166,7 +204,7 @@ function writePublishedQiita(
       ...tags.map((tag) => `  - ${tag}`),
       'private: false',
       "updated_at: '2026-01-01T09:00:00+09:00'",
-      'id: published-article-id',
+      `id: ${id === '' ? "''" : id}`,
       `organization_url_name: ${organizationUrlName}`,
       'slide: false',
       'ignorePublish: false',
@@ -183,12 +221,27 @@ function rawUrl(sha: string, image: string): string {
   return `https://raw.githubusercontent.com/nonz250/homepage/${sha}${image}`
 }
 
-function generate(repo: string): void {
-  runGenerator({
+function generate(repo: string): GeneratorResult {
+  return runGenerator({
     rootDir: repo,
     commitSha: git(repo, 'rev-parse', 'HEAD'),
     clock: CLOCK,
   })
+}
+
+function runInRepo(
+  repo: string,
+  [command, script, ...args]: readonly [string, string, ...string[]],
+): { exitCode: number | null; stdout: string; stderr: string } {
+  const result = spawnSync(command, [join(REPO_ROOT, script), ...args], {
+    cwd: repo,
+    encoding: 'utf8',
+  })
+  return {
+    exitCode: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  }
 }
 
 function readGeneratedFiles(repo: string): Record<string, string> {
@@ -198,6 +251,7 @@ function readGeneratedFiles(repo: string): Record<string, string> {
 
 function runGenerateScript(repo: string): {
   exitCode: number | null
+  stdout: string
   stderr: string
 } {
   const env = { ...process.env }
@@ -208,7 +262,11 @@ function runGenerateScript(repo: string): {
     encoding: 'utf8',
     env,
   })
-  return { exitCode: result.status, stderr: result.stderr }
+  return {
+    exitCode: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  }
 }
 
 function qiitaFrontmatter(repo: string): Record<string, unknown> {
@@ -268,6 +326,272 @@ describe('まだ Qiita に投稿していない記事', () => {
     assert.equal(qiitaFrontmatter(repo).id, '')
     assert.ok(read(repo, QIITA_PATH).includes(rawUrl(head, FIRST_IMAGE)))
     assert.equal(read(repo, ALLOWLIST_PATH), `${SLUG}\n`)
+  })
+})
+
+describe('Qiita に公開しない記事', () => {
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    it(`${state}で、まだ投稿していなければ public/ に出ない`, () => {
+      const repo = createRepo()
+      writeSource(repo, { topics: ['ai'], images: [], ...source })
+      commitAll(repo)
+
+      const result = generate(repo)
+
+      assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+      assert.deepEqual(result.suspendedQiitaOutputs, [])
+    })
+
+    for (const { label, id } of [
+      { label: '空文字', id: '' },
+      { label: 'null', id: null },
+    ]) {
+      it(`${state}で、記事 ID が${label}のファイルがあれば消える`, () => {
+        const repo = createRepo()
+        writeSource(repo, { topics: ['ai'], images: [], ...source })
+        writePublishedQiita(repo, { tags: ['ai'], id })
+        commitAll(repo)
+
+        const result = generate(repo)
+
+        assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+        assert.deepEqual(result.suspendedQiitaOutputs, [])
+        assert.deepEqual(result.removedQiitaOutputs, [join(repo, QIITA_PATH)])
+      })
+    }
+  }
+
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    for (const { order, path } of [
+      { order: '前', path: 'site-articles/a-unpublished.md' },
+      { order: '後', path: 'site-articles/z-unpublished.md' },
+    ]) {
+      it(`${state}でまだ投稿していない記事が、qiitaSlug の同じ公開する記事よりファイル名の順で${order}にあれば、1 回目の生成から失敗する`, () => {
+        const repo = createRepo()
+        const article = { topics: ['ai'], images: [] }
+        writeSource(repo, article)
+        writeSource(repo, {
+          ...article,
+          ...source,
+          path,
+          zennSlug: 'unpublished-article',
+        })
+        commitAll(repo)
+
+        assert.throws(() => generate(repo), {
+          message: new RegExp(`slug collision detected:\\n  - ${SLUG}: `),
+        })
+      })
+    }
+  }
+
+  it('published を false にしても、Zenn 用の記事は変わらない', () => {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], published: false })
+    write(repo, ZENN_PATH, EXPECTED_ZENN_ARTICLE)
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.equal(read(repo, ZENN_PATH), EXPECTED_ZENN_ARTICLE)
+  })
+})
+
+describe('投稿済みの記事の公開をやめる', () => {
+  const ARTICLE = { topics: ['ai', 'typescript'], images: [FIRST_IMAGE] }
+
+  function createPublishedRepo(): string {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, ARTICLE)
+    const published = commitAll(repo)
+    writePublishedQiita(repo, {
+      tags: ['TypeScript', 'AI'],
+      imageUrls: [rawUrl(published, FIRST_IMAGE)],
+    })
+    commitAll(repo)
+    return repo
+  }
+
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    describe(`${state}のとき`, () => {
+      it('記事 ID の入ったファイルが残り、ignorePublish だけが true に変わる', () => {
+        const repo = createPublishedRepo()
+        const before = read(repo, QIITA_PATH)
+        writeSource(repo, { ...ARTICLE, ...source })
+
+        generate(repo)
+
+        assert.equal(
+          read(repo, QIITA_PATH),
+          before.replace('ignorePublish: false', 'ignorePublish: true'),
+        )
+        assert.equal(qiitaFrontmatter(repo).ignorePublish, true)
+      })
+
+      it('続けて 2 回生成しても、2 回目に差分が出ない', () => {
+        const repo = createPublishedRepo()
+        writeSource(repo, { ...ARTICLE, ...source })
+        generate(repo)
+        commitAll(repo)
+
+        generate(repo)
+
+        assert.equal(git(repo, 'status', '--porcelain'), '')
+      })
+
+      it('投稿を止めた記事として結果に入り、続けて生成しても入り続ける', () => {
+        const repo = createPublishedRepo()
+        writeSource(repo, { ...ARTICLE, ...source })
+
+        const first = generate(repo)
+        const second = generate(repo)
+
+        for (const result of [first, second]) {
+          assert.deepEqual(result.suspendedQiitaOutputs, [
+            join(repo, QIITA_PATH),
+          ])
+          assert.deepEqual(result.removedQiitaOutputs, [])
+          assert.deepEqual(result.qiitaOutputs, [])
+        }
+      })
+
+      it('投稿前の検査がすべて成功する', () => {
+        const repo = createPublishedRepo()
+        writeSource(repo, { ...ARTICLE, ...source })
+
+        generate(repo)
+
+        assert.equal(read(repo, ALLOWLIST_PATH), `${SLUG}\n`)
+        for (const check of PRE_PUBLISH_CHECKS) {
+          const { exitCode, stderr } = runInRepo(repo, check)
+          assert.equal(exitCode, EXIT_SUCCESS, stderr)
+        }
+      })
+
+      it('公開に戻すと、元の記事に戻る', () => {
+        const repo = createPublishedRepo()
+        const before = read(repo, QIITA_PATH)
+        writeSource(repo, { ...ARTICLE, ...source })
+        generate(repo)
+        commitAll(repo)
+        writeSource(repo, ARTICLE)
+
+        generate(repo)
+
+        assert.equal(read(repo, QIITA_PATH), before)
+        assert.equal(qiitaFrontmatter(repo).id, PUBLISHED_ARTICLE_ID)
+        assert.equal(qiitaFrontmatter(repo).ignorePublish, false)
+      })
+    })
+  }
+
+  it('公開に戻すと、投稿を止めた記事として結果に入らなくなる', () => {
+    const repo = createPublishedRepo()
+    writeSource(repo, { ...ARTICLE, published: false })
+    generate(repo)
+    writeSource(repo, ARTICLE)
+
+    const result = generate(repo)
+
+    assert.deepEqual(result.suspendedQiitaOutputs, [])
+    assert.deepEqual(result.qiitaOutputs, [join(repo, QIITA_PATH)])
+  })
+
+  it('下書きの間に変えたタイトルは、公開に戻すと同じ記事 ID のまま反映される', () => {
+    const repo = createPublishedRepo()
+    const title = '変えたタイトル'
+    writeSource(repo, { ...ARTICLE, title, published: false })
+    generate(repo)
+    assert.equal(qiitaFrontmatter(repo).title, DEFAULT_TITLE)
+    commitAll(repo)
+    writeSource(repo, { ...ARTICLE, title })
+
+    generate(repo)
+
+    assert.equal(qiitaFrontmatter(repo).title, title)
+    assert.equal(qiitaFrontmatter(repo).id, PUBLISHED_ARTICLE_ID)
+    assert.equal(qiitaFrontmatter(repo).ignorePublish, false)
+  })
+
+  for (const { state, source } of [
+    { state: 'published を false にした状態', source: { published: false } },
+    { state: 'qiita を false にした状態', source: { qiita: false } },
+  ]) {
+    it(`${state}なら、Qiita で使えない記法が原稿にあっても生成が成功する`, () => {
+      const repo = createPublishedRepo()
+      writeSource(repo, {
+        ...ARTICLE,
+        ...source,
+        body: '@[speakerdeck](sample-deck-id)',
+      })
+
+      generate(repo)
+
+      assert.equal(qiitaFrontmatter(repo).id, PUBLISHED_ARTICLE_ID)
+      assert.equal(qiitaFrontmatter(repo).ignorePublish, true)
+    })
+  }
+
+  it('公開日時の 1 秒前までは投稿の対象から外れ、同時刻に対象に戻る', () => {
+    const repo = createPublishedRepo()
+
+    writeSource(repo, { ...ARTICLE, publishedAt: ONE_SECOND_AFTER_NOW })
+    generate(repo)
+    assert.equal(qiitaFrontmatter(repo).ignorePublish, true)
+
+    writeSource(repo, { ...ARTICLE, publishedAt: NOW })
+    generate(repo)
+    assert.equal(qiitaFrontmatter(repo).ignorePublish, false)
+  })
+
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    it(`${state}の記事と公開する記事の qiitaSlug が同じなら失敗する`, () => {
+      const repo = createPublishedRepo()
+      writeSource(repo, { ...ARTICLE, ...source })
+      writeSource(repo, {
+        ...ARTICLE,
+        path: 'site-articles/another-article.md',
+        zennSlug: 'another-article',
+      })
+
+      assert.throws(() => generate(repo), {
+        message: new RegExp(`slug collision detected:\\n  - ${SLUG}: `),
+      })
+    })
+  }
+})
+
+describe('使わなくなった slug のファイル', () => {
+  it('原稿を消しても public/ のファイルは変わらず、投稿前の検査が失敗する', () => {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [] })
+    writePublishedQiita(repo, { tags: ['ai'] })
+    commitAll(repo)
+    const before = read(repo, QIITA_PATH)
+    rmSync(join(repo, SOURCE_PATH))
+
+    generate(repo)
+
+    assert.equal(read(repo, QIITA_PATH), before)
+    const { exitCode, stderr } = runInRepo(repo, ALLOWLIST_CHECK)
+    assert.notEqual(exitCode, EXIT_SUCCESS)
+    assert.ok(stderr.includes(QIITA_PATH))
+  })
+
+  it('git mv をせずに qiitaSlug を変えると元のファイルは変わらず、投稿前の検査が失敗する', () => {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], qiitaSlug: 'new-slug' })
+    writePublishedQiita(repo, { tags: ['ai'] })
+    commitAll(repo)
+    const before = read(repo, QIITA_PATH)
+
+    generate(repo)
+
+    assert.equal(read(repo, QIITA_PATH), before)
+    const { exitCode, stderr } = runInRepo(repo, ALLOWLIST_CHECK)
+    assert.notEqual(exitCode, EXIT_SUCCESS)
+    assert.ok(stderr.includes(QIITA_PATH))
   })
 })
 
@@ -486,6 +810,86 @@ describe('原稿の公開日時', () => {
   }
 })
 
+describe('PR に出る Qiita の記事の一覧', () => {
+  const ARTICLE = { topics: ['ai'], images: [] }
+
+  function summarize(repo: string, baseCommit: string): string {
+    const { exitCode, stdout, stderr } = runInRepo(repo, [
+      'bash',
+      'scripts/summarize-qiita-changes.sh',
+      baseCommit,
+    ])
+    assert.equal(exitCode, EXIT_SUCCESS, stderr)
+    return stdout
+  }
+
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    it(`${state}になった投稿済みの記事は、投稿停止と出る`, () => {
+      const repo = createRepo()
+      writeSource(repo, ARTICLE)
+      writePublishedQiita(repo, { tags: ['ai'] })
+      const base = commitAll(repo)
+      writeSource(repo, { ...ARTICLE, ...source })
+      generate(repo)
+
+      assert.ok(
+        summarize(repo, base).includes(
+          `| 投稿停止（Qiita の記事は公開のまま） | \`${QIITA_PATH}\` |`,
+        ),
+      )
+    })
+  }
+
+  it('本文だけに ignorePublish: true の行がある公開中の記事は、更新と出る', () => {
+    const repo = createRepo()
+    writeSource(repo, ARTICLE)
+    writePublishedQiita(repo, { tags: ['ai'] })
+    const base = commitAll(repo)
+    writeSource(repo, {
+      ...ARTICLE,
+      body: ['```yaml', '---', 'ignorePublish: true', '---', '```'].join('\n'),
+    })
+    generate(repo)
+
+    assert.match(read(repo, QIITA_PATH), /^ignorePublish: true$/m)
+    assert.ok(summarize(repo, base).includes(`| 更新 | \`${QIITA_PATH}\` |`))
+  })
+
+  it('初めて投稿する記事は、新規と出る', () => {
+    const repo = createRepo()
+    const base = commitAll(repo)
+    writeSource(repo, ARTICLE)
+    generate(repo)
+
+    assert.ok(summarize(repo, base).includes(`| 新規 | \`${QIITA_PATH}\` |`))
+  })
+
+  it('public/ のファイルを消した記事は、削除と出る', () => {
+    const repo = createRepo()
+    writePublishedQiita(repo, { tags: ['ai'] })
+    const base = commitAll(repo)
+    rmSync(join(repo, QIITA_PATH))
+
+    assert.ok(
+      summarize(repo, base).includes(
+        `| 削除（Qiita の記事は残る） | \`${QIITA_PATH}\` |`,
+      ),
+    )
+  })
+
+  it('どの記事も変わらなければ、更新される記事は無いと出る', () => {
+    const repo = createRepo()
+    writeSource(repo, ARTICLE)
+    writePublishedQiita(repo, { tags: ['ai'] })
+    const base = commitAll(repo)
+    generate(repo)
+
+    assert.ok(
+      summarize(repo, base).includes('更新される Qiita の記事はありません。'),
+    )
+  })
+})
+
 describe('generate コマンド', () => {
   function createPublishedRepo(): string {
     const repo = createRepo()
@@ -506,6 +910,29 @@ describe('generate コマンド', () => {
     const { exitCode, stderr } = runGenerateScript(repo)
 
     assert.equal(exitCode, EXIT_SUCCESS, stderr)
+  })
+
+  it('投稿を止めた記事が無ければ、ログの件数が 0 になる', () => {
+    const repo = createPublishedRepo()
+
+    const { stdout } = runGenerateScript(repo)
+
+    assert.match(stdout, /kept 0 suspended qiita outputs/)
+  })
+
+  it('投稿を止めた記事の件数がログに出て、続けて生成しても変わらない', () => {
+    const repo = createPublishedRepo()
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [FIRST_IMAGE],
+      published: false,
+    })
+
+    const first = runGenerateScript(repo)
+    const second = runGenerateScript(repo)
+
+    assert.match(first.stdout, /kept 1 suspended qiita outputs/)
+    assert.equal(second.stdout, first.stdout)
   })
 
   it('履歴が一部しか無い repo では失敗し、public/ を変えない', () => {

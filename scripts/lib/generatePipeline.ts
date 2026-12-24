@@ -46,15 +46,17 @@ import { detectSlugCollisions, type SlugEntry } from './slug'
  * オーケストレーション:
  *   1. site-articles/*.md を列挙
  *   2. 各記事を readArticleFile → zod 検証
- *   3. published !== true はスキップ (articles / public 共に出さない)
+ *   3. published !== true はスキップ (articles / public 共に新しく出さない)
  *   4. zenn: true の記事 → stringifyZennFrontmatter + 本文 (未加工) で
  *      articles/<zennSlug>.md に書き出す
  *   5. qiita: true の記事 → 本文に Zenn → Qiita pipeline を適用し、
  *      stringifyQiitaArticle で public/<qiitaSlug>.md に書き出す
- *      (未来日なら書き出さず既存を削除)
- *   6. public/.allowlist マニフェストを書き出す (assert-public-allowlist.sh
+ *      (未来日なら書き出さない)
+ *   6. Qiita に公開しない記事の public/<qiitaSlug>.md が既にあれば、記事 ID の
+ *      入ったファイルは ignorePublish: true にして残し、無いファイルは削除する
+ *   7. public/.allowlist マニフェストを書き出す (assert-public-allowlist.sh
  *      が参照)
- *   7. slug 衝突検出
+ *   8. slug 衝突検出
  */
 
 /**
@@ -79,9 +81,14 @@ export interface GeneratorResult {
   readonly zennOutputs: readonly string[]
   /** Qiita 向けに書き出した public/<slug>.md の相対パス配列 */
   readonly qiitaOutputs: readonly string[]
-  /** 未来日 or qiita:false で削除した public/<slug>.md のパス配列 */
+  /** 公開しない記事のうち、記事 ID が無いため削除した public/<slug>.md のパス配列 */
   readonly removedQiitaOutputs: readonly string[]
-  /** 下書き扱いで一切出力しなかった原典パスの配列 */
+  /**
+   * 公開しない記事のうち、記事 ID があるため残した public/<slug>.md のパス配列。
+   * 前回までの生成で投稿を止めた記事も含む
+   */
+  readonly suspendedQiitaOutputs: readonly string[]
+  /** 下書き扱いで変換しなかった原典パスの配列 */
   readonly skippedDrafts: readonly string[]
 }
 
@@ -209,6 +216,30 @@ function readExistingQiitaArticle(filePath: string): ExistingQiitaArticle {
   }
 }
 
+type SuspendResult = 'absent' | 'removed' | 'suspended'
+
+/**
+ * 既存の public/<slug>.md を、記事 ID を残したまま qiita-cli の投稿の対象から外す。
+ * 記事 ID の無いファイルは削除する。
+ *
+ * 原稿から作り直さないのは、Qiita で使えない記法が下書きにあると生成が失敗し、
+ * ほかの記事の公開まで止まるためである。
+ */
+function suspendQiitaArticle(filePath: string): SuspendResult {
+  if (!existsSync(filePath)) {
+    return 'absent'
+  }
+  const { data, content } = matter(readFileSync(filePath, 'utf8'))
+  if (typeof data.id !== 'string' || data.id === '') {
+    removeObsoleteFile(filePath)
+    return 'removed'
+  }
+  // gray-matter は同じ内容の解析結果を使い回すため、data を直接は書き換えない。
+  const composed = matter.stringify(content, { ...data, ignorePublish: true })
+  writeArticleFile(filePath, composed, { id: data.id, ignorePublish: 'true' })
+  return 'suspended'
+}
+
 /**
  * public/.allowlist マニフェストを書き出す純関数 I/O。
  *
@@ -243,23 +274,36 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
   const zennOutputs: string[] = []
   const qiitaOutputs: string[] = []
   const removedQiitaOutputs: string[] = []
+  const suspendedQiitaOutputs: string[] = []
   const skippedDrafts: string[] = []
   const zennSlugEntries: SlugEntry[] = []
   const qiitaSlugEntries: SlugEntry[] = []
   const qiitaAllowlist: string[] = []
 
+  const suspend = (qiitaSlug: string): SuspendResult => {
+    const qiitaPath = join(publicDir, `${qiitaSlug}.md`)
+    const result = suspendQiitaArticle(qiitaPath)
+    if (result === 'removed') {
+      removedQiitaOutputs.push(qiitaPath)
+    }
+    if (result === 'suspended') {
+      suspendedQiitaOutputs.push(qiitaPath)
+    }
+    return result
+  }
+  const suspendAndRegister = (qiitaSlug: string, source: string): void => {
+    qiitaSlugEntries.push({ slug: qiitaSlug, source })
+    if (suspend(qiitaSlug) === 'suspended') {
+      qiitaAllowlist.push(qiitaSlug)
+    }
+  }
+
   for (const src of sources) {
     const { frontmatter, body } = readArticleFile(src)
     if (frontmatter.published !== true) {
-      // 下書きは一切出力しない (Qiita も Zenn も)。
       skippedDrafts.push(src)
-      // qiita 側に残骸があれば削除する。
       if (typeof frontmatter.qiitaSlug === 'string') {
-        const qiitaPath = join(publicDir, `${frontmatter.qiitaSlug}.md`)
-        if (existsSync(qiitaPath)) {
-          removeObsoleteFile(qiitaPath)
-          removedQiitaOutputs.push(qiitaPath)
-        }
+        suspendAndRegister(frontmatter.qiitaSlug, src)
       }
       continue
     }
@@ -292,11 +336,8 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
       qiitaAllowlist.push(frontmatter.qiitaSlug)
       const qiitaPath = join(publicDir, `${frontmatter.qiitaSlug}.md`)
       if (isFuturePublish(frontmatter.published_at, clock)) {
-        // 未来日は public に出さない (既存があれば削除)。
-        if (existsSync(qiitaPath)) {
-          removeObsoleteFile(qiitaPath)
-          removedQiitaOutputs.push(qiitaPath)
-        }
+        // slug は上で登録済みのため、ここで登録すると衝突として失敗する。
+        suspend(frontmatter.qiitaSlug)
         continue
       }
       const { merge, imageShas } = readExistingQiitaArticle(qiitaPath)
@@ -328,14 +369,8 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
       continue
     }
 
-    // qiita: false だが既存 public/<slug>.md がある (フラグを落とした) 場合は
-    // 削除する。qiitaSlug が frontmatter に残っていれば、それをキーに探す。
     if (frontmatter.qiita === false && typeof frontmatter.qiitaSlug === 'string') {
-      const qiitaPath = join(publicDir, `${frontmatter.qiitaSlug}.md`)
-      if (existsSync(qiitaPath)) {
-        removeObsoleteFile(qiitaPath)
-        removedQiitaOutputs.push(qiitaPath)
-      }
+      suspendAndRegister(frontmatter.qiitaSlug, src)
     }
   }
 
@@ -346,14 +381,13 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
   // --- public allowlist manifest -----------------------------------------
   writeQiitaAllowlist(publicDir, qiitaAllowlist)
 
-  // qiita:false の記事が "元は qiita:true だった" 痕跡として残した
-  // public/<slug>.md を強制削除するフォールバック。上のループで拾えない
-  // (= 原典から消えた slug) ケースは PR-B では対象外とし、allowlist 検査で
-  // 別経路でカバーする。
+  // 原典から消えた slug の public/<slug>.md は上のループで拾えないため、
+  // allowlist 検査で検出する。
   return {
     zennOutputs,
     qiitaOutputs,
     removedQiitaOutputs,
+    suspendedQiitaOutputs,
     skippedDrafts,
   }
 }
