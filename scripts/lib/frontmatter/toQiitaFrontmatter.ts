@@ -11,7 +11,8 @@ import { isFuturePublish, systemClock, type Clock } from '../clock'
  *
  * qiita-cli (`@qiita/qiita-cli`) との互換性:
  *   - title:    原典 title をそのまま
- *   - tags:     原典 topics を tags に写す (string[])
+ *   - tags:     原典 topics を tags に写す (string[])。既存のタグと表記・順序
+ *               だけが違うときは、既存のタグを残す
  *   - private:  原典 published === true なら false、published === false なら
  *               true (= 限定共有 = 未公開)
  *   - updated_at / id / organization_url_name: 既存 public/<slug>.md が
@@ -43,6 +44,7 @@ export interface QiitaFrontmatter {
  *                 (id / organization_url_name などのラウンドトリップ値)
  */
 export interface QiitaMergeSource {
+  readonly tags?: readonly string[]
   readonly id?: string
   readonly organization_url_name?: string
   readonly slide?: boolean
@@ -82,6 +84,29 @@ function resolveIgnorePublish(
 }
 
 /**
+ * Qiita に出すタグを決める純関数。
+ *
+ * Qiita は投稿されたタグの大文字・小文字を独自の表記に変えて返し、qiita-cli が
+ * それを public/ に書き戻す。原典の表記で上書きすると、qiita-cli が差分とみなして
+ * 変えていない記事を更新する。
+ */
+function resolveTags(
+  topics: readonly string[],
+  existingTags: readonly string[] | undefined,
+): readonly string[] {
+  if (existingTags === undefined) {
+    return topics
+  }
+  return normalizeTags(topics) === normalizeTags(existingTags)
+    ? existingTags
+    : topics
+}
+
+function normalizeTags(tags: readonly string[]): string {
+  return JSON.stringify(tags.map((tag) => tag.toLowerCase()).sort())
+}
+
+/**
  * Zenn 向けと同じく、原典から Qiita 向け QiitaFrontmatter を生成する純関数。
  *
  * @param source 原典 frontmatter
@@ -100,7 +125,7 @@ export function toQiitaFrontmatter(
   // 経由で保持される。
   return {
     title: source.title,
-    tags: source.topics,
+    tags: resolveTags(source.topics, existing.tags),
     private: !source.published,
     updated_at: existing.updated_at ?? '',
     id: existing.id ?? '',

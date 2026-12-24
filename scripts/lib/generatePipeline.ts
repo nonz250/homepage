@@ -185,6 +185,12 @@ function readExistingQiitaArticle(filePath: string): ExistingQiitaArticle {
   if (typeof data.id === 'string') {
     result.id = data.id
   }
+  if (
+    Array.isArray(data.tags) &&
+    data.tags.every((tag) => typeof tag === 'string')
+  ) {
+    result.tags = data.tags
+  }
   if (typeof data.organization_url_name === 'string') {
     result.organization_url_name = data.organization_url_name
   }

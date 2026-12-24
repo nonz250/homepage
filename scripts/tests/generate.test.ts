@@ -208,6 +208,17 @@ describe('Qiita のタグ', () => {
 
     assert.deepEqual(sortedTags(repo), ['typescript'])
   })
+
+  it('大文字・小文字と順序だけが違うときは、Qiita の記事のタグをそのまま残す', () => {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai', 'typescript'], images: [] })
+    writePublishedQiita(repo, { tags: ['TypeScript', 'AI'] })
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.deepEqual(qiitaFrontmatter(repo).tags, ['TypeScript', 'AI'])
+  })
 })
 
 describe('まだ Qiita に投稿していない記事', () => {
