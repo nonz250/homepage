@@ -9,8 +9,7 @@
  * fallback 方式を採用する。
  *
  * 入力は 1 ディレクトリでも、複数ディレクトリの配列でも受け付ける。
- * これは `articles/` (Zenn 共有) と `site-articles/` (本サイト限定) を同一
- * コレクションとして扱うための拡張。
+ * 本サイトのビルドでは、原典である `site-articles/` だけを渡す。
  *
  * 戻り値は `Article` (prerender 用) と `TagIndexArticle` (タグ index 用)
  * の共通 superset を返す。両者とも構造的部分型として受け取れる。
