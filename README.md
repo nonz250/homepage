@@ -36,8 +36,8 @@ generate のし忘れは publish-qiita.yml の verify ジョブで fail-closed �
 | Workflow | 役割 | 起動条件 (paths) |
 | --- | --- | --- |
 | `.github/workflows/publish-qiita.yml` | verify (整合性 fail-closed) → qiita-cli publish → 記事 ID の auto-commit | `public/**`, `scripts/**`, `package*.json` 等 |
-| `.github/workflows/deploy.yml` | Nuxt SSG (`nuxt generate`) → rsync で本番 nginx に配布 | `frontend/**`, `articles/**`, `site-articles/**`, `scripts/**`, `infra/**` 等 |
-| `.github/workflows/test.yml` | 既存 (typecheck / unit / integration / contract / generate / security-headers) | 変更なし |
+| `.github/workflows/deploy.yml` | Nuxt SSG (`nuxt generate`) → rsync で本番 nginx に配布 | `frontend/**`, `articles/**`, `site-articles/**`, `scripts/**` 等 |
+| `.github/workflows/test.yml` | 既存 (typecheck / contract / generate) | 変更なし |
 
 `publish-qiita.yml` の auto-commit ジョブが書き戻す `public/<slug>.md` の
 記事 ID 差分は commit message に `[skip ci]` を付けて自己ループを防ぐ。
@@ -92,7 +92,6 @@ generator を呼ばない。`public/*.md` を手で編集してはいけない (
 | `assert-no-qiita-leaked-drafts.sh` | `public/*.md` frontmatter に `private: true` が無い |
 | `assert-no-drafts.sh` | Nuxt `generate` 成果物に `published !== true` の slug/MARKER が残らない |
 | `assert-no-external-images.sh` | 成果物に外部画像 URL が残らない |
-| `assert-security-headers.sh` | nginx 経由のセキュリティヘッダ |
 
 ## 記事の書き分け (v4 単一原典モデル)
 
@@ -172,39 +171,7 @@ generator (`scripts/generate.ts`) が派生生成する成果物である (Zenn 
 閲覧できる。タグはビルド時に集計され、`.output/public/tags.json` としても
 emit される (外部利用可)。
 
-## セキュリティヘッダ (Phase 3 Batch D)
-
-nginx を `infra/nginx/` で分割管理し、CSP や HSTS などのセキュリティ
-ヘッダを静的配信レイヤで付与する。
-
-- `infra/nginx/default.conf`: 本番向け (proxy_pass で Nuxt SSG にプロキシ)
-- `infra/nginx/test.conf`: CI / ローカル検証向け (`.output/public/` を
-  static root として配信)
-- `infra/nginx/conf.d/_security-map.conf`: CSP の値を http context の map
-  として定義 (Report-Only / enforcing の両方を用意)
-- `infra/nginx/conf.d/_security-add.conf`: server context から include
-  する add_header 群 (HSTS / COOP / X-Frame-Options / CSP-Report-Only 等)
-
-### ローカルでのヘッダ検証
-
-```bash
-NO_NETWORK_FETCH=1 npm --prefix frontend run generate
-docker compose -f docker-compose.security-test.yml up -d proxy
-bash scripts/assert-security-headers.sh
-docker compose -f docker-compose.security-test.yml down
-```
-
-CI 側は `.github/workflows/test.yml` の `security-headers` job が同手順を
-実行する (`infra/nginx/` 配下の変更および main push 時のみ起動)。
-
-### CSP Report-Only 運用
-
-Phase 3 時点では `Content-Security-Policy-Report-Only` で配信し、2 週間
-程度の観測期間で違反レポートが出ないことを確認したうえで、Phase 4 の
-別 PR で enforcing (`Content-Security-Policy`) に昇格させる予定。
-昇格は `_security-add.conf` の 1 行を差し替えるだけで完了する。
-
-### `NO_NETWORK_FETCH`
+## `NO_NETWORK_FETCH`
 
 build 時の OGP 取得 (`@[card]` 記法) をネットワーク呼び出しごと無効化
 するフラグ。
@@ -215,9 +182,5 @@ build 時の OGP 取得 (`@[card]` 記法) をネットワーク呼び出しご�
   を実行する。
 
 CI では fork PR のみ `'1'` に昇格する (`.github/workflows/test.yml` の
-`integration` / `generate` ジョブ。`security-headers` は `generate` の
-artifact を再利用するため、ジョブ自体は env を持たない)。メンテナの
-ブランチ (upstream PR) と main push では fetch を実行する。
-
-> NOTE: 本番 nginx 設定の所在 (R-11) は未確定。デプロイ先の nginx を本
-> リポジトリに寄せるか、別管理を維持するかは別途確認する。
+`generate` ジョブ)。メンテナのブランチ (upstream PR) と main push では
+fetch を実行する。
