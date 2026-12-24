@@ -21,7 +21,7 @@ import { isFuturePublish, systemClock, type Clock } from '../clock'
  *   - ignorePublish: 二段防御の最終判定値。qiita:true かつ published:true かつ
  *                    published_at が **過去** のときのみ `false` (= publish 許可)。
  *                    それ以外は常に `true` (= 書き出し時 fail-closed で publish
- *                    をブロックする)。設計 D-6 に対応。
+ *                    をブロックする)。
  */
 export interface QiitaFrontmatter {
   readonly title: string
@@ -52,7 +52,7 @@ export interface QiitaMergeSource {
 /**
  * `ignorePublish` の最終値を決定する純関数。
  *
- * 設計 D-6 の二段防御:
+ * 二段防御:
  *   1. すべての生成物に `ignorePublish: true` を**デフォルトで**付ける
  *   2. **かつ** 以下 3 条件を同時に満たす記事のみ `false` に上書きする:
  *        - `qiita === true`

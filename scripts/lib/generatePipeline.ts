@@ -227,7 +227,7 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
         continue
       }
       const merge = readExistingQiitaMerge(qiitaPath)
-      // ignorePublish の最終判定は toQiitaFrontmatter に集約する (設計 D-6)。
+      // ignorePublish の最終判定は toQiitaFrontmatter に集約する。
       // clock を渡すことで「qiita:true かつ published:true かつ過去日」の
       // 条件下でのみ false に上書きされる。
       const qiitaFm = toQiitaFrontmatter(frontmatter, merge, clock)
