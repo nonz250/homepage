@@ -292,8 +292,8 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
     return result
   }
   const suspendAndRegister = (qiitaSlug: string, source: string): void => {
+    qiitaSlugEntries.push({ slug: qiitaSlug, source })
     if (suspend(qiitaSlug) === 'suspended') {
-      qiitaSlugEntries.push({ slug: qiitaSlug, source })
       qiitaAllowlist.push(qiitaSlug)
     }
   }

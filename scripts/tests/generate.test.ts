@@ -361,6 +361,30 @@ describe('Qiita に公開しない記事', () => {
     }
   }
 
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    for (const { order, path } of [
+      { order: '前', path: 'site-articles/a-unpublished.md' },
+      { order: '後', path: 'site-articles/z-unpublished.md' },
+    ]) {
+      it(`${state}でまだ投稿していない記事が、qiitaSlug の同じ公開する記事よりファイル名の順で${order}にあれば、1 回目の生成から失敗する`, () => {
+        const repo = createRepo()
+        const article = { topics: ['ai'], images: [] }
+        writeSource(repo, article)
+        writeSource(repo, {
+          ...article,
+          ...source,
+          path,
+          zennSlug: 'unpublished-article',
+        })
+        commitAll(repo)
+
+        assert.throws(() => generate(repo), {
+          message: new RegExp(`slug collision detected:\\n  - ${SLUG}: `),
+        })
+      })
+    }
+  }
+
   it('published を false にしても、Zenn 用の記事は変わらない', () => {
     const repo = createRepo()
     writeSource(repo, { topics: ['ai'], images: [], published: false })
