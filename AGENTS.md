@@ -16,7 +16,7 @@
 
 ## Qiita
 
-- `qiita pull` と `qiita sync` を workflow に追加しない。限定共有の記事が `public/` に入り、公開リポジトリにコミットされるおそれがある。
+- `qiita pull` を workflow に追加しない。Qiita 側の記事が `public/` に書き込まれる。`qiita.config.json` の `includePrivate` を `true` にすると、限定共有の記事も書き込まれ、公開リポジトリにコミットされるおそれがある。
 
 ## 検証
 
