@@ -45,13 +45,16 @@ export function findCurrentHeading(
     )
 
   // 記事の最後にあって線まで届かない見出しには、残りのスクロール量を等分して割り当てる。
-  // 最後の位置でまとめて切り替えると、途中の見出しが一度も示されない。最初の見出しが
-  // 画面に入る前から等分すると、手前の長い節を読んでいる間に、先の見出しを示してしまう。
+  // 最後の位置でまとめて切り替えると、途中の見出しが一度も示されない。見出しが画面に
+  // 入る前に切り替えると、手前の長い節を読んでいる間に、先の見出しを示してしまう。
   const startScrollTops = lineScrollTops.map((top, index) =>
     index < reachable.length
       ? top
-      : maxScrollTop -
-        (remaining * (headings.length - 1 - index)) / unreachableCount,
+      : Math.max(
+          maxScrollTop -
+            (remaining * (headings.length - 1 - index)) / unreachableCount,
+          headings[index]!.top - viewportHeight,
+        ),
   )
 
   return (

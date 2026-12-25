@@ -22,6 +22,15 @@ const UNREACHABLE_TOPS = [
   UNREACHABLE_TOP + SHORT_SECTION_HEIGHT * 2,
 ]
 
+const LONG_SECTION_HEIGHT = 350
+const TOP_AFTER_LONG_SECTION = UNREACHABLE_TOP + LONG_SECTION_HEIGHT
+const UNREACHABLE_TOPS_WITH_LONG_SECTION = [
+  UNREACHABLE_TOP,
+  TOP_AFTER_LONG_SECTION,
+  TOP_AFTER_LONG_SECTION + SHORT_SECTION_HEIGHT,
+  TOP_AFTER_LONG_SECTION + SHORT_SECTION_HEIGHT * 2,
+]
+
 const headingsAt = (...tops: number[]) =>
   tops.map((top, index) => ({ id: `heading-${index + 1}`, top }))
 
@@ -92,6 +101,10 @@ describe('current heading contract', () => {
       tops: [UPPER_TOP, LOWER_TOP, ...UNREACHABLE_TOPS],
     },
     { article: 'no heading reaches the line', tops: UNREACHABLE_TOPS },
+    {
+      article: 'a long section comes before short ones that do not reach the line',
+      tops: UNREACHABLE_TOPS_WITH_LONG_SECTION,
+    },
     { article: 'the only heading does not reach the line', tops: [UNREACHABLE_TOP] },
   ])('shows every heading in order when $article', ({ tops }) => {
     expect(shownWhileScrolling(tops)).toEqual([
@@ -107,6 +120,20 @@ describe('current heading contract', () => {
       'heading-1',
     )
   })
+
+  it.each([
+    { place: 'just below', distance: 1, expected: 'heading-1' },
+    { place: 'on', distance: 0, expected: 'heading-2' },
+  ])(
+    'shows $expected when the heading after a long last section is $place the bottom of the screen',
+    ({ distance, expected }) => {
+      const scrollTop = TOP_AFTER_LONG_SECTION - VIEWPORT_HEIGHT - distance
+
+      expect(currentAt(UNREACHABLE_TOPS_WITH_LONG_SECTION, scrollTop)).toBe(
+        expected,
+      )
+    },
+  )
 
   it('shows the last heading when the browser stops less than 1px before the end', () => {
     expect(
