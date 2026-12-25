@@ -295,6 +295,15 @@ describe('zoom dialog contract', () => {
       expect(event.defaultPrevented).toBe(false)
     })
 
+    it('closes when a link to a footnote in the caption is pressed', async () => {
+      await openArticle(`${IMAGE}\n*説明[^1]*\n\n[^1]: 補足`)
+      await press(imageInArticle())
+      const event = await press(inDialog('figcaption a'))
+
+      expect(dialog()).toBeNull()
+      expect(event.defaultPrevented).toBe(false)
+    })
+
     it('leaves nothing behind when the page changes while open', async () => {
       await openArticle(IMAGE)
       await press(imageInArticle())

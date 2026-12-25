@@ -162,9 +162,17 @@ const close = () => {
   dialog.value?.close()
 }
 
+const isLeavingLink = (target: EventTarget | null) => {
+  const href =
+    target instanceof Element
+      ? target.closest('a')?.getAttribute('href')
+      : undefined
+  // 脚注のように同じページの中へ移るリンクは、閉じないと移った先が隠れる。
+  return href !== undefined && href !== null && !href.startsWith('#')
+}
+
 const closeUnlessLinkOrMove = ({ target }: MouseEvent) => {
-  const isOnLink = target instanceof Element && target.closest('a') !== null
-  if (!isOnLink && !wasMoved()) {
+  if (!isLeavingLink(target) && !wasMoved()) {
     close()
   }
 }
