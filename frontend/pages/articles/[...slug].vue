@@ -23,6 +23,8 @@ import {
 import { normalizeMetaContent } from '~/utils/seo/normalizeMetaContent'
 import { buildArticleSeoMeta } from '~/utils/seo/buildArticleSeoMeta'
 
+const NOT_FOUND_MESSAGE = 'Article not found'
+
 const route = useRoute()
 // `[...slug]` は配列で渡る可能性があるため文字列に正規化。
 const slugParam = route.params.slug
@@ -57,10 +59,12 @@ if (error.value) {
   throw error.value
 }
 
+// 開いたあとに記事が無くなったときは、エラーページに切り替えずに template で表示する。
+// 切り替えると、原稿を公開に戻しても、リロードするまで記事が表示されない。
 if (!data.value) {
   throw createError({
     statusCode: 404,
-    statusMessage: 'Article not found',
+    statusMessage: NOT_FOUND_MESSAGE,
     fatal: true,
   })
 }
@@ -72,7 +76,7 @@ const tocHeadings = computed<FlatTocHeading[]>(() =>
   flattenTocLinks(articleContent.value?.toc?.links),
 )
 const isDraft = computed(() => preview && article.value?.published === false)
-const title = computed(() => article.value?.title ?? '')
+const title = computed(() => article.value?.title ?? NOT_FOUND_MESSAGE)
 // `description` は Nuxt Content が本文先頭段落から auto-generate するため
 // 改行を含む。`<meta>` の属性値に載せる前に半角スペース 1 つへ正規化する。
 const description = computed(() => {
@@ -113,6 +117,9 @@ useHead({
         <ContentRenderer :value="articleContent" />
       </div>
     </article>
+    <p v-else class="unavailable">
+      この記事は、公開されていないか削除されたため表示できません。
+    </p>
   </main>
 </template>
 
@@ -127,6 +134,12 @@ useHead({
 .article {
   max-width: 800px;
   margin: 0 auto;
+}
+
+.unavailable {
+  max-width: 800px;
+  margin: 0 auto;
+  padding-top: 1.5rem;
 }
 
 .toc {
