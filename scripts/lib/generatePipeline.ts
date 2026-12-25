@@ -1,11 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import matter from 'gray-matter'
-import { unified, type Processor } from 'unified'
-import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
-import { gfmFootnoteFromMarkdown } from 'mdast-util-gfm-footnote'
-import { gfmFootnote } from 'micromark-extension-gfm-footnote'
 import type { Root } from 'mdast'
 import {
   ARTICLES_DIR_NAME,
@@ -17,7 +13,6 @@ import {
   RAW_GITHUBUSERCONTENT_HOST,
   SITE_ARTICLES_DIR_NAME,
 } from './constants'
-import { addInlineFootnoteSyntax } from '../../frontend/utils/markdown/inlineFootnote'
 import type { Clock } from './clock'
 import { isFuturePublish, systemClock } from './clock'
 import { resolveBlobId } from './git-rev'
@@ -32,6 +27,7 @@ import {
   type QiitaMergeSource,
 } from './frontmatter/toQiitaFrontmatter'
 import { stringifyQiitaArticle } from './frontmatter/qiitaStringifier'
+import { createArticleParser } from './syntax/createArticleParser'
 import {
   applyZennToQiitaPipeline,
   type PipelineOptions,
@@ -111,20 +107,10 @@ function applyQiitaPipeline(
   body: string,
   options: Omit<PipelineOptions, 'source'>,
 ): string {
-  function footnoteSyntaxPlugin(this: Processor): void {
-    const data = this.data()
-    // remark-gfm は表の書き出しも変え、原稿を変えていない記事まで Qiita で更新
-    // されるため、脚注の構文だけを登録する。
-    data.micromarkExtensions = [gfmFootnote()]
-    data.fromMarkdownExtensions = [gfmFootnoteFromMarkdown()]
-    addInlineFootnoteSyntax(data)
-  }
   const transformPlugin = () => (tree: Root) => {
     applyZennToQiitaPipeline(tree, { ...options, source: body })
   }
-  const processed = unified()
-    .use(remarkParse)
-    .use(footnoteSyntaxPlugin)
+  const processed = createArticleParser()
     .use(transformPlugin)
     .use(remarkStringify, {
       bullet: '-',
