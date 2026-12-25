@@ -52,13 +52,15 @@ type: "tech" # tech か idea
 topics: ["nuxt", "typescript"] # 小文字の英数字で 1〜5 個。Zenn に出す記事では、ハイフンを使わず 1 個 18 文字まで
 published: false # false の間は下書き
 published_at: "2026-01-01 21:00" # 公開日時。日本時間
-site: true # サイトに出す。今は false にすると、公開した記事でサイトのビルドが失敗する
+site: true # サイトに出す。false にすると、サイトには出さず Zenn や Qiita だけに出す
 zenn: true # Zenn に出す
 zennSlug: "nonz250-example" # zenn が true なら必須。小文字の英数字とハイフンで 12〜50 文字
 qiita: true # Qiita に出す
 qiitaSlug: "nonz250-example" # qiita が true なら必須。生成するファイルの名前になる
 ---
 ```
+
+サイトに出す記事の本文に、`site: false` の記事へのサイト内のリンクを書くと、リンク切れとしてサイトのビルドが失敗します。
 
 ### 公開日時を決める
 
