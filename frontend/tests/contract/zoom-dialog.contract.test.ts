@@ -25,10 +25,9 @@ const DIAGRAM_SIZE = { width: 300, height: 100 }
 const DIAGRAM_LINK_URL = 'https://example.com/diagram'
 const DIAGRAM_BUTTON_LABEL = '図を拡大する'
 const diagram = (code: string) => ['```mermaid', code, '```'].join('\n')
-// ブラウザは、クリックの回数を detail に入れる。キーボードで押したときは 0 になる。
+// キーボードで押したときの detail。Firefox は、リンクを押したときだけ 1 にする。
 const KEYBOARD_CLICK_DETAIL = 0
 const MOUSE_CLICK_DETAIL = 1
-const DOUBLE_CLICK_DETAIL = 2
 // 前のクリックとの間隔。
 const PAUSE_MS = 1000
 const DOUBLE_TAP_MS = DOUBLE_TAP_INTERVAL_MS - 1
@@ -192,7 +191,7 @@ describe('zoom dialog contract', () => {
   }
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['performance'] })
+    vi.useFakeTimers({ toFake: ['Date', 'performance'] })
     host = document.createElement('div')
     document.body.append(host)
     vi.spyOn(console, 'warn')
@@ -311,40 +310,75 @@ describe('zoom dialog contract', () => {
       expect(isPageLocked()).toBe(false)
     })
 
-    it.each([
-      ['click of a double click', DOUBLE_CLICK_DETAIL, PAUSE_MS],
-      ['tap of a double tap', MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS],
-    ])('stays open on the second %s', async (_, detail, elapsedMs) => {
+    it('stays open on the second click of a double click', async () => {
       await openArticle(IMAGE)
       await press(imageInArticle())
-      await press(dialog(), detail, elapsedMs)
+      await press(dialog(), MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS)
 
       expect(dialog()).not.toBeNull()
     })
 
-    it.each([
-      ['click of a double click', DOUBLE_CLICK_DETAIL, PAUSE_MS],
-      ['tap of a double tap', MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS],
-    ])('stays closed on the second %s', async (_, detail, elapsedMs) => {
+    it('stays closed on the second click of a double click', async () => {
       await openArticle(IMAGE)
       await press(imageInArticle())
       await press(inDialog('img'))
-      await press(imageInArticle(), detail, elapsedMs)
+      await press(imageInArticle(), MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS)
 
       expect(dialog()).toBeNull()
     })
 
     it.each([
-      ['after a pause', MOUSE_CLICK_DETAIL, DOUBLE_TAP_INTERVAL_MS, 0],
-      ['at a distant place', MOUSE_CLICK_DETAIL, 0, DOUBLE_TAP_DISTANCE_PX + 1],
-      ['with a key', KEYBOARD_CLICK_DETAIL, 0, 0],
-    ])('opens again when pressed %s', async (_, detail, elapsedMs, x) => {
+      ['after a pause', DOUBLE_TAP_INTERVAL_MS, 0],
+      ['at a distant place', 0, DOUBLE_TAP_DISTANCE_PX + 1],
+    ])('opens again when pressed %s', async (_, elapsedMs, x) => {
       await openArticle(IMAGE)
       await press(imageInArticle())
       await press(inDialog('img'))
-      await press(imageInArticle(), detail, elapsedMs, x)
+      await press(imageInArticle(), MOUSE_CLICK_DETAIL, elapsedMs, x)
 
       expect(dialog()).not.toBeNull()
+    })
+
+    it.each([
+      ['the background', () => dialog()],
+      ['the close button', () => buttonNamed(CLOSE_LABEL)],
+    ])('does not press a link behind when %s is double-clicked', async (_, target) => {
+      const pressLink = vi.fn()
+      const link = document.createElement('a')
+      link.href = 'https://example.com/'
+      link.addEventListener('click', pressLink)
+      await openArticle(IMAGE)
+      host.append(link)
+      await press(imageInArticle())
+      await press(target())
+      const event = await press(link, MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS)
+
+      expect(event.defaultPrevented).toBe(true)
+      expect(pressLink).not.toHaveBeenCalled()
+    })
+
+    it('stays closed on the third click of a triple click', async () => {
+      await openArticle(IMAGE)
+      await press(imageInArticle())
+      await press(inDialog('img'))
+      await press(imageInArticle(), MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS)
+      await press(imageInArticle(), MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS)
+
+      expect(dialog()).toBeNull()
+    })
+
+    it.each([
+      ['0', KEYBOARD_CLICK_DETAIL],
+      ['1', MOUSE_CLICK_DETAIL],
+    ])('follows a link pressed with a key right after closing when its detail is %s', async (_, detail) => {
+      await openArticle(`${IMAGE}\n\n[リンク](https://example.com/)`)
+      const link = host.querySelector('a')!
+      await press(imageInArticle())
+      await press(dialog())
+      await pressKey(link, 'Enter')
+      const event = await press(link, detail, 0)
+
+      expect(event.defaultPrevented).toBe(false)
     })
 
     it('does not follow a link on the second tap of a double tap', async () => {

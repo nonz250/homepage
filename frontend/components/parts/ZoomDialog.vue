@@ -56,6 +56,7 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  onMounted,
   shallowRef,
   useTemplateRef,
   watch,
@@ -73,7 +74,6 @@ const SCROLLBAR_CLASS = 'has-scrollbar'
 const PRESSABLE_SELECTOR = 'img, svg, button'
 const OPEN_KEYS: readonly string[] = ['Enter', ' ']
 const KEYBOARD_CLICK_DETAIL = 0
-const SINGLE_CLICK_DETAIL = 1
 
 const props = defineProps<{
   /** 記事の本文の要素 */
@@ -151,16 +151,24 @@ const isNearLastToggle = ({ timeStamp, clientX, clientY }: MouseEvent) =>
     { x: clientX, y: clientY },
   ) <= DOUBLE_TAP_DISTANCE_PX
 
-// 1 回目のクリックで拡大表示が開くか閉じるので、2 回目は別の要素に届く。
-const isRepeated = (event: MouseEvent) =>
-  event.detail > SINGLE_CLICK_DETAIL ||
-  // WebKit と Firefox では、続けてタップしても detail が 1 のまま増えない。
-  (event.detail === SINGLE_CLICK_DETAIL && isNearLastToggle(event))
+// 1 回目のクリックで拡大表示が開くか閉じるので、2 回目は後ろのリンクのような別の
+// 要素に届く。クリックの回数を表す detail では見分けられない。WebKit と Firefox では、
+// 続けてタップしても 1 のまま増えない。
+const ignoreRepeated = (event: MouseEvent) => {
+  if (isNearLastToggle(event)) {
+    // 3 回続けて押すと、1 回目から時間がたった 3 回目が後ろに届く。
+    lastToggle = event
+    event.preventDefault()
+    event.stopPropagation()
+  }
+}
+
+// キーボードで押したときも click が発生する。2 回目のクリックとみなさない。
+const forgetPointer = () => {
+  lastToggle = null
+}
 
 const openByClick = (event: MouseEvent) => {
-  if (isRepeated(event)) {
-    return
-  }
   const zoomable = findZoomable(event.target)
   // ボタンにはキーボードの操作だけが届くので、残っている選択範囲は関係が無い。
   const isButton = event.target instanceof HTMLButtonElement
@@ -200,11 +208,6 @@ const isLeavingLink = (target: EventTarget | null) => {
 }
 
 const closeUnlessLinkOrMove = (event: MouseEvent) => {
-  if (isRepeated(event)) {
-    // 開いたときの 2 回目のクリックが、キャプションのリンクに当たることがある。
-    event.preventDefault()
-    return
-  }
   // キーボードで押したときの click は、前の指の操作とは関係が無い。
   const isAfterGesture = event.detail !== KEYBOARD_CLICK_DETAIL && wasMoved()
   if (!isAfterGesture && !isLeavingLink(event.target)) {
@@ -238,7 +241,16 @@ watch(
   { immediate: true },
 )
 
-onBeforeUnmount(unlockPage)
+onMounted(() => {
+  document.addEventListener('click', ignoreRepeated, true)
+  document.addEventListener('keydown', forgetPointer, true)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', ignoreRepeated, true)
+  document.removeEventListener('keydown', forgetPointer, true)
+  unlockPage()
+})
 </script>
 
 <style lang="scss">

@@ -10,7 +10,7 @@ export const MAX_ZOOM_SCALE = 5
 export const TAP_TOLERANCE_PX = 10
 
 /** 開閉したクリックからの時間がこの値（ミリ秒）より短く、位置も近ければ、ダブルタップとみなす */
-export const DOUBLE_TAP_INTERVAL_MS = 400
+export const DOUBLE_TAP_INTERVAL_MS = 500
 
 /** ダブルタップの 2 回の位置が、この距離（px）までずれてもよい */
 export const DOUBLE_TAP_DISTANCE_PX = 40
