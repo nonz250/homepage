@@ -23,3 +23,6 @@ frontend/.nuxt/
 
 # Playwright MCP が出力するスナップショットとコンソールログ。
 .playwright-mcp/
+
+# 手元のサンプル記事
+site-articles/2026-12-26-markdown_syntax_sample.md
