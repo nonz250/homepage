@@ -10,6 +10,7 @@ import { toArticle } from '../../utils/article/articleVisibility'
  */
 
 const ARTICLE_TITLE = '日時を確かめる記事'
+const RSS_LINK_TEXT = 'RSS'
 const PUBLISHED_AT = '2026-04-23 21:00'
 const UPDATED_AT = '2026-04-23T15:00:00Z'
 const CREATED_TEXT = '作成 2026-04-23 21:00'
@@ -23,9 +24,13 @@ interface ArticleDateFields {
 }
 
 describe.each([
-  { name: 'ArticleCard', component: ArticleCard },
-  { name: 'ArticleHeader', component: ArticleHeader },
-])('article dates contract ($name)', ({ component }) => {
+  { name: 'ArticleCard', component: ArticleCard, beforeDates: ARTICLE_TITLE },
+  {
+    name: 'ArticleHeader',
+    component: ArticleHeader,
+    beforeDates: `${ARTICLE_TITLE}${RSS_LINK_TEXT}`,
+  },
+])('article dates contract ($name)', ({ component, beforeDates }) => {
   let app: App
   let host: HTMLElement
 
@@ -57,7 +62,7 @@ describe.each([
   it('shows the created date time before the updated one', () => {
     mountArticle({ published_at: PUBLISHED_AT, updated_at: UPDATED_AT })
 
-    expect(visibleText()).toBe(`${ARTICLE_TITLE}${CREATED_TEXT}${UPDATED_TEXT}`)
+    expect(visibleText()).toBe(`${beforeDates}${CREATED_TEXT}${UPDATED_TEXT}`)
     expect(datetimeAttributes()).toEqual([CREATED_ATTRIBUTE, UPDATED_ATTRIBUTE])
   })
 
@@ -66,22 +71,22 @@ describe.each([
     (updated_at) => {
       mountArticle({ published_at: PUBLISHED_AT, updated_at })
 
-      expect(visibleText()).toBe(`${ARTICLE_TITLE}${CREATED_TEXT}`)
+      expect(visibleText()).toBe(`${beforeDates}${CREATED_TEXT}`)
       expect(datetimeAttributes()).toEqual([CREATED_ATTRIBUTE])
     },
   )
 
-  it('shows only the title for a draft without any date', () => {
+  it('shows no date for a draft without any date', () => {
     mountArticle({})
 
-    expect(visibleText()).toBe(ARTICLE_TITLE)
+    expect(visibleText()).toBe(beforeDates)
     expect(datetimeAttributes()).toEqual([])
   })
 
   it('shows only the updated date time for a draft without published_at', () => {
     mountArticle({ updated_at: UPDATED_AT })
 
-    expect(visibleText()).toBe(`${ARTICLE_TITLE}${UPDATED_TEXT}`)
+    expect(visibleText()).toBe(`${beforeDates}${UPDATED_TEXT}`)
     expect(datetimeAttributes()).toEqual([UPDATED_ATTRIBUTE])
   })
 })

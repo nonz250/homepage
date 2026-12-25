@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, Suspense, type App, type Component } from 'vue'
+import ArticleHeader from '../../components/parts/ArticleHeader.vue'
 import ArticlesPage from '../../pages/articles/index.vue'
 import { toArticle, type Article } from '../../utils/article/articleVisibility'
 
 /**
- * 記事一覧ページに置く、RSS フィードへのリンクの契約テスト。
+ * 記事一覧ページと記事ページに置く、RSS フィードへのリンクの契約テスト。
  */
 
 const FEED_URL = '/feed.xml'
@@ -36,8 +37,10 @@ describe('rss link contract', () => {
     ...host.querySelectorAll<HTMLAnchorElement>(`a[href="${FEED_URL}"]`),
   ]
 
-  function mount(component: Component): void {
-    app = createApp({ render: () => h(Suspense, null, [h(component)]) })
+  function mount(component: Component, props = {}): void {
+    app = createApp({
+      render: () => h(Suspense, null, [h(component, props)]),
+    })
     app.component('NuxtLink', (_props, { slots }) => h('a', slots.default?.()))
     app.mount(host)
   }
@@ -81,6 +84,21 @@ describe('rss link contract', () => {
     await openList([])
 
     expect(host.textContent).toContain(EMPTY_MESSAGE)
+    expect(feedLinks()).toHaveLength(1)
+  })
+
+  it('appears once, right before the dates of the article', () => {
+    mount(ArticleHeader, { article: articleOf('sample', PUBLISHED_AT) })
+
+    const dates = host.querySelector('time')?.closest('div')
+    expect(dates).toBeTruthy()
+    expect(feedLinks()).toEqual([dates?.previousElementSibling])
+  })
+
+  it('appears in an article without any date', () => {
+    mount(ArticleHeader, { article: articleOf('sample') })
+
+    expect(host.querySelector('time')).toBeNull()
     expect(feedLinks()).toHaveLength(1)
   })
 })
