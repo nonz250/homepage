@@ -1,42 +1,184 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest'
-import type { RouteLocationNormalized } from 'vue-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { START_LOCATION, type RouteLocationNormalized } from 'vue-router'
 import routerOptions from '../../app/router.options'
+
+const { hookOnce } = vi.hoisted(() => ({ hookOnce: vi.fn() }))
+vi.mock('#imports', () => ({ useNuxtApp: () => ({ hooks: { hookOnce } }) }))
 
 const TARGET_ID = 'works'
 const SCROLL_MARGIN_PX = 64
+const SAVED_POSITION = { left: 0, top: 700 }
+const TARGET_HTML = `<section id="${TARGET_ID}" style="scroll-margin-top: ${SCROLL_MARGIN_PX}px"></section>`
+
+const NEXT_TARGET_ID = 'contact'
+const PAGE_HTML = `${TARGET_HTML}<section id="${NEXT_TARGET_ID}" style="scroll-margin-top: ${SCROLL_MARGIN_PX}px"></section>`
+
+type SavedPosition = typeof SAVED_POSITION | null
 
 describe('hash scroll contract', () => {
-  const scrollTo = (hash: string) =>
+  const locationOf = (url: string) => {
+    const { pathname, hash } = new URL(url, 'https://example.com')
+    return { path: pathname, hash } as RouteLocationNormalized
+  }
+
+  const scrollTo = async (
+    to: string,
+    from: string | typeof START_LOCATION,
+    savedPosition: SavedPosition = null,
+  ) =>
     routerOptions.scrollBehavior?.(
-      { hash } as RouteLocationNormalized,
-      {} as RouteLocationNormalized,
-      null,
+      locationOf(to),
+      typeof from === 'string' ? locationOf(from) : from,
+      savedPosition,
     )
+
+  beforeEach(() => {
+    hookOnce.mockClear()
+  })
 
   afterEach(() => {
     document.body.innerHTML = ''
   })
 
-  it('stops short of the target by its scroll margin', () => {
-    document.body.innerHTML = `<section id="${TARGET_ID}" style="scroll-margin-top: ${SCROLL_MARGIN_PX}px"></section>`
-
-    expect(scrollTo(`#${TARGET_ID}`)).toMatchObject({
-      el: `#${TARGET_ID}`,
-      top: SCROLL_MARGIN_PX,
+  describe('within the same page', () => {
+    afterEach(() => {
+      expect(hookOnce).not.toHaveBeenCalled()
     })
+
+    it('moves smoothly and stops short of the target by its scroll margin', async () => {
+      document.body.innerHTML = TARGET_HTML
+
+      expect(await scrollTo(`/#${TARGET_ID}`, '/')).toEqual({
+        el: `#${TARGET_ID}`,
+        top: SCROLL_MARGIN_PX,
+        behavior: 'smooth',
+      })
+    })
+
+    it('leaves no space when the target has no scroll margin', async () => {
+      document.body.innerHTML = `<section id="${TARGET_ID}" style="scroll-margin-top: 0px"></section>`
+
+      expect(await scrollTo(`/#${TARGET_ID}`, '/')).toMatchObject({
+        el: `#${TARGET_ID}`,
+        top: 0,
+      })
+    })
+
+    it.each(['/', '/#nothing'])(
+      'goes to the top of the page at %s',
+      async (to) => {
+        document.body.innerHTML = TARGET_HTML
+
+        expect(await scrollTo(to, `/#${TARGET_ID}`)).toEqual({ top: 0 })
+      },
+    )
+
+    it('restores the saved position instead of the target', async () => {
+      document.body.innerHTML = TARGET_HTML
+
+      expect(
+        await scrollTo(`/#${TARGET_ID}`, '/#about', SAVED_POSITION),
+      ).toEqual(SAVED_POSITION)
+    })
+
+    it.each([
+      ['/articles', '/articles/'],
+      ['/articles/', '/articles'],
+    ])('treats %s and %s as the same page', async (from, path) => {
+      document.body.innerHTML = TARGET_HTML
+
+      expect(await scrollTo(`${path}#${TARGET_ID}`, from)).toMatchObject({
+        top: SCROLL_MARGIN_PX,
+        behavior: 'smooth',
+      })
+    })
+
+    it.each(['/', '/articles/'])(
+      'moves to the target without waiting when %s is opened directly',
+      async (path) => {
+        document.body.innerHTML = TARGET_HTML
+
+        expect(
+          await scrollTo(`${path}#${TARGET_ID}`, START_LOCATION),
+        ).toMatchObject({ top: SCROLL_MARGIN_PX, behavior: 'smooth' })
+      },
+    )
   })
 
-  it.each(['', '<section id="works" style="scroll-margin-top: 0px"></section>'])(
-    'leaves no space when the page has only %j',
-    (html) => {
-      document.body.innerHTML = html
+  describe('from another page', () => {
+    function finishRendering() {
+      document.body.innerHTML = PAGE_HTML
+      expect(hookOnce).toHaveBeenCalledOnce()
+      const [hookName, onFinish] = hookOnce.mock.lastCall ?? []
+      expect(hookName).toBe('page:finish')
+      onFinish()
+    }
 
-      expect(scrollTo(`#${TARGET_ID}`)).toMatchObject({ top: 0 })
-    },
-  )
+    async function expectUndecided(position: Promise<unknown>) {
+      const onDecided = vi.fn()
+      void position.then(onDecided)
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(onDecided).not.toHaveBeenCalled()
+    }
 
-  it('goes back to the top of the page without a hash', () => {
-    expect(scrollTo('')).toEqual({ top: 0 })
+    async function scrollAfterRender(
+      to: string,
+      from: string,
+      savedPosition: SavedPosition = null,
+    ) {
+      const position = scrollTo(to, from, savedPosition)
+      await expectUndecided(position)
+      finishRendering()
+      return position
+    }
+
+    it('jumps to the target after the new page is rendered', async () => {
+      expect(await scrollAfterRender(`/#${TARGET_ID}`, '/terms')).toEqual({
+        el: `#${TARGET_ID}`,
+        top: SCROLL_MARGIN_PX,
+        behavior: 'instant',
+      })
+    })
+
+    it('restores the saved position after the previous page is rendered', async () => {
+      expect(
+        await scrollAfterRender('/terms', `/#${TARGET_ID}`, SAVED_POSITION),
+      ).toEqual({ ...SAVED_POSITION, behavior: 'instant' })
+    })
+
+    it.each(['/articles', '/#nothing'])(
+      'jumps to the top of the page at %s',
+      async (to) => {
+        expect(await scrollAfterRender(to, '/terms')).toEqual({
+          top: 0,
+          behavior: 'instant',
+        })
+      },
+    )
+
+    it.each([TARGET_ID, NEXT_TARGET_ID])(
+      'jumps to #%s when it is chosen again before the new page is rendered',
+      async (nextId) => {
+        void scrollTo(`/#${TARGET_ID}`, '/terms')
+        const position = scrollTo(`/#${nextId}`, `/#${TARGET_ID}`)
+        await expectUndecided(position)
+        finishRendering()
+
+        expect(await position).toEqual({
+          el: `#${nextId}`,
+          top: SCROLL_MARGIN_PX,
+          behavior: 'instant',
+        })
+      },
+    )
+
+    it('moves smoothly within the new page after it is rendered', async () => {
+      await scrollAfterRender(`/#${TARGET_ID}`, '/terms')
+
+      expect(
+        await scrollTo(`/#${NEXT_TARGET_ID}`, `/#${TARGET_ID}`),
+      ).toMatchObject({ el: `#${NEXT_TARGET_ID}`, behavior: 'smooth' })
+    })
   })
 })
