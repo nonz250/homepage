@@ -235,6 +235,18 @@ function generate(repo: string): GeneratorResult {
   })
 }
 
+function generateWithBody(body: string): string {
+  const repo = createRepo()
+  writeSource(repo, { topics: ['ai'], images: [], body })
+  commitAll(repo)
+  generate(repo)
+  return repo
+}
+
+function convertBody(body: string): string {
+  return matter(read(generateWithBody(body), QIITA_PATH)).content.trim()
+}
+
 function runInRepo(
   repo: string,
   [command, script, ...args]: readonly [string, string, ...string[]],
@@ -787,18 +799,6 @@ describe('投稿済みの記事', () => {
 })
 
 describe('文の中に書く脚注', () => {
-  function generateWithBody(body: string): string {
-    const repo = createRepo()
-    writeSource(repo, { topics: ['ai'], images: [], body })
-    commitAll(repo)
-    generate(repo)
-    return repo
-  }
-
-  function convertBody(body: string): string {
-    return matter(read(generateWithBody(body), QIITA_PATH)).content.trim()
-  }
-
   it('[^1] と混ぜて書いても、どちらも Qiita の脚注の形になる', () => {
     assert.equal(
       convertBody('あ^[一]い[^1]う^[三]\n\n[^1]: 二'),
