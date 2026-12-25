@@ -12,6 +12,7 @@ import {
 } from './utils/prerender/detectSlugCollisions'
 import { ARTICLES_TAG_ROUTE_PREFIX } from './constants/tags'
 import { RSS_FEED_PATH } from './constants/rss'
+import { CODE_LANGUAGES } from './constants/codeLanguages'
 import { CODE_THEME } from './constants/codeTheme'
 import { buildOgpInputs } from './utils/ogp/buildOgpInputs'
 import { writeArticleOgpPngs } from './utils/ogp/writeArticleOgpPngs'
@@ -347,7 +348,7 @@ export default defineNuxtConfig({
   content: {
     build: {
       markdown: {
-        highlight: { theme: CODE_THEME },
+        highlight: { theme: CODE_THEME, langs: [...CODE_LANGUAGES] },
         // Zenn 互換記法を Nuxt Content の MDC / HAST パイプラインに繋ぐ
         // プラグイン群。Nuxt Content v3 (`@nuxtjs/mdc`) のデフォルトには
         // `remark-mdc` / `remark-gfm` / `remark2rehype` が含まれるため、

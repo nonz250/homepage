@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { codeToHast } from 'shiki'
+import { bundledLanguages, codeToHast } from 'shiki'
 import githubLight from 'shiki/themes/github-light.mjs'
 import { describe, expect, it } from 'vitest'
+import { CODE_LANGUAGES } from '../../constants/codeLanguages'
 import { CODE_COLOR_REPLACEMENTS, CODE_THEME } from '../../constants/codeTheme'
 
 /**
@@ -134,6 +135,14 @@ const themeColors = (githubLight.tokenColors ?? []).flatMap(
   ({ settings }) => settings.foreground?.toLowerCase() ?? [],
 )
 
+const scopesForDarkBackground = (githubLight.tokenColors ?? [])
+  .filter(({ settings }) =>
+    COLORS_FOR_DARK_BACKGROUND.includes(
+      settings.foreground?.toLowerCase() ?? '',
+    ),
+  )
+  .flatMap(({ scope }) => scope ?? [])
+
 const isReadable = (color: string, background: Rgb) =>
   contrastRatio(parseHex(color), background) >= MIN_CONTRAST_RATIO
 
@@ -210,6 +219,19 @@ describe('code theme contract', () => {
       )
 
       expect(unreadable).toEqual([])
+    },
+  )
+
+  it.each(CODE_LANGUAGES)(
+    'never uses the colors for a dark background in %s',
+    async (language) => {
+      const { default: grammars } = await bundledLanguages[language]()
+      const source = JSON.stringify(grammars)
+
+      expect(scopesForDarkBackground).not.toHaveLength(0)
+      expect(
+        scopesForDarkBackground.filter((scope) => source.includes(scope)),
+      ).toEqual([])
     },
   )
 
