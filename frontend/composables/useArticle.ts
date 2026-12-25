@@ -3,13 +3,12 @@
  *
  * `queryCollection('articles').path('/slug').first()` をラップし、UI 層からの
  * 呼び出しを最小化する。プレビュー状態による公開判定は `useArticles` と
- * 同じ純関数 (`isArticleVisibleNow`) を使うことで仕様のずれを防ぐ。
+ * 同じ純関数 (`isArticlePublishedOnSite`) を使うことで仕様のずれを防ぐ。
  */
 import { queryCollection } from '#imports'
 import { useContentPreview } from './useContentPreview'
 import {
-  isArticleSiteVisible,
-  isArticleVisibleNow,
+  isArticlePublishedOnSite,
   toArticle,
   type Article,
 } from '../utils/article/articleVisibility'
@@ -47,13 +46,8 @@ export async function useArticle(
   if (item === null) {
     return null
   }
-  if (!preview) {
-    if (!isArticleVisibleNow(item, Date.now())) {
-      return null
-    }
-    if (!isArticleSiteVisible(item)) {
-      return null
-    }
+  if (!preview && !isArticlePublishedOnSite(item, Date.now())) {
+    return null
   }
   return toArticle(item)
 }

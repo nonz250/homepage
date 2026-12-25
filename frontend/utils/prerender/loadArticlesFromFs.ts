@@ -1,7 +1,7 @@
 /**
  * ビルド時に記事ソースディレクトリ配下から Markdown ファイルを列挙し、
  * frontmatter をパースして prerender 判定用のメタ情報
- * (slug/published/published_at/topics) を得るユーティリティ。
+ * (slug/published/published_at/site/topics) を得るユーティリティ。
  *
  * Nuxt Content v3 の `queryCollection` はサーバーランタイム側 API であり、
  * Nuxt の build hook (nitro:config / prerender:routes) からは直接呼べない。
@@ -60,7 +60,7 @@ export interface LoadedArticle extends Article, TagIndexArticle {
    * 本サイトへの配信可否 (v4)。
    * frontmatter の `site` を boolean に正規化した値。未指定時は true
    * ({@link DEFAULT_SITE_FLAG_WHEN_MISSING}) に倒し、旧来の記事と同等に扱う。
-   * RSS (`/feed.xml`) 等の build 時 I/O 経路で site:false を除外するために使う。
+   * RSS (`/feed.xml`) とビルド対象の選択で site:false を除外するために使う。
    */
   readonly site: boolean
 }
