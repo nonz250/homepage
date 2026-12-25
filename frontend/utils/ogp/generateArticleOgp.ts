@@ -22,7 +22,7 @@ import { normalizeLogoDataUri } from './normalizeLogoDataUri'
 
 /** Satori に渡すフォント設定のデフォルト値 */
 const DEFAULT_FONT_NAME = 'Noto Sans JP'
-const DEFAULT_FONT_WEIGHT = 400
+const DEFAULT_FONT_WEIGHT = 700
 const DEFAULT_FONT_STYLE = 'normal' as const
 
 /**

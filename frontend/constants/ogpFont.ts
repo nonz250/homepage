@@ -43,9 +43,10 @@ export const OGP_FONT_TARGET_FORMAT = 'woff' as const
 /**
  * ソースフォントの場所 (frontend/ ディレクトリからの相対パス)。
  *
- * `@fontsource/noto-sans-jp` の WOFF 版を直接読み込む。
+ * `@fontsource/noto-sans-jp` の WOFF 版を直接読み込む。太さ 400 にしないのは、
+ * 画像が 300px ほどに縮めて表示されると線が細く、読みにくいため。
  * caller は `path.resolve(__dirname, OGP_FONT_SOURCE_RELATIVE)` の
  * ような形でフルパスに展開して使う想定。
  */
 export const OGP_FONT_SOURCE_RELATIVE =
-  'node_modules/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff'
+  'node_modules/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-700-normal.woff'

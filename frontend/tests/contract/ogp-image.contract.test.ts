@@ -6,8 +6,9 @@ import { ARTICLE_TITLE_MAX_LENGTH } from '../../constants/article'
 import { OGP_IMAGE_HEIGHT, OGP_IMAGE_WIDTH } from '../../constants/ogp'
 import { OGP_FONT_SOURCE_RELATIVE } from '../../constants/ogpFont'
 import { SITE_TITLE } from '../../constants/rss'
-import { toSafeText } from '../../types/ogp-input'
+import { toSafeText, type SafeOgpInput } from '../../types/ogp-input'
 import { buildOgpInputs } from '../../utils/ogp/buildOgpInputs'
+import { generateArticleOgp } from '../../utils/ogp/generateArticleOgp'
 import { createOgpElement } from '../../utils/ogp/ogpTemplate'
 
 /**
@@ -21,9 +22,30 @@ type SatoriOptions = Parameters<typeof satori>[1]
 type DetectedNode = Parameters<NonNullable<SatoriOptions['onNodeDetected']>>[0]
 
 const EMOJI = '📝'
+const ELLIPSIS = '…'
 
-/** 題名を置ける範囲の右端 (px) */
-const TITLE_RIGHT_LIMIT = 1120
+/** 紙の内側の左端 (px) */
+const CONTENT_LEFT = 88
+
+/** 紙の内側の上端 (px) */
+const CONTENT_TOP = 72
+
+/** 折り目の左端 (px) */
+const FOLD_LEFT = 1080
+
+/** 名前とアイコンの行の上端 (px) */
+const FOOTER_TOP = 486
+
+/** 絵文字のある題名で、最小の文字の大きさのときに 1 行に入る全角の文字数 */
+const FULLWIDTH_CHARS_PER_LINE = 22
+
+/** SNS に渡す画像の大きさ (px) */
+const EXPECTED_WIDTH = 1200
+const EXPECTED_HEIGHT = 630
+
+/** PNG の IHDR にある幅と高さの位置 (byte) */
+const PNG_WIDTH_OFFSET = 16
+const PNG_HEIGHT_OFFSET = 20
 
 const FONT = readFileSync(
   fileURLToPath(new URL(`../../${OGP_FONT_SOURCE_RELATIVE}`, import.meta.url)),
@@ -38,17 +60,25 @@ function repeatToMaxLength(unit: string): string {
 const FULLWIDTH_TITLE = repeatToMaxLength('あ')
 const WIDE_WORD_TITLE = repeatToMaxLength('W')
 const SEPARATED_TITLE = repeatToMaxLength('十二文字ごとの読点です、')
+const PUNCTUATION_AFTER_FULL_LINE_TITLE = `${'あ'.repeat(
+  FULLWIDTH_CHARS_PER_LINE,
+)}」。）！${FULLWIDTH_TITLE}`.slice(0, ARTICLE_TITLE_MAX_LENGTH)
+const SHORT_TITLE = '短い題名'
 const PUBLISHED_TITLE =
   '育成論はAIと並走する時代へ。ポケモンバトルアドバイザー「ai-rotom」を作ってみた'
 
-async function renderTitle(title: string, emoji: string | undefined = EMOJI) {
-  const nodes: DetectedNode[] = []
-  const element = createOgpElement({
+function toInput(title: string, emoji?: string): SafeOgpInput {
+  return {
     title: toSafeText(title, ARTICLE_TITLE_MAX_LENGTH),
     tags: [],
-    emoji: toSafeText(emoji, emoji.length),
+    emoji: emoji === undefined ? undefined : toSafeText(emoji, emoji.length),
     theme: 'light',
-  })
+  }
+}
+
+async function layOut(input: SafeOgpInput) {
+  const nodes: DetectedNode[] = []
+  const element = createOgpElement(input)
   await satori(element as unknown as Parameters<typeof satori>[0], {
     width: OGP_IMAGE_WIDTH,
     height: OGP_IMAGE_HEIGHT,
@@ -57,11 +87,20 @@ async function renderTitle(title: string, emoji: string | undefined = EMOJI) {
   })
   const lines = nodes.filter(
     ({ textContent }) =>
-      textContent && textContent !== emoji && textContent !== SITE_TITLE,
+      textContent && textContent !== input.emoji && textContent !== SITE_TITLE,
   )
+  const emoji = nodes.find(
+    ({ textContent }) => textContent && textContent === input.emoji,
+  )
+  const rule = nodes.find(({ props }) => props.style?.transform !== undefined)
+  if (rule === undefined) throw new Error('題名の下の線が無い')
   return {
     texts: lines.map(({ textContent }) => textContent ?? ''),
+    left: Math.min(...lines.map(({ left }) => left)),
     right: Math.max(...lines.map(({ left, width }) => left + width)),
+    top: Math.min(...lines.map(({ top }) => top)),
+    ruleBottom: rule.top + rule.height,
+    emojiLeft: emoji?.left,
   }
 }
 
@@ -84,29 +123,73 @@ describe('ogp image contract', () => {
   })
 
   it.each([
-    { name: 'a short title', title: '短い題名' },
-    { name: 'a published title', title: PUBLISHED_TITLE },
-    { name: 'full-width characters', title: FULLWIDTH_TITLE },
-    { name: 'a long word of wide letters', title: WIDE_WORD_TITLE },
-    { name: 'a comma every 12 characters', title: SEPARATED_TITLE },
-  ])('keeps the lines within the title area for $name', async ({ title }) => {
-    const { right } = await renderTitle(title)
+    { name: 'a short title', title: SHORT_TITLE, emoji: EMOJI },
+    { name: 'a published title', title: PUBLISHED_TITLE, emoji: EMOJI },
+    { name: 'full-width characters', title: FULLWIDTH_TITLE, emoji: EMOJI },
+    { name: 'a word of wide letters', title: WIDE_WORD_TITLE, emoji: EMOJI },
+    { name: 'a comma every 12 characters', title: SEPARATED_TITLE, emoji: EMOJI },
+    {
+      name: 'punctuation right after a full line',
+      title: PUNCTUATION_AFTER_FULL_LINE_TITLE,
+      emoji: EMOJI,
+    },
+    { name: 'no emoji', title: FULLWIDTH_TITLE, emoji: undefined },
+  ])(
+    'keeps the title clear of the fold, the name and the icon for $name',
+    async ({ title, emoji }) => {
+      const { right, top, ruleBottom } = await layOut(toInput(title, emoji))
 
-    expect(right).toBeLessThanOrEqual(TITLE_RIGHT_LIMIT)
+      expect(right).toBeLessThanOrEqual(FOLD_LEFT)
+      expect(top).toBeGreaterThanOrEqual(CONTENT_TOP)
+      expect(ruleBottom).toBeLessThanOrEqual(FOOTER_TOP)
+    },
+  )
+
+  it('draws a short title on one line', async () => {
+    const { texts } = await layOut(toInput(SHORT_TITLE, EMOJI))
+
+    expect(texts).toEqual([SHORT_TITLE])
+  })
+
+  it('keeps an opening bracket with the next word when breaking a title', async () => {
+    const { texts } = await layOut(toInput(PUBLISHED_TITLE, EMOJI))
+
+    expect(texts).toEqual([
+      '育成論はAIと並走する時代へ。',
+      'ポケモンバトルアドバイザー',
+      '「ai-rotom」を作ってみた',
+    ])
   })
 
   it.each([
     { name: 'full-width characters', title: FULLWIDTH_TITLE },
-    { name: 'a long word of wide letters', title: WIDE_WORD_TITLE },
+    { name: 'a word of wide letters', title: WIDE_WORD_TITLE },
   ])('draws all characters of $name at the maximum length', async ({ title }) => {
-    const { texts } = await renderTitle(title)
+    const { texts } = await layOut(toInput(title, EMOJI))
 
     expect(texts.join('')).toBe(title)
   })
 
-  it('does not leave an opening bracket at the end of a line', async () => {
-    const { texts } = await renderTitle(PUBLISHED_TITLE)
+  it('ends with an ellipsis when the title does not fit', async () => {
+    const { texts } = await layOut(toInput(SEPARATED_TITLE, EMOJI))
 
-    expect(texts.filter((text) => text.endsWith('「'))).toEqual([])
+    expect(texts.at(-1)?.endsWith(ELLIPSIS)).toBe(true)
+  })
+
+  it('starts the title where the emoji would be when there is no emoji', async () => {
+    const withEmoji = await layOut(toInput(SHORT_TITLE, EMOJI))
+    const withoutEmoji = await layOut(toInput(SHORT_TITLE))
+
+    expect(withEmoji.emojiLeft).toBe(CONTENT_LEFT)
+    expect(withoutEmoji.left).toBe(CONTENT_LEFT)
+  })
+
+  it('generates a PNG of 1200x630', async () => {
+    const png = await generateArticleOgp(toInput(SHORT_TITLE, EMOJI), {
+      fontBuffer: FONT,
+    })
+
+    expect(png.readUInt32BE(PNG_WIDTH_OFFSET)).toBe(EXPECTED_WIDTH)
+    expect(png.readUInt32BE(PNG_HEIGHT_OFFSET)).toBe(EXPECTED_HEIGHT)
   })
 })

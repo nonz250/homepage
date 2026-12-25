@@ -32,10 +32,10 @@
 import type { SafeText } from '../../types/ogp-input'
 
 /** タイトル描画に試すフォントサイズ候補 (px、大きい順) */
-const OGP_TITLE_FONT_SIZES_PX = [64, 48, 32] as const
+const OGP_TITLE_FONT_SIZES_PX = [72, 64, 56, 48, 40] as const
 
 /** 各フォントサイズで許容する最大行数。OGP_TITLE_FONT_SIZES_PX と同 index で対応 */
-const OGP_TITLE_MAX_LINES_PER_SIZE = [2, 4, 8] as const
+const OGP_TITLE_MAX_LINES_PER_SIZE = [2, 3, 4, 5, 7] as const
 
 /** line-height (font-size に対する倍率) */
 export const OGP_TITLE_LINE_HEIGHT_RATIO = 1.3
@@ -79,7 +79,7 @@ const CLOSING_BRACKET_CHARS = '」』）]'
 const SPACE_CHAR = ' '
 
 export interface WrapOgpTitleOpts {
-  /** タイトル描画に使える幅 (px)。テンプレが accent/padding を引いた値を渡す */
+  /** タイトル描画に使える幅 (px)。テンプレが絵文字と折り目を避けた値を渡す */
   readonly contentWidthPx: number
 }
 
