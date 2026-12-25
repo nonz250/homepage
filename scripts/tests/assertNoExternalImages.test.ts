@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -8,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
 
 const SCRIPT_PATH = 'scripts/assert-no-external-images.sh'
@@ -17,6 +18,7 @@ const REPO_ROOT = resolve(__dirname, '../..')
 
 const EXIT_SUCCESS = 0
 const EXIT_LEAKED = 1
+const EXECUTABLE_MODE = 0o755
 
 const EXTERNAL_HOST = 'external.example'
 const EXTERNAL_IMAGE = `https://${EXTERNAL_HOST}/a.png`
@@ -42,7 +44,10 @@ function escapeHtml(value: string): string {
 const embed = (html: string) =>
   `<iframe title="図" srcdoc="${escapeHtml(html)}" class="frame"></iframe>`
 
-function checkPage(body: string): { exitCode: number | null; stderr: string } {
+function checkPage(
+  body: string,
+  { commandDir }: { commandDir?: string } = {},
+): { exitCode: number | null; stderr: string } {
   const root = mkdtempSync(join(tmpdir(), 'homepage-external-images-'))
   tempDirs.push(root)
   for (const path of [SCRIPT_PATH, HTML_PATH]) {
@@ -55,11 +60,31 @@ function checkPage(body: string): { exitCode: number | null; stderr: string } {
   )
   const result = spawnSync('bash', [join(root, SCRIPT_PATH)], {
     encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: [commandDir, process.env.PATH].filter(Boolean).join(delimiter),
+    },
   })
   return { exitCode: result.status, stderr: result.stderr }
 }
 
+function createFailingCommand(name: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'homepage-failing-command-'))
+  tempDirs.push(dir)
+  writeFileSync(join(dir, name), '#!/bin/sh\nexit 1\n')
+  chmodSync(join(dir, name), EXECUTABLE_MODE)
+  return dir
+}
+
 describe('ビルドした HTML の外部画像の検査', () => {
+  it('埋め込みを取り出せなければ失敗する', () => {
+    const { exitCode } = checkPage(embed('<p>図</p>'), {
+      commandDir: createFailingCommand('perl'),
+    })
+
+    assert.notEqual(exitCode, EXIT_SUCCESS)
+  })
+
   for (const { place, body } of [
     { place: '記事の <img>', body: `<img src="${EXTERNAL_IMAGE}">` },
     { place: '埋め込みの中の <img>', body: embed(`<img src="${EXTERNAL_IMAGE}">`) },

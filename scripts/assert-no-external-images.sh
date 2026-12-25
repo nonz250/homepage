@@ -118,7 +118,9 @@ while IFS= read -r file; do
   # 抽出対象: <img> の src と og:image の content URL。
   # 3 つの ERE を合成し、grep -o でヒット文字列のみ取得する。
   hits="$(grep -E -o -- "${IMG_SRC_RE}|${OG_IMAGE_CONTENT_FIRST_RE}|${OG_IMAGE_CONTENT_LAST_RE}" "${file}" 2>/dev/null || true)"
-  embedded_hits="$(extract_embedded_markup "${file}" | grep -E -i -o -- "${IMG_SRC_RE}|${CSS_URL_RE}" || true)"
+  # grep とパイプでつなぐと、取り出しの失敗も「見つからない」として扱われる。
+  embedded_markup="$(extract_embedded_markup "${file}")"
+  embedded_hits="$(printf '%s\n' "${embedded_markup}" | grep -E -i -o -- "${IMG_SRC_RE}|${CSS_URL_RE}" || true)"
   hits="${hits}${embedded_hits:+$'\n'}${embedded_hits}"
   [[ -z "${hits}" ]] && continue
 
