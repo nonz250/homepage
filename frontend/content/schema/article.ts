@@ -42,8 +42,8 @@ export const articleFrontmatterSchema = z
     /**
      * 本サイト ([nozomi.bike](https://nozomi.bike)) 上に公開するか。
      * v4 で導入した配信フラグの 1 つで、未指定時は true (= 旧挙動と同じく
-     * サイト側に出す) として扱う。`site: false` の記事は UI フィルタで一覧から
-     * 除外される (`useArticles` / `feed.xml`)。
+     * サイト側に出す) として扱う。`site: false` の記事は、画面、RSS、
+     * ビルド対象の選択のすべてで除外される (`isArticlePublishedOnSite`)。
      */
     site: z.boolean().default(true),
     /**

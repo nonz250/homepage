@@ -11,7 +11,7 @@
  *   throw して build を失敗させ、誤設定の本番デプロイを水際で止める。
  */
 
-import { parsePublishedAtMs } from '../article/parsePublishedAt'
+import { isArticlePublishedOnSite } from '../article/articleVisibility'
 
 /** preview 状態を本番で検出した際に送出するエラーメッセージ */
 export const PREVIEW_IN_PRODUCTION_ERROR_MESSAGE =
@@ -33,6 +33,7 @@ export interface Article {
   readonly slug: string
   readonly published: boolean
   readonly published_at?: string
+  readonly site: boolean
 }
 
 /**
@@ -53,12 +54,8 @@ export interface BuildPrerenderRoutesOpts {
  *   1. `nodeEnv === 'production'` かつ `preview === true` の場合は例外送出
  *      (本番ビルドで preview を有効にするのは禁止)
  *   2. `preview === true` なら全 articles のルートを返す
- *   3. `preview === false` なら以下の条件を満たす記事のみ:
- *      - `published === true`
- *      - かつ `published_at` が未指定、または `parsePublishedAtMs(published_at)`
- *        が `buildTime` 以下 (予約投稿で未来日時のものは除外)
- *   4. `parsePublishedAtMs` が NaN を返す不正な日時文字列は除外 (published_at は
- *      schema レイヤで検証しているが、純関数として堅牢にふるまう)
+ *   3. `preview === false` なら、`buildTime` の時点で
+ *      `isArticlePublishedOnSite` が true を返す記事のみ
  *
  * @param articles 評価対象の記事リスト (readonly)
  * @param buildTime ビルド実行時刻。予約投稿判定の基準に利用
@@ -79,34 +76,7 @@ export function buildPrerenderRoutes(
 
   const filtered = opts.preview
     ? articles
-    : articles.filter((article) => isVisibleAtBuildTime(article, buildTimeMs))
+    : articles.filter((article) => isArticlePublishedOnSite(article, buildTimeMs))
 
   return filtered.map((article) => `${ARTICLE_ROUTE_PREFIX}${article.slug}`)
-}
-
-/**
- * 記事がビルド時点で公開対象かを判定する。
- *
- * - `published === false` の下書きは常に false
- * - `published_at` 未指定は「公開扱い・予約なし」とみなす
- * - `published_at` が valid な日時で `buildTime` 以下なら true
- * - `parsePublishedAtMs` が NaN (不正な文字列) なら false
- *
- * 日時パースは `parsePublishedAtMs` に委譲する。Zenn Legacy 形式
- * (`YYYY-MM-DD HH:mm`) は TZ 情報を持たないため、CI (UTC) と JST 環境で
- * 解釈が割れて予約投稿の判定がズレる事故を避ける目的で、ヘルパ側で
- * 明示的に JST として正規化している。
- */
-function isVisibleAtBuildTime(article: Article, buildTimeMs: number): boolean {
-  if (!article.published) {
-    return false
-  }
-  if (article.published_at === undefined) {
-    return true
-  }
-  const publishedAtMs = parsePublishedAtMs(article.published_at)
-  if (Number.isNaN(publishedAtMs)) {
-    return false
-  }
-  return publishedAtMs <= buildTimeMs
 }

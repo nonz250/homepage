@@ -90,6 +90,7 @@ describe('buildPrerenderRoutes fail-closed contract', () => {
     slug: 'welcome',
     published: true,
     published_at: '2026-04-01T00:00:00+09:00',
+    site: true,
   }
 
   it('throws when preview=true and nodeEnv=production', () => {
