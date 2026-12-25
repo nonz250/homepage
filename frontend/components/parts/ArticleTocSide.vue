@@ -85,10 +85,10 @@ onBeforeUnmount(() => {
 @use "assets/scss/color";
 @use "assets/scss/size";
 
-$sticky-top: 96px;
+$sticky-top: 6rem;
 // 紙の下の余白とフッターの高さの合計に、少し余裕を足した値。引かないと、記事の
 // 最後で目次が紙の下端に押し上げられ、画面の右上の折り目に重なる。
-$space-below: 112px;
+$space-below: 7rem;
 $background-opacity: 0.85;
 $font-size: 12px;
 $line-height: 1.5;
