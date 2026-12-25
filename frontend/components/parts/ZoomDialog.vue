@@ -273,6 +273,7 @@ $focus-ring-width: 3px;
 $focus-ring-outer-width: $focus-ring-width + 2px;
 $caption-gap: 12px;
 $caption-max-height: 30%;
+$code-background-opacity: 0.2;
 $motion-duration: 0.2s;
 $motion-start-scale: 0.95;
 
@@ -349,6 +350,26 @@ $motion-start-scale: 0.95;
 
   :deep(a) {
     color: inherit;
+  }
+
+  :deep([data-footnote-ref]) {
+    padding: 0 typography.$article-footnote-ref-padding;
+    font-size: typography.$article-footnote-ref-font-size;
+    text-decoration: none;
+
+    &::before {
+      content: "[";
+    }
+
+    &::after {
+      content: "]";
+    }
+  }
+
+  :deep(code) {
+    padding: typography.$article-inline-code-padding;
+    background-color: rgba(color.$white, $code-background-opacity);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 }
 
