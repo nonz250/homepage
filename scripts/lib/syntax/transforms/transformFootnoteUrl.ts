@@ -6,8 +6,8 @@ import { SKIP, visit } from 'unist-util-visit'
  * `[^名前]: 内容` の脚注で文に続けて書いた URL を、原稿の文字のまま出力する
  * mdast transform。
  *
- * そのまま remark-stringify に渡すと URL の `_` や `&` の前に `\` が入り、Qiita の
- * リンク先が原稿と違うものになる。
+ * そのまま remark-stringify に渡すと URL の `&` や、記号の隣の `_` の前に
+ * `\` が入り、Qiita のリンク先が原稿と違うものになる。
  */
 
 declare module 'mdast' {

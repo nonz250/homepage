@@ -4,8 +4,8 @@ import { EXIT, visit } from 'unist-util-visit'
 /**
  * URL だけの段落を、原稿の文字のまま出力する mdast transform。
  *
- * text のまま remark-stringify に渡すと、URL の `_` や `&` の前に `\` が入り、
- * Qiita がカードや埋め込みにする URL が原稿と違うものになる。
+ * text のまま remark-stringify に渡すと、URL の `&` や、記号の隣の `_` の前に
+ * `\` が入り、Qiita がカードや埋め込みにする URL が原稿と違うものになる。
  */
 
 // 日本語を含めると、URL の直後に続く文も一致し、文の中の数式が変換されない。

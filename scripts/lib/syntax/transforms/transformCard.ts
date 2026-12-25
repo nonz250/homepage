@@ -104,6 +104,31 @@ function stripTrailingSentinel(node: Text): Text | null {
 }
 
 /**
+ * 段落の端に改行を残すと、remark-stringify が `&#xA;` と出力し、`:::` の行が
+ * メッセージの終わりにならない。
+ */
+function trimEdgeLineEndings(
+  children: Paragraph['children'],
+): Paragraph['children'] {
+  const lastIndex = children.length - 1
+  return children
+    .map((node, index) => {
+      if (node.type !== 'text') {
+        return node
+      }
+      let { value } = node
+      if (index === 0) {
+        value = value.replace(/^\n/, '')
+      }
+      if (index === lastIndex) {
+        value = value.replace(/\n$/, '')
+      }
+      return { ...node, value }
+    })
+    .filter((node) => node.type !== 'text' || node.value !== '')
+}
+
+/**
  * 1 paragraph を、埋め込みを境に複数ブロックに分割する。
  *
  * 戻り値は RootContent[] で、埋め込み部分は `paragraph > text(url)` の単独
@@ -121,7 +146,7 @@ function splitParagraphByEmbed(paragraph: Paragraph): RootContent[] {
       buffer = []
       return
     }
-    result.push({ type: 'paragraph', children: buffer })
+    result.push({ type: 'paragraph', children: trimEdgeLineEndings(buffer) })
     buffer = []
   }
   for (let i = 0; i < original.length; i += 1) {

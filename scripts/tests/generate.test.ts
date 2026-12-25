@@ -1325,7 +1325,7 @@ describe('[^名前] の組で書く脚注', () => {
   it('脚注があっても、本文の文に続く URL の出力は変わらない', () => {
     assert.equal(
       convertBody('参照 https://example.com/a_b[^1]\n\n[^1]: 内容 です'),
-      '参照 https://example.com/a\\_b[^1]\n\n[^1]: 内容 です',
+      '参照 https://example.com/a_b[^1]\n\n[^1]: 内容 です',
     )
   })
 
@@ -1571,6 +1571,33 @@ describe('Qiita 用の本文の URL', () => {
     assert.equal(generateQiitaBody(`@[card](${url})`), url)
   })
 
+  for (const { place, body, expected } of [
+    {
+      place: ':::message の中が @[card] だけのとき',
+      body: ':::message\n@[card](https://example.com)\n:::',
+      expected: ':::note info\n\nhttps://example.com\n\n:::',
+    },
+    {
+      place: '前の文のすぐ次の行に @[card] を書いたとき',
+      body: '前の文\n@[card](https://example.com)',
+      expected: '前の文\n\nhttps://example.com',
+    },
+    {
+      place: '後の文のすぐ前の行に @[card] を書いたとき',
+      body: '@[card](https://example.com)\n後の文',
+      expected: 'https://example.com\n\n後の文',
+    },
+    {
+      place: '改行を含む 2 つの文で @[card] を挟んだとき',
+      body: '一\n二\n@[card](https://example.com)\n三\n四',
+      expected: '一\n二\n\nhttps://example.com\n\n三\n四',
+    },
+  ]) {
+    it(`${place}、URL の前後が空行だけで区切られる`, () => {
+      assert.equal(generateQiitaBody(body), expected)
+    })
+  }
+
   for (const { image, toBody } of [
     { image: '画像', toBody: (url: string) => `![](${url})` },
     {
@@ -1614,32 +1641,32 @@ describe('Qiita 用の本文の URL', () => {
     {
       place: '日本語をそのまま含む段落',
       body: 'https://example.com/日本_a',
-      expected: 'https://example.com/日本\\_a',
+      expected: 'https://example.com/日本_a',
     },
     {
       place: '文の途中',
       body: '詳しくは https://example.com/a_b?x=1&y=2 を読む',
-      expected: '詳しくは https://example.com/a\\_b?x=1\\&y=2 を読む',
+      expected: '詳しくは https://example.com/a_b?x=1\\&y=2 を読む',
     },
     {
       place: '前の行に文がある行',
       body: 'あ\nhttps://example.com/a_b',
-      expected: 'あ\nhttps://example.com/a\\_b',
+      expected: 'あ\nhttps://example.com/a_b',
     },
     {
       place: '空行なしで続く 2 行',
       body: 'https://example.com/a_b\nhttps://example.com/c_d',
-      expected: 'https://example.com/a\\_b\nhttps://example.com/c\\_d',
+      expected: 'https://example.com/a_b\nhttps://example.com/c_d',
     },
     {
       place: '箇条書き',
       body: '- https://example.com/a_b',
-      expected: '- https://example.com/a\\_b',
+      expected: '- https://example.com/a_b',
     },
     {
       place: '引用',
       body: '> https://example.com/a_b',
-      expected: '> https://example.com/a\\_b',
+      expected: '> https://example.com/a_b',
     },
     {
       place: '< > の中',
