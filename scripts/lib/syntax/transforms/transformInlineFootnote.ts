@@ -13,7 +13,8 @@ import {
 
 /**
  * 文の中に `^[内容]` と書く脚注を、Qiita が対応している `[^名前]` と
- * `[^名前]: 内容` の組に変える mdast transform。
+ * `[^名前]: 内容` の組に変える mdast transform。原稿に `[^名前]` の組で書いた脚注は、
+ * 内容の先頭の打ち消し線だけを直す。
  */
 
 export interface TransformInlineFootnoteOptions {
@@ -30,6 +31,11 @@ export function transformInlineFootnote(
   tree: Root,
   { source }: TransformInlineFootnoteOptions,
 ): void {
+  visit(tree, 'footnoteDefinition', ({ children: [first] }) => {
+    if (first?.type === 'paragraph') {
+      first.children = keepLeadingStrikethrough(first.children, source)
+    }
+  })
   const nextName = createFootnoteNamer(source)
   // 入れ子の脚注は、末尾に足した内容を同じ走査がたどるときに変換する。
   visit(tree, 'inlineFootnote', (footnote, index, parent) => {

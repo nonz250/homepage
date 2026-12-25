@@ -1092,11 +1092,6 @@ describe('文の中に書く脚注', () => {
       footnote: '^[$x^[2]$]',
       reason: '\\$ で囲んだ中',
     },
-    {
-      label: '[^1] の内容に書いた脚注',
-      footnote: '[^1]: 内容^[補足]',
-      reason: '\\[\\^名前\\] の脚注の内容',
-    },
   ]) {
     it(`${label}は、行番号と理由のわかるエラーになる`, () => {
       assert.throws(
@@ -1129,6 +1124,106 @@ describe('文の中に書く脚注', () => {
       matter(read(repo, SOURCE_PATH)).content,
     )
   })
+})
+
+describe('[^名前] の組で書く脚注', () => {
+  for (const { label, content, expected = content } of [
+    { label: '半角の空白', content: '内容 です' },
+    { label: '空白を含むリンク', content: '[名 前](https://example.com/a_b) です' },
+    { label: '空白の無いリンク', content: '[名前](https://example.com/a_b)' },
+    { label: '太字', content: '内容 **太 字** です' },
+    { label: '文の中のコード', content: '内容 `a_b c` です' },
+    { label: '数式', content: '$x_1$ です', expected: '$`x_1`$ です' },
+    { label: '2 行の文', content: '一行目 です\n二行目 です' },
+    { label: '2 つの段落', content: '一段落目 です\n\n    二段落目 です' },
+    {
+      label: '箇条書きとコードブロック',
+      content:
+        '内容 です\n\n    - 一 つ\n    - 二 つ\n\n    ```js\n    const a = 1\n\n    a_b()\n    ```',
+    },
+    {
+      label: '記号を含む URL',
+      content: 'https://example.com/a_b?x=1&y=2',
+    },
+    { label: '打ち消し線', content: '~~打消~~' },
+    { label: '空白を含む打ち消し線', content: '~~打 消~~ です' },
+  ]) {
+    it(`内容に書いた${label}が、脚注のまま出る`, () => {
+      const toBody = (text: string) => `本文です[^1]。\n\n[^1]: ${text}\n\n後の段落`
+
+      assert.equal(convertBody(toBody(content)), toBody(expected))
+    })
+  }
+
+  for (const { label, body } of [
+    {
+      label: '2 か所から参照した脚注',
+      body: 'あ[^1]い[^1]\n\n[^1]: 内容 です',
+    },
+    {
+      label: '名前に大文字を含む脚注',
+      body: 'あ[^Note]\n\n[^Note]: 内容 です',
+    },
+    {
+      label: '引用の中に書いた、内容が URL だけの脚注',
+      body: '> あ[^1]\n>\n> [^1]: https://example.com/a_b',
+    },
+    {
+      label: '! の後ろに書いた脚注',
+      body: 'すごい![^1]\n\n[^1]: 内容 です',
+    },
+  ]) {
+    it(`${label}は、原稿と同じ形で出る`, () => {
+      assert.equal(convertBody(body), body)
+    })
+  }
+
+  it(':::message の最後の行に書いても、メッセージが閉じる', () => {
+    assert.equal(
+      convertBody(':::message\n本文[^1]\n\n[^1]: 内容 です\n:::\n\n後の段落'),
+      ':::note info\n本文[^1]\n\n[^1]: 内容 です\n:::\n\n後の段落',
+    )
+  })
+
+  it('^[ ] と混ぜて書いても、どちらも脚注になる', () => {
+    assert.equal(
+      convertBody('あ[^1]い^[文 中]\n\n[^1]: 内容 です'),
+      'あ[^1]い[^1-inline]\n\n[^1]: 内容 です\n\n[^1-inline]: 文 中',
+    )
+  })
+
+  it('内容に書いた ^[ ] が、別の脚注になる', () => {
+    assert.equal(
+      convertBody('あ[^1]\n\n[^1]: 内容^[補足]'),
+      'あ[^1]\n\n[^1]: 内容[^1-inline]\n\n[^1-inline]: 補足',
+    )
+  })
+
+  for (const { label, toContent } of [
+    {
+      label: '文と一緒に書いた画像',
+      toContent: (url: string) => `図 ![a b](${url}) です`,
+    },
+    { label: '画像だけの内容', toContent: (url: string) => `![a](${url})` },
+  ]) {
+    it(`${label}の URL が、Qiita 用の URL に変わる`, () => {
+      const repo = createRepo()
+      write(repo, FIRST_IMAGE, 'first')
+      writeSource(repo, {
+        topics: ['ai'],
+        images: [],
+        body: `あ[^1]\n\n[^1]: ${toContent(FIRST_IMAGE)}`,
+      })
+      const head = commitAll(repo)
+
+      generate(repo)
+
+      assert.equal(
+        matter(read(repo, QIITA_PATH)).content.trim(),
+        `あ[^1]\n\n[^1]: ${toContent(rawUrl(head, FIRST_IMAGE))}`,
+      )
+    })
+  }
 })
 
 describe('投稿済みの記事の画像 URL', () => {

@@ -4,6 +4,8 @@ import matter from 'gray-matter'
 import { unified, type Processor } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
+import { gfmFootnoteFromMarkdown } from 'mdast-util-gfm-footnote'
+import { gfmFootnote } from 'micromark-extension-gfm-footnote'
 import type { Root } from 'mdast'
 import {
   ARTICLES_DIR_NAME,
@@ -107,15 +109,20 @@ function applyQiitaPipeline(
   body: string,
   options: Omit<PipelineOptions, 'source'>,
 ): string {
-  function inlineFootnoteSyntaxPlugin(this: Processor): void {
-    addInlineFootnoteSyntax(this.data())
+  function footnoteSyntaxPlugin(this: Processor): void {
+    const data = this.data()
+    // remark-gfm は表の書き出しも変え、原稿を変えていない記事まで Qiita で更新
+    // されるため、脚注の構文だけを登録する。
+    data.micromarkExtensions = [gfmFootnote()]
+    data.fromMarkdownExtensions = [gfmFootnoteFromMarkdown()]
+    addInlineFootnoteSyntax(data)
   }
   const transformPlugin = () => (tree: Root) => {
     applyZennToQiitaPipeline(tree, { ...options, source: body })
   }
   const processed = unified()
     .use(remarkParse)
-    .use(inlineFootnoteSyntaxPlugin)
+    .use(footnoteSyntaxPlugin)
     .use(transformPlugin)
     .use(remarkStringify, {
       bullet: '-',
