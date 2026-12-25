@@ -38,6 +38,7 @@ const EXPECTED_ZENN_COMPONENTS: readonly string[] = [
   // Phase 3 Batch C2 で追加。`@[tweet]` / `@[gist]` をクライアント描画する。
   'ZennEmbedTweet.vue',
   'ZennEmbedGist.vue',
+  'ZennCodeBlock.vue',
 ] as const
 
 /**

@@ -30,6 +30,7 @@ import remarkZennCard from './utils/markdown/remarkZennCard'
 import remarkZennTweet from './utils/markdown/remarkZennTweet'
 import remarkZennGist from './utils/markdown/remarkZennGist'
 import remarkZennMermaid from './utils/markdown/remarkZennMermaid'
+import remarkZennCodeBlock from './utils/markdown/remarkZennCodeBlock'
 import remarkLineBreak from './utils/markdown/remarkLineBreak'
 import rehypeFootnoteLabel from './utils/markdown/rehypeFootnoteLabel'
 import rehypeAssertNoZennLeftovers from './utils/markdown/rehypeAssertNoZennLeftovers'
@@ -170,6 +171,11 @@ const REMARK_ZENN_GIST_PATH = resolve(
 const REMARK_ZENN_MERMAID_PATH = resolve(
   __dirname,
   './utils/markdown/remarkZennMermaid.ts',
+)
+
+const REMARK_ZENN_CODE_BLOCK_PATH = resolve(
+  __dirname,
+  './utils/markdown/remarkZennCodeBlock.ts',
 )
 
 const REMARK_LINE_BREAK_PATH = resolve(
@@ -329,11 +335,14 @@ export default defineNuxtConfig({
         //   6. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
         //      `<zenn-mermaid>` MDC コンポーネントに昇格 (クライアント側で
         //      動的 import して描画)
-        //   7. `remark-zenn-image`:     Zenn の `/images/...` を
+        //   7. `remark-zenn-code-block`: ファイル名の付いたコードブロックを
+        //      `<zenn-code-block>` で包む。`mermaid` の図を対象にしないよう、
+        //      `remark-zenn-mermaid` の後に置く
+        //   8. `remark-zenn-image`:     Zenn の `/images/...` を
         //      `/articles-images/...` に書き換え
-        //   8. `remark-math`:           `$...$` / `$$...$$` を math ノードに
+        //   9. `remark-math`:           `$...$` / `$$...$$` を math ノードに
         //                               昇格 (後段 rehype-katex が HTML 化)
-        //   9. `remark-line-break`:     段落の中の改行を `<br>` に変換。
+        //  10. `remark-line-break`:     段落の中の改行を `<br>` に変換。
         //      先に変換すると `:::message alert` と `:::details` の本文の
         //      前後に余分な `<br>` が付くため、最後に置く
         //
@@ -374,6 +383,11 @@ export default defineNuxtConfig({
           'remark-zenn-mermaid': {
             instance: remarkZennMermaid,
             src: REMARK_ZENN_MERMAID_PATH,
+            options: {},
+          },
+          'remark-zenn-code-block': {
+            instance: remarkZennCodeBlock,
+            src: REMARK_ZENN_CODE_BLOCK_PATH,
             options: {},
           },
           'remark-zenn-image': {

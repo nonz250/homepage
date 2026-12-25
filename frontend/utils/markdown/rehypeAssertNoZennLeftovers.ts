@@ -50,7 +50,7 @@ const SUPPORTED_CONTAINER_NAMES: readonly string[] = Object.freeze([
 const KNOWN_MDC_RESULT_TAGS: ReadonlySet<string> = new Set([
   // Zenn 専用 MDC コンポーネント (remark-zenn-container / remark-zenn-embed /
   // remark-zenn-card / remark-zenn-mermaid / remark-zenn-tweet /
-  // remark-zenn-gist が生成する kebab-case タグ名)。
+  // remark-zenn-gist / remark-zenn-code-block が生成する kebab-case タグ名)。
   'zenn-message',
   'zenn-details',
   'zenn-embed-you-tube',
@@ -61,6 +61,7 @@ const KNOWN_MDC_RESULT_TAGS: ReadonlySet<string> = new Set([
   'zenn-mermaid',
   'zenn-embed-tweet',
   'zenn-embed-gist',
+  'zenn-code-block',
 ])
 
 /**
