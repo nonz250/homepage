@@ -25,6 +25,7 @@ import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import remarkInlineFootnote from './utils/markdown/remarkInlineFootnote'
 import remarkZennImage from './utils/markdown/remarkZennImage'
+import remarkImageCaption from './utils/markdown/remarkImageCaption'
 import remarkZennContainer from './utils/markdown/remarkZennContainer'
 import remarkZennBareUrl from './utils/markdown/remarkZennBareUrl'
 import remarkZennEmbed from './utils/markdown/remarkZennEmbed'
@@ -194,6 +195,11 @@ const REMARK_ZENN_CODE_BLOCK_PATH = resolve(
 const REMARK_INLINE_FOOTNOTE_PATH = resolve(
   __dirname,
   './utils/markdown/remarkInlineFootnote.ts',
+)
+
+const REMARK_IMAGE_CAPTION_PATH = resolve(
+  __dirname,
+  './utils/markdown/remarkImageCaption.ts',
 )
 
 const REMARK_LINE_BREAK_PATH = resolve(
@@ -366,10 +372,14 @@ export default defineNuxtConfig({
         //      対象にしないよう、`remark-zenn-html-embed` と
         //      `remark-zenn-mermaid` の後に置く
         //  11. `remark-zenn-image`:     Zenn の `/images/...` を
-        //      `/articles-images/...` に書き換え
-        //  12. `remark-math`:           `$...$` / `$$...$$` を math ノードに
+        //      `/articles-images/...` に書き換え、`=250x` の幅を画像に付ける
+        //  12. `remark-image-caption`:  画像のすぐ下の行の `*文章*` を
+        //      `figcaption` に変換。幅付きの画像は 11 より前では画像に
+        //      なっておらず、14 より後では画像の次の行かどうかを判定
+        //      できないため、11 の直後に置く
+        //  13. `remark-math`:           `$...$` / `$$...$$` を math ノードに
         //                               昇格 (後段 rehype-katex が HTML 化)
-        //  13. `remark-line-break`:     段落の中の改行を `<br>` に変換。
+        //  14. `remark-line-break`:     段落の中の改行を `<br>` に変換。
         //      先に変換すると `:::message alert` と `:::details` の本文の
         //      前後に余分な `<br>` が付くため、最後に置く
         //
@@ -435,6 +445,11 @@ export default defineNuxtConfig({
           'remark-zenn-image': {
             instance: remarkZennImage,
             src: REMARK_ZENN_IMAGE_PATH,
+            options: {},
+          },
+          'remark-image-caption': {
+            instance: remarkImageCaption,
+            src: REMARK_IMAGE_CAPTION_PATH,
             options: {},
           },
           'remark-math': {

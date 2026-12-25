@@ -75,6 +75,7 @@ on:
       - 'images/**'
       - 'frontend/utils/markdown/inlineFootnote.ts'
       - 'scripts/**'
+      - 'frontend/utils/markdown/parseImageSize.ts'
       - '.github/workflows/publish-qiita.yml'
       - 'package.json'
       - 'package-lock.json'

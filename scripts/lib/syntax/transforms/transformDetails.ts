@@ -1,4 +1,5 @@
 import type { Root, RootContent } from 'mdast'
+import { escapeHtml } from '../escapeHtml'
 
 /**
  * Zenn のトグル記法 `:::details <title>\n...\n:::` を Qiita 互換の
@@ -39,20 +40,6 @@ const DETAILS_SINGLE_PARAGRAPH_PATTERN =
  * エスケープしてから流し込む。
  */
 const DETAILS_CLOSE_HTML = '</details>'
-
-/**
- * HTML 特殊文字をエスケープする最小実装。
- *
- * summary に `<` や `&` が含まれていた場合、それを生で html ノードに入れると
- * Qiita 側で invalid markup になる。必要最小限の 4 文字をエスケープする。
- */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
 
 /**
  * Root の children を走査し、paragraph 内に `:::details <title>\n<body>\n:::`
