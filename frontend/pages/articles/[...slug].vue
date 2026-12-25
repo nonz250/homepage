@@ -344,6 +344,7 @@ useHead({
     border-top: size.$rule-width solid color.$rule;
     font-size: typography.$article-footnote-font-size;
     color: color.$lnk-black;
+    overflow-wrap: anywhere;
 
     > ol {
       margin: typography.$article-footnote-title-gap 0 0;
