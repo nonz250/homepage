@@ -97,7 +97,7 @@ const CASES: readonly IframeCase[] = [
     id: 'https://jsfiddle.net/9wkngdue/embedded/',
     invalidId: '9wkngdue',
     src: 'https://jsfiddle.net/9wkngdue/embedded/',
-    sandbox: 'allow-scripts allow-same-origin',
+    sandbox: 'allow-scripts allow-same-origin allow-forms',
     allow: '',
   },
   {
