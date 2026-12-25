@@ -49,6 +49,8 @@ describe('ZennHtmlEmbed height contract', () => {
   let app: App | undefined
   let host: HTMLElement
   let notifyResize: (element?: unknown) => void
+  let movements: EventTarget
+  const measure = vi.fn()
   const panel = {}
   const disconnect = vi.fn()
   const embedded = {
@@ -65,6 +67,7 @@ describe('ZennHtmlEmbed height contract', () => {
     const ownerDocument = {
       body: {
         get scrollHeight() {
+          measure()
           return embedded.bodyScrollHeight
         },
         getBoundingClientRect: () => ({ top: embedded.bodyMargin }),
@@ -73,6 +76,7 @@ describe('ZennHtmlEmbed height contract', () => {
     }
     return {
       URL: embedded.URL,
+      addEventListener: movements.addEventListener.bind(movements),
       documentElement: {
         ownerDocument,
         querySelectorAll: () => [panel],
@@ -83,6 +87,7 @@ describe('ZennHtmlEmbed height contract', () => {
   }
 
   beforeEach(() => {
+    movements = new EventTarget()
     host = document.createElement('div')
     document.body.append(host)
     Object.assign(embedded, {
@@ -124,6 +129,7 @@ describe('ZennHtmlEmbed height contract', () => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     disconnect.mockClear()
+    measure.mockClear()
   })
 
   const frameOf = () => host.querySelector('iframe') as HTMLIFrameElement
@@ -176,6 +182,34 @@ describe('ZennHtmlEmbed height contract', () => {
     expect(frameOf().getAttribute('height')).toBe(String(LOW_HEIGHT))
   })
 
+  it.each(['change', 'transitionend', 'animationend'])(
+    'follows a panel that moves without resizing any element on %s',
+    async (event) => {
+      app?.mount(host)
+      await resizeTo(LOW_HEIGHT)
+
+      embedded.bodyScrollHeight = HIGH_HEIGHT
+      movements.dispatchEvent(new Event(event))
+      await nextTick()
+      expect(frameOf().getAttribute('height')).toBe(String(HIGH_HEIGHT))
+
+      embedded.bodyScrollHeight = 0
+      movements.dispatchEvent(new Event(event))
+      await nextTick()
+      expect(frameOf().getAttribute('height')).toBe(String(LOW_HEIGHT))
+    },
+  )
+
+  it('is measured once per movement even after the embed is loaded again', () => {
+    app?.mount(host)
+    frameOf().dispatchEvent(new Event('load'))
+    measure.mockClear()
+
+    movements.dispatchEvent(new Event('change'))
+
+    expect(measure).toHaveBeenCalledOnce()
+  })
+
   it('includes the horizontal scrollbar', async () => {
     embedded.scrollbarHeight = SCROLLBAR_HEIGHT
     app?.mount(host)
@@ -196,10 +230,13 @@ describe('ZennHtmlEmbed height contract', () => {
   it('is no longer measured after leaving the page', () => {
     app?.mount(host)
     disconnect.mockClear()
+    measure.mockClear()
 
     app?.unmount()
     app = undefined
+    movements.dispatchEvent(new Event('change'))
 
     expect(disconnect).toHaveBeenCalled()
+    expect(measure).not.toHaveBeenCalled()
   })
 })

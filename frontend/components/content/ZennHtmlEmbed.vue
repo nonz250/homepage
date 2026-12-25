@@ -20,6 +20,7 @@ import { HTML_EMBED_MAX_HEIGHT_PX } from '../../constants/zenn-embed'
 
 const LABEL = 'HTML の埋め込み'
 const SRCDOC_URL = 'about:srcdoc'
+const MOVE_EVENTS = ['change', 'transitionend', 'animationend']
 
 defineProps<{
   html: string
@@ -27,20 +28,27 @@ defineProps<{
 
 const frame = ref<HTMLIFrameElement>()
 const height = ref<number>()
-let observer: ResizeObserver | undefined
+let measuring: AbortController | undefined
 
 function startMeasuring(): void {
-  observer?.disconnect()
+  measuring?.abort()
   const embedded = frame.value?.contentDocument
   // 読み込む前の iframe には about:blank の空の文書が入っている。
   if (embedded?.URL !== SRCDOC_URL || embedded.documentElement === null) {
     return
   }
   const root = embedded.documentElement
-  observer = new ResizeObserver(() => fitHeight(root))
+  measuring = new AbortController()
+  const { signal } = measuring
+  const observer = new ResizeObserver(() => fitHeight(root))
+  signal.addEventListener('abort', () => observer.disconnect())
   // html だけを監視しない。絶対配置のパネルなどは、開閉しても html の大きさが変わらない。
   for (const element of [root, ...root.querySelectorAll('*')]) {
     observer.observe(element)
+  }
+  // ResizeObserver だけにしない。transform や top で動くパネルは、要素の大きさが変わらない。
+  for (const name of MOVE_EVENTS) {
+    embedded.addEventListener(name, () => fitHeight(root), { signal })
   }
 }
 
@@ -67,7 +75,7 @@ function contentHeightOf(root: HTMLElement): number {
 
 // ビルドした HTML から表示したときは、ここより先に load が終わっていることがある。
 onMounted(startMeasuring)
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => measuring?.abort())
 </script>
 
 <style scoped lang="scss">
