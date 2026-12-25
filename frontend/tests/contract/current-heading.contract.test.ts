@@ -14,12 +14,13 @@ const MIDDLE_TOP = 500
 const LOWER_TOP = 900
 // 最後までスクロールしたときに、ちょうど線まで届く位置。
 const LOWEST_REACHABLE_TOP = MAX_SCROLL_TOP + LINE_OFFSET
+const UNREACHABLE_TOP = LOWEST_REACHABLE_TOP + 1
+const SHORT_SECTION_HEIGHT = 20
 const UNREACHABLE_TOPS = [
-  LOWEST_REACHABLE_TOP + 1,
-  LOWEST_REACHABLE_TOP + 50,
-  LOWEST_REACHABLE_TOP + 60,
+  UNREACHABLE_TOP,
+  UNREACHABLE_TOP + SHORT_SECTION_HEIGHT,
+  UNREACHABLE_TOP + SHORT_SECTION_HEIGHT * 2,
 ]
-const [UNREACHABLE_TOP] = UNREACHABLE_TOPS as [number, ...number[]]
 
 const headingsAt = (...tops: number[]) =>
   tops.map((top, index) => ({ id: `heading-${index + 1}`, top }))
