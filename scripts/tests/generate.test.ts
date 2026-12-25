@@ -1343,6 +1343,21 @@ describe('[^名前] の組で書く脚注', () => {
     )
   })
 
+  function convertBodyWithImage(toBody: (url: string) => string): {
+    body: string
+    imageUrl: string
+  } {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, { topics: ['ai'], images: [], body: toBody(FIRST_IMAGE) })
+    const head = commitAll(repo)
+    generate(repo)
+    return {
+      body: matter(read(repo, QIITA_PATH)).content.trim(),
+      imageUrl: rawUrl(head, FIRST_IMAGE),
+    }
+  }
+
   for (const { label, toContent } of [
     {
       label: '文と一緒に書いた画像',
@@ -1351,21 +1366,11 @@ describe('[^名前] の組で書く脚注', () => {
     { label: '画像だけの内容', toContent: (url: string) => `![a](${url})` },
   ]) {
     it(`${label}の URL が、Qiita 用の URL に変わる`, () => {
-      const repo = createRepo()
-      write(repo, FIRST_IMAGE, 'first')
-      writeSource(repo, {
-        topics: ['ai'],
-        images: [],
-        body: `あ[^1]\n\n[^1]: ${toContent(FIRST_IMAGE)}`,
-      })
-      const head = commitAll(repo)
+      const toBody = (url: string) => `あ[^1]\n\n[^1]: ${toContent(url)}`
 
-      generate(repo)
+      const { body, imageUrl } = convertBodyWithImage(toBody)
 
-      assert.equal(
-        matter(read(repo, QIITA_PATH)).content.trim(),
-        `あ[^1]\n\n[^1]: ${toContent(rawUrl(head, FIRST_IMAGE))}`,
-      )
+      assert.equal(body, toBody(imageUrl))
     })
   }
 })
