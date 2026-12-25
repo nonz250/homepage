@@ -1221,12 +1221,18 @@ describe('[^名前] の組で書く脚注', () => {
     })
   }
 
-  it(':::message の最後の行に書いても、メッセージが閉じる', () => {
-    assert.equal(
-      convertBody(':::message\n本文[^1]\n\n[^1]: 内容 です\n:::\n\n後の段落'),
-      ':::note info\n本文[^1]\n\n[^1]: 内容 です\n:::\n\n後の段落',
-    )
-  })
+  for (const { label, content } of [
+    { label: '1 段落の脚注', content: '内容 です' },
+    { label: '2 段落の脚注', content: '一段落目 です\n\n    二段落目 です' },
+    { label: '箇条書きで終わる脚注', content: '内容 です\n\n    - 一 つ' },
+  ]) {
+    it(`:::message の最後に${label}を書いても、メッセージが閉じる`, () => {
+      const toBody = (opener: string) =>
+        `${opener}\n本文[^1]\n\n[^1]: ${content}\n:::\n\n後の段落`
+
+      assert.equal(convertBody(toBody(':::message')), toBody(':::note info'))
+    })
+  }
 
   it('^[ ] と混ぜて書いても、どちらも脚注になる', () => {
     assert.equal(

@@ -24,6 +24,8 @@ export interface TransformInlineFootnoteOptions {
 
 const COLON = ':'
 const BLOCK_INDENT = '    '
+const CONTAINER_END = '\n:::'
+const INDENTED_CONTAINER_END_PATTERN = /\n +:::$/
 /** 3 つ以上並ぶ `~` は、そのまま出すとコードブロックの始まりと読まれる。 */
 const LEADING_STRIKETHROUGH_PATTERN = /^~{1,2}(?!~)/
 
@@ -127,11 +129,13 @@ const stringifyFootnoteDefinition: Handle = (
   info,
 ) => {
   const content = state.containerFlow(definition, info)
-  // 1 段落の内容まで字下げすると、`:::message` の最後に書いた脚注に続く `:::` も
-  // 字下げされ、メッセージが閉じない。
+  // `:::message` の最後に書いた脚注は、閉じる `:::` の行まで内容として読まれる。
+  // `:::` を字下げすると、メッセージが閉じない。
   const body = isSingleParagraph(definition)
     ? content
-    : state.indentLines(content, indentContinuationLine)
+    : state
+        .indentLines(content, indentContinuationLine)
+        .replace(INDENTED_CONTAINER_END_PATTERN, CONTAINER_END)
   return `[^${state.associationId(definition)}]: ${body}`
 }
 
