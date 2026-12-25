@@ -8,7 +8,36 @@ import ZennMermaid from '../../components/content/ZennMermaid.vue'
 const FLOWCHART = 'graph TD\nA --> B'
 const SEQUENCE_DIAGRAM = 'sequenceDiagram\nAlice->>Bob: Hello'
 const SHORT_JAPANESE_LABEL = 'MCPツール呼び出し'
+const CLASS_DIAGRAM = 'classDiagram\nArticle <|-- Draft'
+const GANTT_CHART = [
+  'gantt',
+  'dateFormat YYYY-MM-DD',
+  'section Work',
+  'Finished :done, a, 2026-01-01, 5d',
+  'Ongoing :active, b, after a, 5d',
+  'Important :crit, c, after b, 5d',
+].join('\n')
+const COMPOSITE_STATE_DIAGRAM = [
+  'stateDiagram-v2',
+  'state Outer {',
+  'A --> B',
+  '}',
+].join('\n')
+const ER_DIAGRAM = [
+  'erDiagram',
+  'ARTICLE ||--o{ TAG : has',
+  'ARTICLE {',
+  'string title',
+  'string body',
+  '}',
+].join('\n')
 const BROKEN_DIAGRAM = 'graph TD\nA[start --> B'
+
+const SHAPE_FILL = '#ffffff'
+const SHAPE_LINE = '#000000'
+const ARROW_LINE = '#5b5b5b'
+const CLASSIC_SHAPE_FILL = '#ececff'
+const CLASSIC_SHAPE_LINE = '#9370db'
 
 const RENDER_TIMEOUT = { timeout: 4000 }
 
@@ -228,6 +257,48 @@ describe('ZennMermaid rendering contract', () => {
     expect(mermaid.initialize).toHaveBeenCalledWith(
       expect.objectContaining({ theme: 'classic' }),
     )
+  })
+
+  describe.each([
+    ['flowchart', FLOWCHART],
+    ['sequence diagram', SEQUENCE_DIAGRAM],
+    ['class diagram', CLASS_DIAGRAM],
+    ['gantt chart', GANTT_CHART],
+    ['state diagram with a composite state', COMPOSITE_STATE_DIAGRAM],
+    ['ER diagram', ER_DIAGRAM],
+  ])('colors of a %s', (_type, code) => {
+    async function draw(): Promise<Element> {
+      vi.mocked(mermaid.render).mockRestore()
+      mountDiagrams([code])
+      await vi.waitFor(
+        () => expect(renderedSvgs()).toHaveLength(1),
+        RENDER_TIMEOUT,
+      )
+      return renderedSvgs()[0]!
+    }
+
+    it('are white, black and gray without the classic purples', async () => {
+      const markup = (await draw()).outerHTML.toLowerCase()
+
+      for (const color of [SHAPE_FILL, SHAPE_LINE, ARROW_LINE]) {
+        expect(markup).toContain(color)
+      }
+      for (const color of [CLASSIC_SHAPE_FILL, CLASSIC_SHAPE_LINE]) {
+        expect(markup).not.toContain(color)
+      }
+    })
+
+    it('do not change the size of the diagram', async () => {
+      const colored = (await draw()).getAttribute('viewBox')
+      const config = vi.mocked(mermaid.initialize).mock.lastCall![0]
+      mermaid.initialize({ ...config, themeVariables: {} })
+      const { svg } = await mermaid.render('classic-colors', code)
+      host.innerHTML = svg
+
+      expect(svg.toLowerCase()).toContain(CLASSIC_SHAPE_FILL)
+      expect(colored).toBeTruthy()
+      expect(host.querySelector('svg')?.getAttribute('viewBox')).toBe(colored)
+    })
   })
 
   it('initializes mermaid in strict mode', async () => {
