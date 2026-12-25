@@ -85,11 +85,12 @@ const ariaLabel = computed<string>(() => ARIA_LABEL_BY_TYPE[resolvedType.value])
 </script>
 
 <style scoped lang="scss">
+@use "sass:color" as sass-color;
 @use "assets/scss/color";
 @use "assets/scss/fold";
 @use "assets/scss/size";
 
-$surface-alpha: 0.08;
+$surface-tint: 8%;
 
 .msg {
   display: flex;
@@ -102,13 +103,13 @@ $surface-alpha: 0.08;
 }
 
 .msg--info {
-  @include fold.folded-corner(size.$message-fold, rgba(color.$lab-blue, $surface-alpha));
+  @include fold.folded-corner(size.$message-fold, sass-color.mix(color.$lab-blue, color.$white, $surface-tint));
   border-left-color: color.$lab-blue;
   color: color.$black;
 }
 
 .msg--alert {
-  @include fold.folded-corner(size.$message-fold, rgba(color.$red, $surface-alpha));
+  @include fold.folded-corner(size.$message-fold, sass-color.mix(color.$red, color.$white, $surface-tint));
   border-left-color: color.$red;
   color: color.$black;
 }
