@@ -860,6 +860,15 @@ describe('コードブロックの言語指定', () => {
     ['diff:foo.js', 'diff:foo.js'],
     ['js:fooBar.js', 'js:fooBar.js'],
     ['js:foo bar.js', 'js:foo bar.js'],
+    ['js:', 'js:'],
+    ['js :foo.js', 'js:foo.js'],
+    ['js: foo.js', 'js:foo.js'],
+    ['js :foo bar.js', 'js:foo bar.js'],
+    ['js :foo\tbar.js', 'js:foo bar.js'],
+    ['js :foo  bar.js', 'js:foo bar.js'],
+    ['js :', 'js:'],
+    ['diff :foo.js', 'diff:foo.js'],
+    [': foo.js', ':foo.js'],
     ['ts {1}', 'ts {1}'],
   ] as const) {
     it(`${info} は、Qiita では ${expected} になり、Zenn ではそのまま残る`, () => {

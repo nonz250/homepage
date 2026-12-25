@@ -6,11 +6,15 @@ import { visit } from 'unist-util-visit'
  *
  * Zenn は ` ```diff js:fooBar.js `、Qiita は ` ```diff_js:fooBar.js ` と書く。
  * ` ```diff ` と ` ```js:fooBar.js ` は同じ書き方なので変えない。
+ *
+ * ` ```js :fooBar.js ` のような `:` の前後の空白は消す。Qiita は `:` の前の空白も
+ * 言語名に含めるので、残すと色分けされない。
  */
 
 const DIFF_KEYWORD = 'diff'
 const FILENAME_SEPARATOR = ':'
 const WHITESPACE_PATTERN = /\s+/
+const FIRST_WHITESPACE_PATTERN = /\s+(.*)/
 
 /** Qiita の `diff_<言語名>` に使える言語名の形式。 */
 const DIFF_META_LANG_PATTERN = /^[A-Za-z0-9+#_-]+$/
@@ -50,6 +54,10 @@ export function transformDiffCode(tree: Root): void {
       )
     }
     if (!isDiff || language === undefined) {
+      if (info.includes(FILENAME_SEPARATOR)) {
+        const [qiitaLanguage = ''] = words
+        setInfo(node, `${qiitaLanguage}${FILENAME_SEPARATOR}${filename}`)
+      }
       return
     }
     if (!DIFF_META_LANG_PATTERN.test(language)) {
@@ -61,15 +69,20 @@ export function transformDiffCode(tree: Root): void {
     }
 
     const qiitaLanguage = `${DIFF_KEYWORD}_${language}`
-    const qiitaInfo =
+    setInfo(
+      node,
       filename === ''
         ? qiitaLanguage
-        : `${qiitaLanguage}${FILENAME_SEPARATOR}${filename}`
-    // 空白のある文字列を lang だけに入れると、空白が文字参照に変わる。
-    const [lang, ...meta] = qiitaInfo.split(' ')
-    node.lang = lang
-    node.meta = meta.join(' ') || null
+        : `${qiitaLanguage}${FILENAME_SEPARATOR}${filename}`,
+    )
   })
+}
+
+function setInfo(node: Code, info: string): void {
+  // 空白のある文字列を lang だけに入れると、空白が文字参照に変わる。
+  const [lang, meta = null] = info.split(FIRST_WHITESPACE_PATTERN)
+  node.lang = lang
+  node.meta = meta
 }
 
 function buildError(node: Code, info: string, advice: string): Error {
