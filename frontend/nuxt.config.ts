@@ -28,6 +28,7 @@ import remarkInlineFootnote from './utils/markdown/remarkInlineFootnote'
 import remarkZennImage from './utils/markdown/remarkZennImage'
 import remarkImageCaption from './utils/markdown/remarkImageCaption'
 import remarkZennContainer from './utils/markdown/remarkZennContainer'
+import remarkGithubAlert from './utils/markdown/remarkGithubAlert'
 import remarkZennBareUrl from './utils/markdown/remarkZennBareUrl'
 import remarkZennEmbed from './utils/markdown/remarkZennEmbed'
 import remarkZennCard from './utils/markdown/remarkZennCard'
@@ -199,6 +200,11 @@ const REMARK_INLINE_FOOTNOTE_PATH = resolve(
   './utils/markdown/remarkInlineFootnote.ts',
 )
 
+const REMARK_GITHUB_ALERT_PATH = resolve(
+  __dirname,
+  './utils/markdown/remarkGithubAlert.ts',
+)
+
 const REMARK_IMAGE_CAPTION_PATH = resolve(
   __dirname,
   './utils/markdown/remarkImageCaption.ts',
@@ -357,41 +363,45 @@ export default defineNuxtConfig({
         // remark の適用順序 (`Object.entries` 挿入順で `processor.use`):
         //   1. `remark-inline-footnote`: 文の中の `^[内容]` を `[^1]` と同じ脚注に
         //      変換。脚注の内容も後ろのプラグインに処理させるため、先頭に置く
-        //   2. `remark-zenn-container`: `:::message` / `:::details` を
+        //   2. `remark-github-alert`:   `> [!NOTE]` などの囲みを、`:::message` と
+        //      同じ `zenn-message` に変換。`[!NOTE]` のすぐ下の行に書いた
+        //      `:::details 題名` は、`[!NOTE]` の行を先に取り除かないと 3 が
+        //      読み取れないため、3 の前に置く
+        //   3. `remark-zenn-container`: `:::message` / `:::details` を
         //      `zenn-*` MDC コンテナに昇格 / リネーム
-        //   3. `remark-zenn-bare-url`:  URL だけの段落を `@[service](url)` と
+        //   4. `remark-zenn-bare-url`:  URL だけの段落を `@[service](url)` と
         //      同じ形に書き換える。GitHub のファイルの URL は、build 時に
         //      中身を取得して `<zenn-embed-git-hub>` に変換する。
-        //      `:::details` の中の段落を見つけるために 2 より後、書き換えた
+        //      `:::details` の中の段落を見つけるために 3 より後、書き換えた
         //      段落を渡すために `@[ ]` の処理より前に置く
-        //   4. `remark-zenn-embed`:     `@[service](url)` を
+        //   5. `remark-zenn-embed`:     `@[service](url)` を
         //      `zenn-embed-*` MDC コンテナに昇格 (URL 正規化 + バリデーション)
-        //   5. `remark-zenn-card`:      `@[card](url)` を `zenn-embed-card` に
+        //   6. `remark-zenn-card`:      `@[card](url)` を `zenn-embed-card` に
         //      昇格し、build 時に OGP を取得して props を埋め込む
         //      (NO_NETWORK_FETCH=1 時は failure stub で fallback)
-        //   6. `remark-zenn-tweet`:     `@[tweet](url)` を `zenn-embed-tweet` に
+        //   7. `remark-zenn-tweet`:     `@[tweet](url)` を `zenn-embed-tweet` に
         //      昇格 (Twitter/X URL から Tweet ID 抽出 + バリデーション)
-        //   7. `remark-zenn-gist`:      `@[gist](url)` を `zenn-embed-gist` に
+        //   8. `remark-zenn-gist`:      `@[gist](url)` を `zenn-embed-gist` に
         //      昇格 (Gist URL から user/id 抽出 + バリデーション)
-        //   8. `remark-zenn-html-embed`: ` ```html-embed ` コードフェンスを
+        //   9. `remark-zenn-html-embed`: ` ```html-embed ` コードフェンスを
         //      `<zenn-html-embed>` に昇格 (使えない URL と大きさは build fail)
-        //   9. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
+        //  10. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
         //      `<zenn-mermaid>` MDC コンポーネントに昇格 (クライアント側で
         //      動的 import して描画)
-        //  10. `remark-zenn-code-block`: コードブロックの言語指定から
+        //  11. `remark-zenn-code-block`: コードブロックの言語指定から
         //      ファイル名と差分の指定を取り出し、ファイル名があれば
         //      `<zenn-code-block>` で包む。`html-embed` と `mermaid` の図を
         //      対象にしないよう、`remark-zenn-html-embed` と
         //      `remark-zenn-mermaid` の後に置く
-        //  11. `remark-zenn-image`:     Zenn の `/images/...` を
+        //  12. `remark-zenn-image`:     Zenn の `/images/...` を
         //      `/articles-images/...` に書き換え、`=250x` の幅を画像に付ける
-        //  12. `remark-image-caption`:  画像のすぐ下の行の `*文章*` を
-        //      `figcaption` に変換。幅付きの画像は 11 より前では画像に
-        //      なっておらず、14 より後では画像の次の行かどうかを判定
-        //      できないため、11 の直後に置く
-        //  13. `remark-math`:           `$...$` / `$$...$$` を math ノードに
+        //  13. `remark-image-caption`:  画像のすぐ下の行の `*文章*` を
+        //      `figcaption` に変換。幅付きの画像は 12 より前では画像に
+        //      なっておらず、15 より後では画像の次の行かどうかを判定
+        //      できないため、12 の直後に置く
+        //  14. `remark-math`:           `$...$` / `$$...$$` を math ノードに
         //                               昇格 (後段 rehype-katex が HTML 化)
-        //  14. `remark-line-break`:     段落の中の改行を `<br>` に変換。
+        //  15. `remark-line-break`:     段落の中の改行を `<br>` に変換。
         //      先に変換すると `:::message alert` と `:::details` の本文の
         //      前後に余分な `<br>` が付くため、最後に置く
         //
@@ -405,6 +415,11 @@ export default defineNuxtConfig({
           'remark-inline-footnote': {
             instance: remarkInlineFootnote,
             src: REMARK_INLINE_FOOTNOTE_PATH,
+            options: {},
+          },
+          'remark-github-alert': {
+            instance: remarkGithubAlert,
+            src: REMARK_GITHUB_ALERT_PATH,
             options: {},
           },
           'remark-zenn-container': {

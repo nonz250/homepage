@@ -73,6 +73,7 @@ on:
     paths:
       - 'site-articles/**'
       - 'images/**'
+      - 'frontend/utils/markdown/githubAlert.ts'
       - 'frontend/utils/markdown/inlineFootnote.ts'
       - 'scripts/**'
       - 'frontend/utils/markdown/parseImageSize.ts'
