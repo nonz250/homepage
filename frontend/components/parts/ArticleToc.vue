@@ -34,7 +34,7 @@ defineProps<{
 @use "assets/scss/color";
 @use "assets/scss/size";
 
-$font-size: 14px;
+$font-size: 0.875rem;
 $line-height: 1.6;
 $title-padding: 10px;
 $link-padding: 5px;

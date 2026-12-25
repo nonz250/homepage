@@ -90,7 +90,7 @@ $sticky-top: 6rem;
 // 最後で目次が紙の下端に押し上げられ、画面の右上の折り目に重なる。
 $space-below: 7rem;
 $background-opacity: 0.85;
-$font-size: 12px;
+$font-size: 0.75rem;
 $line-height: 1.5;
 $title-gap: 6px;
 $link-padding: 3px;
