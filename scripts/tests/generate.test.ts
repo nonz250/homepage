@@ -1145,6 +1145,43 @@ describe('[^名前] の組で書く脚注', () => {
       label: '記号を含む URL',
       content: 'https://example.com/a_b?x=1&y=2',
     },
+    {
+      label: '文と URL',
+      content: '公式ドキュメント https://example.com/a_b?x=1&y=2 です',
+    },
+    {
+      label: '文に空白なしで続く URL',
+      content: '公式ドキュメント：https://example.com/a_b',
+    },
+    {
+      label: '2 つの URL',
+      content: 'https://example.com/a_b と https://example.com/c_d',
+    },
+    { label: 'URL の次の行の文', content: 'https://example.com/a_b\n後ろの文' },
+    { label: '文の次の行の URL', content: '前の文\nhttps://example.com/a_b' },
+    {
+      label: '太字の中の文と URL',
+      content: '**参照：https://example.com/a_b**',
+    },
+    {
+      label: '\\ を付けた記号のある URL',
+      content: '参照 https://example.com/\\*a\\* です',
+    },
+    {
+      label: 'URL の直後の数式',
+      content: '参照 https://example.com/a_b$x_1$',
+      expected: '参照 https://example.com/a_b$`x_1`$',
+    },
+    {
+      label: 'URL を含む数式',
+      content: '$\\href{https://example.com/a_b}{x}$ です',
+      expected: '$`\\href{https://example.com/a_b}{x}`$ です',
+    },
+    {
+      label: '強調の中の、_ を含む URL',
+      content: '*参照 https://example.com/a_/b* です',
+      expected: '_参照 https://example.com/a\\_/b_ です',
+    },
     { label: '打ち消し線', content: '~~打消~~' },
     { label: '空白を含む打ち消し線', content: '~~打 消~~ です' },
   ]) {
@@ -1284,6 +1321,13 @@ describe('[^名前] の組で書く脚注', () => {
       )
     })
   }
+
+  it('脚注があっても、本文の文に続く URL の出力は変わらない', () => {
+    assert.equal(
+      convertBody('参照 https://example.com/a_b[^1]\n\n[^1]: 内容 です'),
+      '参照 https://example.com/a\\_b[^1]\n\n[^1]: 内容 です',
+    )
+  })
 
   it('^[ ] と混ぜて書いても、どちらも脚注になる', () => {
     assert.equal(

@@ -37,6 +37,7 @@ import {
   type PipelineOptions,
 } from './syntax/transforms'
 import { joinFootnoteContainerEnd } from './syntax/transforms/transformFootnoteContainerEnd'
+import { footnoteUrlHandlers } from './syntax/transforms/transformFootnoteUrl'
 import { footnoteHandlers } from './syntax/transforms/transformInlineFootnote'
 import { stringifyImage } from './syntax/stringifyImage'
 import { detectSlugCollisions, type SlugEntry } from './slug'
@@ -132,7 +133,11 @@ function applyQiitaPipeline(
       listItemIndent: 'one',
       emphasis: '_',
       strong: '*',
-      handlers: { ...footnoteHandlers, image: stringifyImage },
+      handlers: {
+        ...footnoteHandlers,
+        ...footnoteUrlHandlers,
+        image: stringifyImage,
+      },
       join: [joinFootnoteContainerEnd],
     })
     .processSync(body)

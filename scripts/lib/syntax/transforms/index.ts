@@ -4,6 +4,7 @@ import { transformCard } from './transformCard'
 import { transformDetails } from './transformDetails'
 import { transformDiffCode } from './transformDiffCode'
 import { transformFootnoteContainerEnd } from './transformFootnoteContainerEnd'
+import { transformFootnoteUrl } from './transformFootnoteUrl'
 import { transformImage, type TransformImageOptions } from './transformImage'
 import { transformImageSize } from './transformImageSize'
 import { transformInlineFootnote } from './transformInlineFootnote'
@@ -47,7 +48,10 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *  11. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
  *      transformImage 前に走らせると、image 内の $ を誤検知する可能性が
  *      あるため image 系より後ろに置く。
- *  12. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
+ *  12. transformFootnoteUrl — `[^名前]: 内容` の脚注で文に続く URL を、原稿の文字の
+ *      まま出力する。URL を含む数式を途中で切らないように、transformMath の後に
+ *      置く。
+ *  13. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
  *      コードブロックは独立なので順序依存は弱いが、list の末尾で一括
  *      処理する。
  *
@@ -73,6 +77,7 @@ export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'transformImage',
   'transformInlineFootnote',
   'transformMath',
+  'transformFootnoteUrl',
   'transformDiffCode',
 ] as const
 
@@ -117,6 +122,7 @@ export function buildTransformRegistry(
     transformImage: (tree) => transformImage(tree, options.image),
     transformInlineFootnote: (tree) => transformInlineFootnote(tree, options),
     transformMath,
+    transformFootnoteUrl: (tree) => transformFootnoteUrl(tree, options.source),
     transformDiffCode,
   }
 }
