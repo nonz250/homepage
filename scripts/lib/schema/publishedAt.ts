@@ -51,10 +51,7 @@ function hasExistingDate(value: string): boolean {
  * で表記が勝手に変わってしまう副作用を避ける狙い。
  */
 export const publishedAtSchema = z
-  .string({
-    required_error: PUBLISHED_AT_FORMAT_ERROR_MESSAGE,
-    invalid_type_error: PUBLISHED_AT_FORMAT_ERROR_MESSAGE,
-  })
+  .string({ error: PUBLISHED_AT_FORMAT_ERROR_MESSAGE })
   .refine(
     (value) =>
       ACCEPTED_PUBLISHED_AT_PATTERNS.some((p) => p.test(value)) &&
