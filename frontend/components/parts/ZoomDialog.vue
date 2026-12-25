@@ -182,16 +182,19 @@ const openByClick = (event: MouseEvent) => {
 }
 
 const openByKey = (event: KeyboardEvent) => {
-  // 図のボタンは、ブラウザがキーの操作をクリックに変える。
-  const zoomable =
-    event.target instanceof HTMLImageElement ? findZoomable(event.target) : null
+  const zoomable = findZoomable(event.target)
   if (!zoomable || !OPEN_KEYS.includes(event.key)) {
     return
   }
-  // スペースキーでページがスクロールするのを防ぐ。
-  event.preventDefault()
   // 「閉じる」の上で Enter を押し続けると、閉じた直後にもう一度開く。
-  if (!event.repeat) {
+  if (event.repeat) {
+    event.preventDefault()
+    return
+  }
+  // 図のボタンは、ブラウザがキーの操作をクリックに変える。
+  if (event.target instanceof HTMLImageElement) {
+    // スペースキーでページがスクロールするのを防ぐ。
+    event.preventDefault()
     open(zoomable)
   }
 }

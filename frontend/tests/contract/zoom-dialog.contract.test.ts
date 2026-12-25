@@ -609,6 +609,16 @@ describe('zoom dialog contract', () => {
       expect(inDialog('.media svg')).not.toBeNull()
     })
 
+    it.each([
+      ['held down since before', true],
+      ['pressed', false],
+    ])('leaves the key to the button only when it is %s', async (_, repeat) => {
+      await openArticleWithDiagram(FLOWCHART)
+      const event = await pressKey(diagramButton()!, 'Enter', { repeat })
+
+      expect(event.defaultPrevented).toBe(repeat)
+    })
+
     it('stays closed when the space beside the diagram is pressed', async () => {
       await openArticleWithDiagram(FLOWCHART)
       await press(host.querySelector('.mermaid-rendered'))
