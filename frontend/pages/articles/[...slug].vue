@@ -423,24 +423,22 @@ useHead({
     line-height: 1.6;
   }
 
-  :deep(thead) {
-    background-color: rgba(0, 0, 0, 0.04);
-  }
-
-  :deep(tbody tr:nth-child(even)) {
-    background-color: rgba(0, 0, 0, 0.02);
-  }
-
   :deep(th),
   :deep(td) {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid rgba(0, 0, 0, 0.12);
+    padding: typography.$article-table-cell-padding;
+    border-bottom: size.$rule-width solid color.$rule;
     vertical-align: top;
     text-align: left;
   }
 
   :deep(th) {
+    border-bottom: typography.$article-table-head-line-width solid color.$black;
+    background-color: color.$surface;
     font-weight: 600;
+  }
+
+  :deep(tbody tr:last-child > td) {
+    border-bottom: 0;
   }
 
   // 長い数式は折り返せないので、紙の中で横にスクロールさせる。
