@@ -375,7 +375,6 @@ useHead({
     padding: 1rem;
     overflow-x: auto;
     background-color: rgba(0, 0, 0, 0.05);
-    border-radius: 0.25rem;
     font-size: 0.9rem;
     // モバイル端末で長い行の折返しを許容し、
     // どうしても 1 行に収まらないコードだけ横スクロールさせる。
@@ -401,6 +400,24 @@ useHead({
     height: auto;
   }
 
+  :deep(p img),
+  :deep(a > img) {
+    display: block;
+    margin: 0 auto;
+  }
+
+  :deep(a:has(> img)) {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    border: size.$rule-width solid color.$rule;
+
+    &:hover {
+      border-color: color.$lab-blue;
+    }
+  }
+
   // GFM テーブル (`| col | col |`) の見た目。Markdown パイプラインは
   // 変更せず、記事本文内で出力される素の `<table>` に対してスタイルを
   // 当てるだけに留めている。本文幅を超える場合は横スクロールする。
@@ -415,24 +432,22 @@ useHead({
     line-height: 1.6;
   }
 
-  :deep(thead) {
-    background-color: rgba(0, 0, 0, 0.04);
-  }
-
-  :deep(tbody tr:nth-child(even)) {
-    background-color: rgba(0, 0, 0, 0.02);
-  }
-
   :deep(th),
   :deep(td) {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid rgba(0, 0, 0, 0.12);
+    padding: typography.$article-table-cell-padding;
+    border-bottom: size.$rule-width solid color.$rule;
     vertical-align: top;
     text-align: left;
   }
 
   :deep(th) {
+    border-bottom: typography.$article-table-head-line-width solid color.$black;
+    background-color: color.$surface;
     font-weight: 600;
+  }
+
+  :deep(tbody tr:last-child > td) {
+    border-bottom: 0;
   }
 
   // 長い数式は折り返せないので、紙の中で横にスクロールさせる。

@@ -12,6 +12,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import { MERMAID_THEME_VARIABLES } from '../../constants/mermaidTheme'
 import { MERMAID_UNIQUE_ID_PREFIX } from '../../constants/zenn-embed'
 
 interface Props {
@@ -80,6 +81,7 @@ async function renderSvg(code: string): Promise<string> {
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'classic',
+      themeVariables: MERMAID_THEME_VARIABLES,
       flowchart: NODE_SIZE,
       state: NODE_SIZE,
     })
@@ -115,7 +117,6 @@ watch(() => props.code, renderDiagram)
   max-width: 100%;
   padding: 0.75rem 1rem;
   background-color: rgba(0, 0, 0, 0.05);
-  border-radius: 0.4rem;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
