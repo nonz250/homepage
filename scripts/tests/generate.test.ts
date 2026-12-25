@@ -1178,6 +1178,49 @@ describe('[^名前] の組で書く脚注', () => {
     })
   }
 
+  for (const { label, content } of [
+    { label: '空白の無い文', content: '内容' },
+    { label: '全角の空白', content: '内容　です' },
+    { label: '引用符で囲んだ文字', content: '内容 "題 名"' },
+    { label: '\\ を付けた ~', content: '\\~~文~~' },
+  ]) {
+    it(`内容に書いた${label}が、変わらずに出る`, () => {
+      const body = `あ[^1]\n\n[^1]: ${content}`
+
+      assert.equal(convertBody(body), body)
+    })
+  }
+
+  it('内容の無い脚注があっても、生成が成功する', () => {
+    const body = 'あ[^1]\n\n[^1]:'
+
+    assert.equal(convertBody(body), body)
+  })
+
+  for (const { label, body } of [
+    { label: '文の中のコード', body: '`[^1]` と `[^1]: 内容 です`' },
+    { label: 'コードブロック', body: '```md\nあ[^1]\n\n[^1]: 内容 です\n```' },
+  ]) {
+    it(`同じ名前の脚注があっても、${label}に書いた [^1] は変わらない`, () => {
+      const bodyWithFootnote = `あ[^1]\n\n${body}\n\n[^1]: 内容 です`
+
+      assert.equal(convertBody(bodyWithFootnote), bodyWithFootnote)
+    })
+  }
+
+  for (const { label, body, expected } of [
+    { label: '[^1]', body: '本文[^1]です', expected: '本文\\[^1]です' },
+    {
+      label: '正規表現',
+      body: '[^a-z] と [^0-9]+',
+      expected: '\\[^a-z] と \\[^0-9]+',
+    },
+  ]) {
+    it(`対応する内容が無い${label}は、脚注にならず文字のまま表示される形で出る`, () => {
+      assert.equal(convertBody(body), expected)
+    })
+  }
+
   it(':::message の最後の行に書いても、メッセージが閉じる', () => {
     assert.equal(
       convertBody(':::message\n本文[^1]\n\n[^1]: 内容 です\n:::\n\n後の段落'),
