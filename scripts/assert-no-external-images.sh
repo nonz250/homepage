@@ -85,8 +85,9 @@ readonly CSS_URL_RE='url\([[:space:]]*(["'"'"']|&quot;)?(https?:)?//[^"'"'"' >)&
 
 # srcdoc の値だけを取り出し、文字参照を戻す。HTML 全体を戻すと、記事のコードブロックに
 # 書いた <img> の例まで本物の画像として見つかる。
-# タグと <style> の中身だけを 1 行ずつ出す。文章、CSS のコメントと文字列、@namespace に
-# 書いた URL は通信しないため、調べると正しい記事の公開まで止まる。
+# タグと <style> の中身だけを 1 行ずつ出す。文章、HTML のコメント、title と data-* の属性、
+# CSS のコメントと文字列、@namespace に書いた URL は通信しないため、調べると正しい記事の
+# 公開まで止まる。
 extract_embedded_markup() {
   perl -0777 -ne '
     while (/\ssrcdoc="([^"]*)"/g) {
@@ -96,10 +97,12 @@ extract_embedded_markup() {
       $html =~ s/&lt;/</g;
       $html =~ s/&gt;/>/g;
       $html =~ s/&amp;/&/g;
-      while ($html =~ m{<style[^>]*>(.*?)</style>|(<[^>]+>)}gis) {
-        my $markup = $2 // $1;
+      while ($html =~ m{<!--.*?-->|<style[^>]*>(.*?)</style>|(<[^>]+>)}gis) {
+        my $markup = $2 // $1 // next;
         if (defined $1) {
           $markup =~ s{/\*.*?\*/|\@namespace\b[^;\{]*;|(url\(\s*)?("[^"]*"|\x27[^\x27]*\x27)}{defined $1 ? "$1$2" : ""}gies;
+        } else {
+          $markup =~ s/\s(?:title|data-[\w-]+)="[^"]*"//gi;
         }
         $markup =~ s/\n/ /g;
         print "$markup\n";

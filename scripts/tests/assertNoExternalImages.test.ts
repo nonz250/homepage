@@ -115,6 +115,22 @@ describe('ビルドした HTML の外部画像の検査', () => {
       ),
     },
     {
+      place: 'コメントに挟まれた <img>',
+      body: embed(`<!-- 前 --><img src="${EXTERNAL_IMAGE}"><!-- 後 -->`),
+    },
+    {
+      place: '<style> に書いた <!-- と --> に挟まれた url()',
+      body: embed(
+        `<style>/* <!-- */ p { background: url(${EXTERNAL_IMAGE}) } /* --> */</style>`,
+      ),
+    },
+    {
+      place: 'title と data-src もある <img> の src',
+      body: embed(
+        `<img title="図" data-src="${DATA_IMAGE}" src="${EXTERNAL_IMAGE}">`,
+      ),
+    },
+    {
       place: '2 つ目の埋め込みの <img>',
       body: embed('<p>図</p>') + embed(`<img src="${EXTERNAL_IMAGE}">`),
     },
@@ -146,6 +162,20 @@ describe('ビルドした HTML の外部画像の検査', () => {
     {
       content: '埋め込みの文章に書いた url()',
       body: embed(`<p>background: url(${EXTERNAL_IMAGE})</p>`),
+    },
+    {
+      content: '埋め込みの HTML のコメントに書いた <img> と <style>',
+      body: embed(
+        `<!-- <img src="${EXTERNAL_IMAGE}">\n<style>p { background: url(${EXTERNAL_IMAGE}) }</style> -->`,
+      ),
+    },
+    {
+      content: '埋め込みの title 属性に書いた url()',
+      body: embed(`<p title="background: url(${EXTERNAL_IMAGE})">図</p>`),
+    },
+    {
+      content: '埋め込みの data-src 属性に書いた URL',
+      body: embed(`<img data-src="${EXTERNAL_IMAGE}" src="${DATA_IMAGE}">`),
     },
     {
       content: '埋め込みの CSS のコメントと文字列に書いた url()',
