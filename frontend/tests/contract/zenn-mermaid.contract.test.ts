@@ -41,7 +41,13 @@ describe('ZennMermaid rendering contract', () => {
       if (code === BROKEN_DIAGRAM) {
         throw new Error('Parse error')
       }
-      return { svg: `<svg id="${id}"></svg>`, diagramType: 'stub' }
+      return {
+        svg: `<svg id="${id}"></svg>`,
+        diagramType: 'stub',
+        width: 0,
+        height: 0,
+        warnings: [],
+      }
     })
   })
 
