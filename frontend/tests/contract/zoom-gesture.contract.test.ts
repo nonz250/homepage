@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_ZOOM_SCALE, MIN_ZOOM_SCALE } from '../../constants/zoom'
+import {
+  MAX_ZOOM_SCALE,
+  MIN_ZOOM_SCALE,
+  SWIPE_DISTANCE_PX,
+} from '../../constants/zoom'
 import {
   INITIAL_TRANSFORM,
   moveByFingers,
+  readSwipe,
   type Point,
   type ZoomLayout,
   type ZoomTransform,
@@ -140,6 +145,24 @@ describe('zoom gesture contract', () => {
     it('does not push the image off the screen while it still fits', () => {
       expect(drag({ x: 0, y: 0 }, DOUBLED, RAISED_LAYOUT).y).toBe(
         RAISED_IMAGE_HEIGHT - RAISED_CENTER_Y,
+      )
+    })
+  })
+
+  describe('a swipe', () => {
+    const OVER_DISTANCE = SWIPE_DISTANCE_PX + 1
+
+    it.each([
+      ['left', 'just over the distance to the left', -OVER_DISTANCE, 0],
+      ['right', 'just over the distance to the right', OVER_DISTANCE, 0],
+      ['left', 'slightly longer sideways', -OVER_DISTANCE, SWIPE_DISTANCE_PX],
+      [null, 'exactly the distance', SWIPE_DISTANCE_PX, 0],
+      [null, 'as long downwards as sideways', OVER_DISTANCE, OVER_DISTANCE],
+      [null, 'longer upwards than sideways', OVER_DISTANCE, -FAR_PX],
+      [null, 'no movement', 0, 0],
+    ])('is %s for %s', (direction, _, x, y) => {
+      expect(readSwipe(CENTER, { x: CENTER.x + x, y: CENTER.y + y })).toBe(
+        direction,
       )
     })
   })

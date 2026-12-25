@@ -6,6 +6,7 @@ import ZoomDialog from '../../components/parts/ZoomDialog.vue'
 import {
   DOUBLE_TAP_DISTANCE_PX,
   DOUBLE_TAP_INTERVAL_MS,
+  SWIPE_DISTANCE_PX,
   TAP_TOLERANCE_PX,
 } from '../../constants/zoom'
 import { loadImages } from '../support/articleImages'
@@ -138,12 +139,18 @@ describe('zoom dialog contract', () => {
     return event
   }
 
-  function touch(type: string, pointerId: number, x: number, y = CENTER.y) {
+  function touch(
+    type: string,
+    pointerId: number,
+    x: number,
+    y = CENTER.y,
+    pointerType = 'touch',
+  ) {
     inDialog('.media')!.dispatchEvent(
       new PointerEvent(type, {
         pointerId,
         isPrimary: pointerId === 1,
-        pointerType: 'touch',
+        pointerType,
         clientX: x,
         clientY: y,
         bubbles: true,
@@ -187,10 +194,15 @@ describe('zoom dialog contract', () => {
     await nextTick()
   }
 
-  async function drag(distanceX: number, distanceY = 0): Promise<void> {
-    touch('pointerdown', 1, CENTER.x)
-    touch('pointermove', 1, CENTER.x + distanceX, CENTER.y + distanceY)
-    touch('pointerup', 1, CENTER.x + distanceX, CENTER.y + distanceY)
+  async function drag(
+    distanceX: number,
+    distanceY = 0,
+    pointerType = 'touch',
+  ): Promise<void> {
+    const end = [CENTER.x + distanceX, CENTER.y + distanceY] as const
+    touch('pointerdown', 1, CENTER.x, CENTER.y, pointerType)
+    touch('pointermove', 1, ...end, pointerType)
+    touch('pointerup', 1, ...end, pointerType)
     await nextTick()
   }
 
@@ -540,6 +552,84 @@ describe('zoom dialog contract', () => {
       await nextTick()
       expect(buttonNamed(NEXT_LABEL)).toBeNull()
       expect(document.activeElement).toBe(inDialog('figure'))
+    })
+
+    describe('with a swipe', () => {
+      const SWIPE = SWIPE_DISTANCE_PX + 1
+
+      async function openMiddleImage(): Promise<void> {
+        await openArticle(THREE_IMAGES)
+        await openImageNamed('2枚目')
+        layOutDialog()
+      }
+
+      it.each([
+        ['the next image to the left', -SWIPE, '3枚目'],
+        ['the previous image to the right', SWIPE, '1枚目'],
+      ])('moves to %s', async (_, distance, to) => {
+        await openMiddleImage()
+        await drag(distance)
+
+        expect(shownName()).toBe(to)
+      })
+
+      it.each([
+        ['last', '3枚目', -SWIPE],
+        ['first', '1枚目', SWIPE],
+      ])('does not go past the %s image', async (_, alt, distance) => {
+        await openArticle(THREE_IMAGES)
+        await openImageNamed(alt)
+        layOutDialog()
+        await drag(distance)
+
+        expect(shownName()).toBe(alt)
+      })
+
+      it('moves the enlarged image instead of changing it', async () => {
+        await openMiddleImage()
+        await spreadFingers()
+        await drag(-SWIPE)
+
+        expect(shownName()).toBe('2枚目')
+        expect(shownTransform().x).toBe(-SWIPE)
+      })
+
+      it('stays on the image while lifting two fingers one by one', async () => {
+        await openMiddleImage()
+        touch('pointerdown', 1, CENTER.x)
+        touch('pointerdown', 2, CENTER.x + FINGER_DISTANCE)
+        touch('pointerup', 2, CENTER.x + FINGER_DISTANCE)
+        touch('pointermove', 1, CENTER.x - SWIPE)
+        touch('pointerup', 1, CENTER.x - SWIPE)
+        await nextTick()
+
+        expect(shownName()).toBe('2枚目')
+      })
+
+      it('ignores a gesture taken over by the browser', async () => {
+        await openMiddleImage()
+        touch('pointerdown', 1, CENTER.x)
+        touch('pointermove', 1, CENTER.x - SWIPE)
+        touch('pointercancel', 1, CENTER.x - SWIPE)
+        await nextTick()
+
+        expect(shownName()).toBe('2枚目')
+      })
+
+      it('leaves a drag with a mouse for selecting text', async () => {
+        await openMiddleImage()
+        await drag(-SWIPE, 0, 'mouse')
+
+        expect(shownName()).toBe('2枚目')
+      })
+
+      it('stays open on the click after a swipe', async () => {
+        await openMiddleImage()
+        await drag(-SWIPE)
+        await press(inDialog('.media'))
+
+        expect(shownName()).toBe('3枚目')
+      })
     })
 
     it('shows the next image at its original size', async () => {

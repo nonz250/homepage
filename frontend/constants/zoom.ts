@@ -14,3 +14,6 @@ export const DOUBLE_TAP_INTERVAL_MS = 500
 
 /** ダブルタップの 2 回の位置が、この距離（px）までずれてもよい */
 export const DOUBLE_TAP_DISTANCE_PX = 40
+
+/** 指の横の動きが、この距離（px）を超えたらスワイプとみなす */
+export const SWIPE_DISTANCE_PX = 50

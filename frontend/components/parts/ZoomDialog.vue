@@ -130,6 +130,7 @@ const {
 } = useZoomGesture(
   () => dialog.value,
   () => media.value,
+  (direction) => move(direction === 'left' ? NEXT_STEP : PREVIOUS_STEP),
 )
 
 const hasPrevious = computed(() => index.value > 0)

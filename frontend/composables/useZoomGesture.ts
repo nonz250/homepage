@@ -1,10 +1,12 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { TAP_TOLERANCE_PX } from '~/constants/zoom'
+import { MIN_ZOOM_SCALE, TAP_TOLERANCE_PX } from '~/constants/zoom'
 import {
   distanceBetween,
   INITIAL_TRANSFORM,
   moveByFingers,
+  readSwipe,
   type Point,
+  type SwipeDirection,
   type ZoomLayout,
   type ZoomTransform,
 } from '~/utils/zoom/zoomGesture'
@@ -30,16 +32,19 @@ const toPoint = ({ clientX, clientY }: PointerEvent): Point => ({
  *
  * @param getViewport 画像か図を動かせる範囲の要素を返す関数
  * @param getMedia 画像か図の要素を返す関数
+ * @param onSwipe 拡大していないときに、1 本の指で左右にスワイプすると呼ぶ関数
  */
 export function useZoomGesture(
   getViewport: () => HTMLElement | null,
   getMedia: () => HTMLElement | null,
+  onSwipe: (direction: SwipeDirection) => void,
 ) {
   const transform = shallowRef(INITIAL_TRANSFORM)
   const fingers = new Map<number, Point>()
   let start: GestureStart | null = null
   let pressedPoint: Point | null = null
   let isMoved = false
+  let isSwipeable = false
 
   const transformStyle = computed(() => {
     const { scale, x, y } = transform.value
@@ -73,11 +78,13 @@ export function useZoomGesture(
     }
   }
 
+  // isMoved は戻さない。スワイプで次の画像へ移ったあとに発生する click で、
+  // 拡大表示が閉じる。
   const reset = () => {
     transform.value = INITIAL_TRANSFORM
     fingers.clear()
     start = null
-    isMoved = false
+    isSwipeable = false
   }
 
   const forgetMove = () => {
@@ -90,12 +97,20 @@ export function useZoomGesture(
       fingers.clear()
       isMoved = false
       pressedPoint = toPoint(event)
+      // マウスでは、キャプションの文字をなぞって選べるようにする。
+      isSwipeable =
+        event.pointerType !== 'mouse' &&
+        transform.value.scale === MIN_ZOOM_SCALE
     }
     if (fingers.size >= MAX_FINGERS) {
       return
     }
     fingers.set(event.pointerId, toPoint(event))
-    isMoved ||= fingers.size === MAX_FINGERS
+    if (fingers.size === MAX_FINGERS) {
+      isMoved = true
+      // 広げ終わって指を 1 本ずつ離すときの動きを、スワイプとみなさない。
+      isSwipeable = false
+    }
     restart()
   }
 
@@ -114,9 +129,21 @@ export function useZoomGesture(
     )
   }
 
-  const onPointerEnd = (event: PointerEvent) => {
+  const onPointerCancel = (event: PointerEvent) => {
     if (fingers.delete(event.pointerId)) {
       restart()
+    }
+  }
+
+  const onPointerUp = (event: PointerEvent) => {
+    const isTracked = fingers.has(event.pointerId)
+    onPointerCancel(event)
+    const direction =
+      isTracked && isSwipeable && pressedPoint
+        ? readSwipe(pressedPoint, toPoint(event))
+        : null
+    if (direction) {
+      onSwipe(direction)
     }
   }
 
@@ -133,8 +160,8 @@ export function useZoomGesture(
     pointerListeners: {
       pointerdown: onPointerDown,
       pointermove: onPointerMove,
-      pointerup: onPointerEnd,
-      pointercancel: onPointerEnd,
+      pointerup: onPointerUp,
+      pointercancel: onPointerCancel,
     },
   }
 }
