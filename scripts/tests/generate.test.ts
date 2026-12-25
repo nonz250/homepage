@@ -67,6 +67,9 @@ const SHALLOW_CLONE_DEPTH = 1
 
 const CLOCK = fixedClock(NOW)
 
+/** frontmatter の後の空行を 1 行目と数えたときの、2 つ目の段落の行番号。 */
+const FOOTNOTE_LINE_NUMBER = 4
+
 const UNPUBLISHED_STATES = [
   { state: 'published を false にした状態', source: { published: false } },
   { state: 'qiita を false にした状態', source: { qiita: false } },
@@ -748,6 +751,351 @@ describe('投稿済みの記事', () => {
     generate(repo)
 
     assert.equal(qiitaFrontmatter(repo).organization_url_name, 'sample-org')
+  })
+})
+
+describe('文の中に書く脚注', () => {
+  function generateWithBody(body: string): string {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], body })
+    commitAll(repo)
+    generate(repo)
+    return repo
+  }
+
+  function convertBody(body: string): string {
+    return matter(read(generateWithBody(body), QIITA_PATH)).content.trim()
+  }
+
+  it('[^1] と混ぜて書いても、どちらも Qiita の脚注の形になる', () => {
+    assert.equal(
+      convertBody('あ^[一]い[^1]う^[三]\n\n[^1]: 二'),
+      [
+        'あ[^1-inline]い[^1]う[^2-inline]',
+        '[^1]: 二',
+        '[^1-inline]: 一',
+        '[^2-inline]: 三',
+      ].join('\n\n'),
+    )
+  })
+
+  for (const { label, content, expected = content } of [
+    { label: 'リンク', content: '[名前](https://example.com/)' },
+    { label: '太字', content: '**太字**' },
+    { label: '角括弧の閉じを含むコード', content: '`a]b` c' },
+    { label: '空白', content: 'a b' },
+    { label: 'URL', content: 'https://example.com/' },
+    { label: '改行', content: '一\n二' },
+    { label: '数式', content: '$x$ です', expected: '$`x`$ です' },
+    { label: '角括弧の組', content: '[角] 文', expected: '\\[角] 文' },
+  ]) {
+    it(`内容に書いた${label}が、欠けずに残る`, () => {
+      assert.equal(
+        convertBody(`あ^[${content}]い`),
+        `あ[^1-inline]い\n\n[^1-inline]: ${expected}`,
+      )
+    })
+  }
+
+  for (const { label, content, expected = '注' } of [
+    { label: '改行', content: '\n注' },
+    { label: 'CRLF の改行', content: '\r\n注' },
+    { label: '空白', content: ' 注' },
+    { label: '空白 2 つと改行', content: '  \n注' },
+    { label: '\\ と改行', content: '\\\n注' },
+    { label: '改行と太字', content: '\n**注**', expected: '**注**' },
+    { label: '空白と太字', content: ' **注**', expected: '**注**' },
+    {
+      label: '改行とリンク',
+      content: '\n[注](https://example.com/)',
+      expected: '[注](https://example.com/)',
+    },
+    { label: '改行とコード', content: '\n`注`', expected: '`注`' },
+    { label: '空白と箇条書きの記号', content: ' - 注', expected: '\\- 注' },
+    {
+      label: '改行と脚注',
+      content: '\n^[注]',
+      expected: '[^2-inline]\n\n[^2-inline]: 注',
+    },
+  ]) {
+    it(`${label}で始まる内容が、脚注の名前と同じ行から始まる`, () => {
+      assert.equal(
+        convertBody(`あ^[${content}]い`),
+        `あ[^1-inline]い\n\n[^1-inline]: ${expected}`,
+      )
+    })
+  }
+
+  for (const { label, content, expected = '注' } of [
+    { label: '改行', content: '注\n' },
+    { label: '空白', content: '注 ' },
+    { label: '空白 2 つと改行', content: '注  \n' },
+    { label: '\\ と改行', content: '注\\\n' },
+    { label: '太字と強制改行', content: '**注**\\\n', expected: '**注**' },
+  ]) {
+    it(`${label}で終わる内容の後ろに、余分な文字が付かない`, () => {
+      assert.equal(
+        convertBody(`あ^[${content}]い`),
+        `あ[^1-inline]い\n\n[^1-inline]: ${expected}`,
+      )
+    })
+  }
+
+  for (const content of ['~~打ち消し~~', '~~打ち消し~~ 文', '~5 度']) {
+    it(`「${content}」で始まる内容の先頭に \\ が付かない`, () => {
+      assert.equal(
+        convertBody(`あ^[${content}]`),
+        `あ[^1-inline]\n\n[^1-inline]: ${content}`,
+      )
+    })
+  }
+
+  it('\\ を付けた ~ で始まる内容が、打ち消し線にならない', () => {
+    assert.equal(
+      convertBody('あ^[\\~~文~~]'),
+      'あ[^1-inline]\n\n[^1-inline]: \\~~文~~',
+    )
+  })
+
+  it('「~~~」で始まる内容が、コードブロックにならない', () => {
+    assert.equal(
+      convertBody('あ^[~~~ 注]'),
+      'あ[^1-inline]\n\n[^1-inline]: \\~~~ 注',
+    )
+  })
+
+  for (const content of ['- 5 度', '1. 一', '# 番号', '> 引用']) {
+    it(`「${content}」のように始まる内容が、箇条書きや見出しにならない`, () => {
+      const escaped = content.replace(/[-.#>]/, '\\$&')
+
+      assert.equal(
+        convertBody(`あ^[${content}]`),
+        `あ[^1-inline]\n\n[^1-inline]: ${escaped}`,
+      )
+    })
+  }
+
+  it('原稿にある脚注と名前が重なるときは、別の名前になる', () => {
+    assert.equal(
+      convertBody('あ[^1-INLINE]い^[文の中]\n\n[^1-INLINE]: 組'),
+      'あ[^1-INLINE]い[^2-inline]\n\n[^1-INLINE]: 組\n\n[^2-inline]: 文の中',
+    )
+  })
+
+  it('脚注の中に書いた脚注の内容が、1 回だけ出る', () => {
+    assert.equal(
+      convertBody('あ^[い^[う]え]'),
+      'あ[^1-inline]\n\n[^1-inline]: い[^2-inline]え\n\n[^2-inline]: う',
+    )
+  })
+
+  for (const { label, body } of [
+    { label: '文の中のコード', body: '`^[x]`' },
+    { label: 'コードブロック', body: '```md\n^[x]\n```' },
+    {
+      label: 'ファイル名の付いたコードブロック',
+      body: '```js:a^[x].js\n^[x]\n^[]\n```',
+    },
+    { label: '差分のコードブロック', body: '```diff\n+ ^[x]\n- ^[]\n```' },
+    { label: '[^1] の脚注の内容のコード', body: '本文[^1]\n\n[^1]: `^[x]`' },
+  ]) {
+    it(`${label}に書いた ^[ ] は変わらない`, () => {
+      assert.equal(convertBody(body), body)
+    })
+  }
+
+  for (const { label, following } of [
+    { label: '丸括弧', following: '(https://example.com)' },
+    { label: 'コロン', following: ': 本文' },
+  ]) {
+    it(`行の先頭の脚注の後ろに${label}が続いても、リンクや脚注の内容として読まれない`, () => {
+      assert.equal(
+        convertBody(`^[注]${following}`),
+        `[^1-inline]\\${following}\n\n[^1-inline]: 注`,
+      )
+    })
+  }
+
+  for (const { label, body, expected } of [
+    {
+      label: '段落の 2 行目',
+      body: '一行目\n^[注]二行目',
+      expected: '一行目\n[^1-inline]二行目',
+    },
+    {
+      label: '段落の 2 行目の、後ろにコロンが続く位置',
+      body: '一行目\n^[注]: 二行目',
+      expected: '一行目\n[^1-inline]\\: 二行目',
+    },
+    {
+      label: '強制改行の次の行',
+      body: '一行目\\\n^[注]二行目',
+      expected: '一行目\\\n[^1-inline]二行目',
+    },
+    {
+      label: ':::message の次の行',
+      body: ':::message\n^[注]本文\n:::',
+      expected: ':::note info\n[^1-inline]本文\n:::',
+    },
+    {
+      label: '画像の次の行',
+      body: '![図](https://example.com/a.png)\n^[注]',
+      expected: '![図](https://example.com/a.png)\n[^1-inline]',
+    },
+    {
+      label: '箇条書きの中の 2 行目',
+      body: '- 一行目\n  ^[注]二行目',
+      expected: '- 一行目\n  [^1-inline]二行目',
+    },
+    {
+      label: '引用の中の 2 行目',
+      body: '> 一行目\n> ^[注]二行目',
+      expected: '> 一行目\n> [^1-inline]二行目',
+    },
+  ]) {
+    it(`${label}に書いた脚注の前の改行が残る`, () => {
+      assert.equal(convertBody(body), `${expected}\n\n[^1-inline]: 注`)
+    })
+  }
+
+  for (const body of ['すごい!^[注]!', 'a ^[注] b', 'a)^[注].']) {
+    it(`「${body}」の番号の前後の文字に \\ が付かない`, () => {
+      assert.equal(
+        convertBody(body),
+        `${body.replace('^[注]', '[^1-inline]')}\n\n[^1-inline]: 注`,
+      )
+    })
+  }
+
+  for (const { label, body, expected } of [
+    {
+      label: 'URL だけを内容に書いた脚注',
+      body: 'あ^[https://example.com/]',
+      expected: 'あ[^1-inline]\n\n[^1-inline]: https://example.com/',
+    },
+    {
+      label: 'URL だけを内容に書いた脚注だけの段落',
+      body: '^[https://example.com/]',
+      expected: '[^1-inline]\n\n[^1-inline]: https://example.com/',
+    },
+    {
+      label: 'URL だけの段落の次の段落に書いた脚注',
+      body: 'https://example.com/a_b\n\n^[note]',
+      expected:
+        'https://example.com/a_b\n\n[^1-inline]\n\n[^1-inline]: note',
+    },
+    {
+      label: 'URL の後ろに空白を入れて書いた脚注',
+      body: 'https://example.com/ ^[note]',
+      expected: 'https://example.com/ [^1-inline]\n\n[^1-inline]: note',
+    },
+  ]) {
+    it(`${label}が、Qiita の脚注の形になる`, () => {
+      assert.equal(convertBody(body), expected)
+    })
+  }
+
+  for (const url of [
+    'https://example.com/^[note]',
+    'https://example.com/?re=^[a-z]&x_y=1',
+  ]) {
+    it(`URL だけの段落の ${url} は、脚注にならず原稿と同じ文字列で出る`, () => {
+      assert.equal(convertBody(url), url)
+    })
+  }
+
+  it(':::message の中では番号だけが残り、内容は記事の最後に出る', () => {
+    assert.equal(
+      convertBody(':::message\n本文^[注]\n:::\n\n後の段落'),
+      ':::note info\n本文[^1-inline]\n:::\n\n後の段落\n\n[^1-inline]: 注',
+    )
+  })
+
+  it(':::details の中に書くと、投稿前の検査が失敗する', () => {
+    const repo = generateWithBody(':::details 題\n本文^[注]\n:::')
+
+    const results = PRE_PUBLISH_CHECKS.map((check) => runInRepo(repo, check))
+
+    assert.ok(results.some(({ exitCode }) => exitCode !== EXIT_SUCCESS))
+  })
+
+  for (const { label, body } of [
+    { label: '前後にある数式', body: '$a$ と^[注] $b$' },
+    { label: '前後にあるコードの中の $', body: '`$a` と^[注] `$b`' },
+    { label: 'リンクの URL の中の $', body: '[a](https://a/$b) と^[注] $5' },
+    { label: '別の行にある $', body: '$5 と^[注]\n$6' },
+    { label: '\\ を付けた $', body: '\\$5 と^[注] $6' },
+  ]) {
+    it(`${label}は、数式の中の脚注とみなさない`, () => {
+      assert.match(convertBody(body), /と\[\^1-inline\]/)
+    })
+  }
+
+  for (const { label, footnote, reason } of [
+    { label: '内容の無い脚注', footnote: '^[]', reason: '内容がありません' },
+    { label: '空白だけの脚注', footnote: '^[ ]', reason: '内容がありません' },
+    {
+      label: '\\ と改行だけの脚注',
+      footnote: '^[\\\n]',
+      reason: '内容がありません',
+    },
+    { label: '$ の数式の中の脚注', footnote: '$x^[2]$', reason: '\\$ で囲んだ中' },
+    {
+      label: '数式の後ろにある数式の中の脚注',
+      footnote: '$a$ $x^[2]$',
+      reason: '\\$ で囲んだ中',
+    },
+    {
+      label: '太字をまたぐ数式の中の脚注',
+      footnote: '$x**a^[2]**$',
+      reason: '\\$ で囲んだ中',
+    },
+    {
+      label: '$$ の数式の中の脚注',
+      footnote: '$$ x^[2] $$',
+      reason: '\\$ で囲んだ中',
+    },
+    {
+      label: '脚注の内容にある数式の中の脚注',
+      footnote: '^[$x^[2]$]',
+      reason: '\\$ で囲んだ中',
+    },
+    {
+      label: '[^1] の内容に書いた脚注',
+      footnote: '[^1]: 内容^[補足]',
+      reason: '\\[\\^名前\\] の脚注の内容',
+    },
+  ]) {
+    it(`${label}は、行番号と理由のわかるエラーになる`, () => {
+      assert.throws(
+        () => generateWithBody(`一段落目\n\n${footnote}`),
+        new RegExp(`${FOOTNOTE_LINE_NUMBER} 行目: .*${reason}`),
+      )
+    })
+  }
+
+  for (const { label, body } of [
+    { label: '文', body: '$5^[税抜] と $10' },
+    {
+      label: '表の別々のセル',
+      body: '| a | b | c |\n| --- | --- | --- |\n| $5 | 月額^[税抜] | $10 |',
+    },
+  ]) {
+    it(`${label}で金額の $ に挟まれた脚注のエラーから、金額の書き方がわかる`, () => {
+      assert.throws(
+        () => generateWithBody(body),
+        /金額は \$ を使わずに「5 ドル」のように書きます。/,
+      )
+    })
+  }
+
+  it('Zenn 用の記事の本文は、原稿と 1 バイトも変わらない', () => {
+    const repo = generateWithBody('あ^[一]い[^1]\n\n[^1]: 二')
+
+    assert.equal(
+      matter(read(repo, ZENN_PATH)).content,
+      matter(read(repo, SOURCE_PATH)).content,
+    )
   })
 })
 

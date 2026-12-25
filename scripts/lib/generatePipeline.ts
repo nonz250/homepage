@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import matter from 'gray-matter'
-import { unified } from 'unified'
+import { unified, type Processor } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
 import type { Root } from 'mdast'
@@ -15,6 +15,7 @@ import {
   RAW_GITHUBUSERCONTENT_HOST,
   SITE_ARTICLES_DIR_NAME,
 } from './constants'
+import { addInlineFootnoteSyntax } from '../../frontend/utils/markdown/inlineFootnote'
 import type { Clock } from './clock'
 import { isFuturePublish, systemClock } from './clock'
 import { resolveBlobId } from './git-rev'
@@ -33,6 +34,7 @@ import {
   applyZennToQiitaPipeline,
   type PipelineOptions,
 } from './syntax/transforms'
+import { footnoteHandlers } from './syntax/transforms/transformInlineFootnote'
 import { detectSlugCollisions, type SlugEntry } from './slug'
 
 /**
@@ -104,11 +106,15 @@ function applyQiitaPipeline(
   body: string,
   options: Omit<PipelineOptions, 'source'>,
 ): string {
+  function inlineFootnoteSyntaxPlugin(this: Processor): void {
+    addInlineFootnoteSyntax(this.data())
+  }
   const transformPlugin = () => (tree: Root) => {
     applyZennToQiitaPipeline(tree, { ...options, source: body })
   }
   const processed = unified()
     .use(remarkParse)
+    .use(inlineFootnoteSyntaxPlugin)
     .use(transformPlugin)
     .use(remarkStringify, {
       bullet: '-',
@@ -117,6 +123,7 @@ function applyQiitaPipeline(
       listItemIndent: 'one',
       emphasis: '_',
       strong: '*',
+      handlers: footnoteHandlers,
     })
     .processSync(body)
   return String(processed)

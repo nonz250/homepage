@@ -23,6 +23,7 @@ import {
 } from './constants/ogpFont'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
+import remarkInlineFootnote from './utils/markdown/remarkInlineFootnote'
 import remarkZennImage from './utils/markdown/remarkZennImage'
 import remarkZennContainer from './utils/markdown/remarkZennContainer'
 import remarkZennBareUrl from './utils/markdown/remarkZennBareUrl'
@@ -190,6 +191,11 @@ const REMARK_ZENN_CODE_BLOCK_PATH = resolve(
   './utils/markdown/remarkZennCodeBlock.ts',
 )
 
+const REMARK_INLINE_FOOTNOTE_PATH = resolve(
+  __dirname,
+  './utils/markdown/remarkInlineFootnote.ts',
+)
+
 const REMARK_LINE_BREAK_PATH = resolve(
   __dirname,
   './utils/markdown/remarkLineBreak.ts',
@@ -333,35 +339,37 @@ export default defineNuxtConfig({
         // ここに追加したユーザー plugin はそれらの **後** に走る。
         //
         // remark の適用順序 (`Object.entries` 挿入順で `processor.use`):
-        //   1. `remark-zenn-container`: `:::message` / `:::details` を
+        //   1. `remark-inline-footnote`: 文の中の `^[内容]` を `[^1]` と同じ脚注に
+        //      変換。脚注の内容も後ろのプラグインに処理させるため、先頭に置く
+        //   2. `remark-zenn-container`: `:::message` / `:::details` を
         //      `zenn-*` MDC コンテナに昇格 / リネーム
-        //   2. `remark-zenn-bare-url`:  URL だけの段落を `@[service](url)` と
+        //   3. `remark-zenn-bare-url`:  URL だけの段落を `@[service](url)` と
         //      同じ形に書き換える。`:::details` の中の段落を見つけるために
-        //      1 より後、書き換えた段落を渡すために `@[ ]` の処理より前に置く
-        //   3. `remark-zenn-embed`:     `@[service](url)` を
+        //      2 より後、書き換えた段落を渡すために `@[ ]` の処理より前に置く
+        //   4. `remark-zenn-embed`:     `@[service](url)` を
         //      `zenn-embed-*` MDC コンテナに昇格 (URL 正規化 + バリデーション)
-        //   4. `remark-zenn-card`:      `@[card](url)` を `zenn-embed-card` に
+        //   5. `remark-zenn-card`:      `@[card](url)` を `zenn-embed-card` に
         //      昇格し、build 時に OGP を取得して props を埋め込む
         //      (NO_NETWORK_FETCH=1 時は failure stub で fallback)
-        //   5. `remark-zenn-tweet`:     `@[tweet](url)` を `zenn-embed-tweet` に
+        //   6. `remark-zenn-tweet`:     `@[tweet](url)` を `zenn-embed-tweet` に
         //      昇格 (Twitter/X URL から Tweet ID 抽出 + バリデーション)
-        //   6. `remark-zenn-gist`:      `@[gist](url)` を `zenn-embed-gist` に
+        //   7. `remark-zenn-gist`:      `@[gist](url)` を `zenn-embed-gist` に
         //      昇格 (Gist URL から user/id 抽出 + バリデーション)
-        //   7. `remark-zenn-html-embed`: ` ```html-embed ` コードフェンスを
+        //   8. `remark-zenn-html-embed`: ` ```html-embed ` コードフェンスを
         //      `<zenn-html-embed>` に昇格 (使えない URL と大きさは build fail)
-        //   8. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
+        //   9. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
         //      `<zenn-mermaid>` MDC コンポーネントに昇格 (クライアント側で
         //      動的 import して描画)
-        //   9. `remark-zenn-code-block`: コードブロックの言語指定から
+        //  10. `remark-zenn-code-block`: コードブロックの言語指定から
         //      ファイル名と差分の指定を取り出し、ファイル名があれば
         //      `<zenn-code-block>` で包む。`html-embed` と `mermaid` の図を
         //      対象にしないよう、`remark-zenn-html-embed` と
         //      `remark-zenn-mermaid` の後に置く
-        //  10. `remark-zenn-image`:     Zenn の `/images/...` を
+        //  11. `remark-zenn-image`:     Zenn の `/images/...` を
         //      `/articles-images/...` に書き換え
-        //  11. `remark-math`:           `$...$` / `$$...$$` を math ノードに
+        //  12. `remark-math`:           `$...$` / `$$...$$` を math ノードに
         //                               昇格 (後段 rehype-katex が HTML 化)
-        //  12. `remark-line-break`:     段落の中の改行を `<br>` に変換。
+        //  13. `remark-line-break`:     段落の中の改行を `<br>` に変換。
         //      先に変換すると `:::message alert` と `:::details` の本文の
         //      前後に余分な `<br>` が付くため、最後に置く
         //
@@ -372,6 +380,11 @@ export default defineNuxtConfig({
         //                                          残っていれば throw して
         //                                          build fail させる安全網
         remarkPlugins: {
+          'remark-inline-footnote': {
+            instance: remarkInlineFootnote,
+            src: REMARK_INLINE_FOOTNOTE_PATH,
+            options: {},
+          },
           'remark-zenn-container': {
             instance: remarkZennContainer,
             src: REMARK_ZENN_CONTAINER_PATH,

@@ -344,6 +344,7 @@ useHead({
     border-top: size.$rule-width solid color.$rule;
     font-size: typography.$article-footnote-font-size;
     color: color.$lnk-black;
+    overflow-wrap: anywhere;
 
     > ol {
       margin: typography.$article-footnote-title-gap 0 0;
@@ -354,6 +355,12 @@ useHead({
     margin: 0;
     font-weight: bold;
     color: color.$black;
+  }
+
+  // 見出しと同じく、スクロール中に出る折り目に、移った先が隠れないようにする。
+  :deep([data-footnote-ref]),
+  :deep(.footnotes li) {
+    scroll-margin-top: max(var(--header-height), #{size.$scrolling-fold});
   }
 
   :deep([data-footnote-ref]) {

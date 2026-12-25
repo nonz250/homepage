@@ -5,8 +5,10 @@ import { transformDetails } from './transformDetails'
 import { transformDiffCode } from './transformDiffCode'
 import { transformImage, type TransformImageOptions } from './transformImage'
 import { transformImagePathForQiita } from './transformImagePathForQiita'
+import { transformInlineFootnote } from './transformInlineFootnote'
 import { transformMath } from './transformMath'
 import { transformMessage } from './transformMessage'
+import { rejectUnconvertibleInlineFootnote } from '../rejectUnconvertibleInlineFootnote'
 import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
 
 /**
@@ -15,31 +17,35 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  * 設計上、順序は意味を持つ:
  *   1. rejectUnsupportedZennSyntax — 早期 fail。後段で text が書き換えられて
  *      しまうと検出が難しくなるため、最初に未対応記法の throw を済ませる。
- *   2. transformCard — `@[service](url)` を裸 URL + 空行に置換。
+ *   2. rejectUnconvertibleInlineFootnote — Qiita の脚注に変換できない `^[内容]`
+ *      を throw する。原稿の中の位置を使うため、ノードを作り直す transform より
+ *      先に置く。
+ *   3. transformCard — `@[service](url)` を裸 URL + 空行に置換。
  *      これより後の transforms が link / text を前提に走るため、embed を
  *      先に potrait-free 化しておく。
- *   3. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
- *   4. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
+ *   4. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
+ *   5. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
  *      transformMessage より後に置くのは message 系の重複 text を残さない
  *      ためだが、現段階では両者独立なので依存は弱い。
- *   5. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。
+ *   6. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。
  *      transformCard と transformDetails が作った段落も対象にするため両者の
  *      後、URL の中の `$` を書き換えられないように transformMath の前に置く。
- *   6. transformImage — image ノードの URL を raw.githubusercontent 化。
+ *   7. transformImage — image ノードの URL を raw.githubusercontent 化。
  *      画像ごとの commit SHA が必要なため options を取るバリアント。
- *   7. transformImagePathForQiita — transformImage 後に残ったサイズ指定
+ *   8. transformImagePathForQiita — transformImage 後に残ったサイズ指定
  *      (image.title = "=250x" 等) を剥がす。順序依存: transformImage 後。
- *   8. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
+ *   9. transformInlineFootnote — `^[内容]` を `[^名前]` と `[^名前]: 内容` の組に
+ *      する。脚注の内容にある数式も変換するため、transformMath より前に置く。
+ *  10. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
  *      transformImage 前に走らせると、image 内の $ を誤検知する可能性が
  *      あるため image 系より後ろに置く。
- *   9. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
+ *  11. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
  *      コードブロックは独立なので順序依存は弱いが、list の末尾で一括
  *      処理する。
  *
  * `ZENN_TO_QIITA_TRANSFORMS_NAMES` は順序検証テストで参照する名前配列。
- * 実体の transform は transformImage と transformBareUrl が options を取るため、
- * パイプラインを実行する generator (PR-B) は name → 実体のマッピングを使って
- * 必要な options を注入する。
+ * 一部の transform は options を取るため、パイプラインを実行する generator
+ * (PR-B) は name → 実体のマッピングを使って必要な options を注入する。
  */
 
 /**
@@ -49,12 +55,14 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  */
 export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'rejectUnsupportedZennSyntax',
+  'rejectUnconvertibleInlineFootnote',
   'transformCard',
   'transformMessage',
   'transformDetails',
   'transformBareUrl',
   'transformImage',
   'transformImagePathForQiita',
+  'transformInlineFootnote',
   'transformMath',
   'transformDiffCode',
 ] as const
@@ -68,8 +76,8 @@ export type ZennToQiitaTransformName =
 /**
  * 各 transform を適用できる共通シグネチャ (option あり / なし両対応)。
  *
- * transformImage は resolveCommitSha を、transformBareUrl は原稿の文字列を
- * 要求する。generator は両方をこのレコードに入れてパイプラインを駆動する。
+ * generator は、画像ごとの commit SHA を返す関数と原稿の本文を、このレコードに
+ * 入れてパイプラインを駆動する。
  */
 export interface PipelineOptions {
   readonly image: TransformImageOptions
@@ -80,21 +88,23 @@ export interface PipelineOptions {
 /**
  * 名前 → 実体の transform 関数のマッピング。
  *
- * 各関数は Root を mutate する純関数 (I/O なし)。transformImage と
- * transformBareUrl は options を必要とするため、クロージャで options を受け取る
- * 関数を返す。
+ * 各関数は Root を mutate する純関数 (I/O なし)。options を
+ * 必要とする transform には、クロージャで渡す。
  */
 export function buildTransformRegistry(
   options: PipelineOptions,
 ): Readonly<Record<ZennToQiitaTransformName, (tree: Root) => void>> {
   return {
     rejectUnsupportedZennSyntax,
+    rejectUnconvertibleInlineFootnote: (tree) =>
+      rejectUnconvertibleInlineFootnote(tree, options),
     transformCard,
     transformMessage,
     transformDetails,
     transformBareUrl: (tree) => transformBareUrl(tree, options.source),
     transformImage: (tree) => transformImage(tree, options.image),
     transformImagePathForQiita,
+    transformInlineFootnote: (tree) => transformInlineFootnote(tree, options),
     transformMath,
     transformDiffCode,
   }
