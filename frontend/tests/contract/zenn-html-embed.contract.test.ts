@@ -163,6 +163,19 @@ describe('ZennHtmlEmbed height contract', () => {
     expect(await resizeTo(LOW_HEIGHT)).toBe(String(LOW_HEIGHT))
   })
 
+  it('is left to the browser for content that has no measurable height', async () => {
+    app?.mount(host)
+
+    expect(await resizeTo(0)).toBeNull()
+  })
+
+  it('stays the same when the content shrinks to no height', async () => {
+    app?.mount(host)
+    await resizeTo(LOW_HEIGHT)
+
+    expect(await resizeTo(0)).toBe(String(LOW_HEIGHT))
+  })
+
   it('includes the content that sticks out of the body', async () => {
     embedded.bodyScrollHeight = HIGH_HEIGHT
     embedded.bodyMargin = BODY_MARGIN

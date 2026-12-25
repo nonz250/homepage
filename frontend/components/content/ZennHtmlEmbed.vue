@@ -53,11 +53,16 @@ function startMeasuring(): void {
 }
 
 function fitHeight(root: HTMLElement): void {
+  const contentHeight = contentHeightOf(root)
+  // 0 のときに既定の高さへ戻さない。calc(100vh - 2rem) のような中身では、枠が縮んで戻る動きを繰り返す。
+  if (contentHeight === 0) {
+    return
+  }
   const viewportHeight = root.ownerDocument.defaultView?.innerHeight ?? 0
   // 足さないと、スクロールバーを常に表示する環境で中身の下端が隠れる。
   const scrollbarHeight = Math.max(viewportHeight - root.clientHeight, 0)
   height.value = Math.min(
-    Math.ceil(contentHeightOf(root)) + scrollbarHeight,
+    Math.ceil(contentHeight) + scrollbarHeight,
     HTML_EMBED_MAX_HEIGHT_PX,
   )
 }
