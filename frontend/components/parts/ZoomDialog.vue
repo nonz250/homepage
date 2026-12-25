@@ -161,8 +161,10 @@ const openByClick = (event: MouseEvent) => {
     return
   }
   const zoomable = findZoomable(event.target)
+  // ボタンにはキーボードの操作だけが届くので、残っている選択範囲は関係が無い。
+  const isButton = event.target instanceof HTMLButtonElement
   // 図の中の文字をなぞって選んだときも、離した所で click が発生する。
-  if (zoomable && !isTextSelectedIn(zoomable)) {
+  if (zoomable && (isButton || !isTextSelectedIn(zoomable))) {
     lastToggle = event
     open(zoomable)
   }
