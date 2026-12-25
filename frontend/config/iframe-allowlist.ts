@@ -116,12 +116,10 @@ const DOCSWELL_SANDBOX = `allow-scripts ${POPUP_FLAGS}`
 
 /**
  * `allow-same-origin` が無いと、アイコンと色分けが出ない。`allow-forms` が無いと、
- * フォームの送信を使う作品で、送信のボタンを押しても何も起きない。
- *
- * `allow-popups` は渡さない。渡しても、埋め込みの中の「Edit in JSFiddle」は
- * エラーのページを開くため。
+ * フォームの送信を使う作品で、送信のボタンを押しても何も起きない。`POPUP_FLAGS` は、
+ * 埋め込みの中の「Edit in JSFiddle」と、作品の中の新しいタブで開くリンクに要る。
  */
-const JSFIDDLE_SANDBOX = 'allow-scripts allow-same-origin allow-forms'
+const JSFIDDLE_SANDBOX = `allow-scripts allow-same-origin allow-forms ${POPUP_FLAGS}`
 
 /**
  * `allow-same-origin` が無いと、読み込み中の表示から進まない。`POPUP_FLAGS` は、
