@@ -405,6 +405,44 @@ describe('article page contract', () => {
       })
     })
 
+    it.each([
+      { toc: 'has more items than it can show', hiddenHeight: 1, keeps: true },
+      { toc: 'shows every item', hiddenHeight: 0, keeps: false },
+    ])(
+      'keeps the wheel from scrolling the article only while the table of contents scrolls: $toc',
+      async ({ hiddenHeight, keeps }) => {
+        await openLongArticle({ はじめに: FAR_BELOW_PX })
+        const [toc] = tocNavs()
+        vi.spyOn(toc!, 'clientHeight', 'get').mockReturnValue(TOC_HEIGHT_PX)
+        vi.spyOn(toc!, 'scrollHeight', 'get').mockReturnValue(
+          TOC_HEIGHT_PX + hiddenHeight,
+        )
+
+        observers.forEach(({ notify }) => notify())
+        await nextTick()
+
+        expect(toc!.classList.contains('is-scrollable')).toBe(keeps)
+      },
+    )
+
+    it('lets the wheel scroll the article again when the window grows to show every item', async () => {
+      await openLongArticle({ はじめに: FAR_BELOW_PX })
+      const [toc] = tocNavs()
+      const clientHeight = vi
+        .spyOn(toc!, 'clientHeight', 'get')
+        .mockReturnValue(TOC_HEIGHT_PX / 2)
+      vi.spyOn(toc!, 'scrollHeight', 'get').mockReturnValue(TOC_HEIGHT_PX)
+      observers.forEach(({ notify }) => notify())
+      await nextTick()
+      expect(toc!.classList.contains('is-scrollable')).toBe(true)
+
+      clientHeight.mockReturnValue(TOC_HEIGHT_PX)
+      observers.forEach(({ notify }) => notify())
+      await nextTick()
+
+      expect(toc!.classList.contains('is-scrollable')).toBe(false)
+    })
+
     it('marks the right heading when only the height of the window changes', async () => {
       await openLongArticle({
         はじめに: FAR_BELOW_PX,

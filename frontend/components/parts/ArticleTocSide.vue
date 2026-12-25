@@ -3,6 +3,7 @@
     ref="toc"
     aria-label="目次"
     class="v-ArticleTocSide"
+    :class="{ 'is-scrollable': isScrollable }"
     @focusin="revealFocusedLink"
   >
     <p class="toc-title">目次</p>
@@ -20,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useCurrentHeading } from '~/composables/useCurrentHeading'
 import type { FlatTocHeading } from '~/utils/article/flattenTocLinks'
 
@@ -66,12 +67,23 @@ const revealCurrentLink = () => {
 
 watch(currentId, revealCurrentLink, { flush: 'post' })
 
-// 画面の幅を広げて目次が現れたときは、読んでいる見出しが変わらなくても動かす。
+const isScrollable = ref(false)
+
+const updateScrollable = () => {
+  if (toc.value) {
+    isScrollable.value = toc.value.scrollHeight > toc.value.clientHeight
+  }
+}
+
 let resizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
   if (toc.value) {
-    resizeObserver = new ResizeObserver(revealCurrentLink)
+    resizeObserver = new ResizeObserver(() => {
+      updateScrollable()
+      // 画面の幅を広げて目次が現れたときは、読んでいる見出しが変わらなくても動かす。
+      revealCurrentLink()
+    })
     resizeObserver.observe(toc.value)
   }
 })
@@ -107,6 +119,12 @@ $current-line-width: 3px;
   background-color: rgba(color.$white, $background-opacity);
   font-size: $font-size;
   line-height: $line-height;
+
+  // 常に付けると、すべての項目が収まる目次の上で、ホイールを回しても記事が
+  // スクロールしなくなる。
+  &.is-scrollable {
+    overscroll-behavior: contain;
+  }
 }
 
 .toc-title {
