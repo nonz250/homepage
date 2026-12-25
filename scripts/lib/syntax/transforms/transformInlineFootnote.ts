@@ -34,6 +34,7 @@ export function transformInlineFootnote(
     if (parent === undefined || index === undefined) {
       return
     }
+    footnote.children = trimLeadingWhitespace(footnote.children)
     assertInlineFootnoteHasContent(footnote)
     const name = nextName()
     parent.children[index] = createReference(name, parent.children[index + 1])
@@ -51,6 +52,23 @@ function createReference(name: string, next: RootContent | undefined): Html {
   // 行の先頭にあると、後ろに `:` が続く番号は、脚注の内容の行として読まれる。
   const needsEscape = next?.type === 'text' && next.value.startsWith(COLON)
   return { type: 'html', value: needsEscape ? `${reference}\\` : reference }
+}
+
+/**
+ * 内容が改行で始まると、Qiita では脚注が空になり、内容が脚注の外の段落になる。
+ */
+function trimLeadingWhitespace(content: PhrasingContent[]): PhrasingContent[] {
+  const [first, ...rest] = content
+  if (first?.type === 'break') {
+    return trimLeadingWhitespace(rest)
+  }
+  if (first?.type !== 'text') {
+    return content
+  }
+  const value = first.value.trimStart()
+  return value === ''
+    ? trimLeadingWhitespace(rest)
+    : [{ ...first, value }, ...rest]
 }
 
 function createDefinition(

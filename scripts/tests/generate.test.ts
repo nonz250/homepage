@@ -797,6 +797,35 @@ describe('文の中に書く脚注', () => {
     })
   }
 
+  for (const { label, content, expected = '注' } of [
+    { label: '改行', content: '\n注' },
+    { label: 'CRLF の改行', content: '\r\n注' },
+    { label: '空白', content: ' 注' },
+    { label: '空白 2 つと改行', content: '  \n注' },
+    { label: '\\ と改行', content: '\\\n注' },
+    { label: '改行と太字', content: '\n**注**', expected: '**注**' },
+    { label: '空白と太字', content: ' **注**', expected: '**注**' },
+    {
+      label: '改行とリンク',
+      content: '\n[注](https://example.com/)',
+      expected: '[注](https://example.com/)',
+    },
+    { label: '改行とコード', content: '\n`注`', expected: '`注`' },
+    { label: '空白と箇条書きの記号', content: ' - 注', expected: '\\- 注' },
+    {
+      label: '改行と脚注',
+      content: '\n^[注]',
+      expected: '[^2-inline]\n\n[^2-inline]: 注',
+    },
+  ]) {
+    it(`${label}で始まる内容が、脚注の名前と同じ行から始まる`, () => {
+      assert.equal(
+        convertBody(`あ^[${content}]い`),
+        `あ[^1-inline]い\n\n[^1-inline]: ${expected}`,
+      )
+    })
+  }
+
   for (const content of ['- 5 度', '1. 一', '# 番号', '> 引用']) {
     it(`「${content}」のように始まる内容が、箇条書きや見出しにならない`, () => {
       const escaped = content.replace(/[-.#>]/, '\\$&')
@@ -874,6 +903,11 @@ describe('文の中に書く脚注', () => {
   for (const { label, footnote, reason } of [
     { label: '内容の無い脚注', footnote: '^[]', reason: '内容がありません' },
     { label: '空白だけの脚注', footnote: '^[ ]', reason: '内容がありません' },
+    {
+      label: '\\ と改行だけの脚注',
+      footnote: '^[\\\n]',
+      reason: '内容がありません',
+    },
     { label: '$ の数式の中の脚注', footnote: '$x^[2]$', reason: '\\$ で囲んだ中' },
     {
       label: '数式の後ろにある数式の中の脚注',
