@@ -53,6 +53,7 @@ topics: ["nuxt", "typescript"] # 小文字の英数字で 1〜5 個。Zenn に�
 published: false # false の間は下書き
 published_at: "2026-01-01 21:00" # 公開日時。日本時間
 updated_at: "2026-02-01 21:00" # 更新日時。日本時間。記事を直したときに自分で書く。直していなければ書かない
+archived: false # true にすると、サイトの記事に「アーカイブ」のマークを付ける。書かなければ false
 site: true # サイトに出す。false にすると、サイトには出さず Zenn や Qiita だけに出す
 zenn: true # Zenn に出す
 zennSlug: "nonz250-example" # zenn が true なら必須。小文字の英数字とハイフンで 12〜50 文字
