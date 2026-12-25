@@ -54,10 +54,10 @@
 # SHA pin:
 #   外部 action は 40 文字の commit SHA に固定する。タグコメントを
 #   右端に付記してバージョンを人間可読に保つ。
-#     actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5         # v4
-#     actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020       # v4
-#     actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
-#     actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+#     actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1         # v7.0.1
+#     actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce       # v7.2.0
+#     actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+#     actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
 #
 #   qiita-cli は npm install -g @qiita/qiita-cli@1.8.0 で固定バージョン導入。
 
@@ -99,7 +99,7 @@ jobs:
       source_sha: ${{ steps.source.outputs.sha }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # 起動時のコミットを指す github.sha には、直前の実行が書き戻した記事 ID が
           # 入っていないことがある。そのまま生成すると ID が空になり、同じ記事が
@@ -113,7 +113,7 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
 
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.x'
           cache: 'npm'
@@ -141,7 +141,7 @@ jobs:
         run: npm run assert:no-qiita-leaked-drafts
 
       - name: Upload generated articles
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: generated-articles
           path: |
@@ -160,7 +160,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.generate.outputs.source_sha }}
           fetch-depth: 1
@@ -171,12 +171,12 @@ jobs:
         run: rm -rf articles public
 
       - name: Download generated articles
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: generated-articles
 
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.x'
 
@@ -208,7 +208,7 @@ jobs:
         # フロントマター `id` フィールドに書き戻す。この変更を auto-commit job に
         # 受け渡さないと、リポジトリには id 空のまま残り、次回 publish で再び
         # 新規記事として作成されてしまう (Qiita 上に同一記事が量産される)。
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: published-articles
           path: |
@@ -229,7 +229,7 @@ jobs:
       SOURCE_SHA: ${{ needs.generate.outputs.source_sha }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.generate.outputs.source_sha }}
           fetch-depth: 0
@@ -245,7 +245,7 @@ jobs:
         run: rm -rf articles public
 
       - name: Download published articles
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: published-articles
 
