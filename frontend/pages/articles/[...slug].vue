@@ -450,7 +450,8 @@ useHead({
   }
 
   :deep(p img),
-  :deep(a > img) {
+  :deep(a > img),
+  :deep(img[width]) {
     display: block;
     margin: 0 auto;
   }

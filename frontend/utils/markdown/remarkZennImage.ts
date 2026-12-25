@@ -7,6 +7,9 @@
  * 本サイトでは `nitro.publicAssets` で root の `images/` を `/articles-images/`
  * に マウントしているため、配信パスを差し替える必要がある。
  *
+ * `![](/images/foo.png =250x)` のように幅を付けた画像は、`image` ノードに
+ * 変えてから同じ検査と書き換えをする。
+ *
  * Phase 1 スコープ:
  *   - `/images/...` (= `ARTICLES_IMAGES_SOURCE_PATH`) で始まる URL のみ書換
  *   - `data:` で始まる URL はビルドを fail させる (XSS / データ埋め込み防止)
@@ -15,12 +18,13 @@
  *   - `http://` / `https://` / `../` / `./` 等の相対パスは素通し
  *     (path traversal の厳格化は Phase 2 の sanitize 強化で扱う)
  */
-import { visit } from 'unist-util-visit'
-import type { Root, Image } from 'mdast'
+import { SKIP, visit } from 'unist-util-visit'
+import type { Root, Image, Text } from 'mdast'
 import {
   ARTICLES_IMAGES_PUBLIC_PATH,
   ARTICLES_IMAGES_SOURCE_PATH,
 } from '../../constants/content-security'
+import { invalidImageWidthError, parseImageSize } from './parseImageSize'
 
 /**
  * ビルド fail の対象となる URL プレフィックス。
@@ -36,16 +40,21 @@ const FORBIDDEN_URL_PREFIXES = ['data:', '//'] as const
 export const FORBIDDEN_IMAGE_URL_ERROR_PREFIX =
   '[remarkZennImage] forbidden image URL:'
 
+const SIZE_IN_URL_PATTERN = /\.\w+\s*=/
+
+const REPLACED_NODE_COUNT = 1
+
 /**
  * remark プラグイン本体。Nuxt Content v3 の markdown パイプラインから
  * `remarkPlugins` として渡される。
  *
- * 実装は mdast を走査して image ノードの `url` を検査し、
- * 禁止プレフィックスに該当すれば throw、`ARTICLES_IMAGES_SOURCE_PATH` で
- * 始まる場合のみパス置換する。
+ * 実装は幅付きの画像を image ノードに変えたあと、mdast を走査して
+ * image ノードの `url` を検査し、禁止プレフィックスに該当すれば throw、
+ * `ARTICLES_IMAGES_SOURCE_PATH` で始まる場合のみパス置換する。
  */
 export default function remarkZennImage() {
   return (tree: Root): void => {
+    replaceSizedImages(tree)
     visit(tree, 'image', (node: Image) => {
       const url = node.url
       if (typeof url !== 'string' || url.length === 0) {
@@ -53,10 +62,25 @@ export default function remarkZennImage() {
       }
       assertNotForbidden(url)
       if (shouldRewrite(url)) {
+        // `=250x` の前の空白が無いか全角だと、幅まで URL として読まれる。
+        if (SIZE_IN_URL_PATTERN.test(url)) {
+          throw invalidImageWidthError(`![${node.alt ?? ''}](${url})`)
+        }
         node.url = rewriteImagePath(url)
       }
     })
   }
+}
+
+function replaceSizedImages(tree: Root): void {
+  visit(tree, 'text', (node: Text, index, parent) => {
+    if (parent === undefined || index === undefined) {
+      return
+    }
+    const replacement = parseImageSize(node.value)
+    parent.children.splice(index, REPLACED_NODE_COUNT, ...replacement)
+    return [SKIP, index + replacement.length]
+  })
 }
 
 /**
