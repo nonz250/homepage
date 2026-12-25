@@ -1,5 +1,10 @@
 <template>
-  <nav aria-label="目次" class="v-ArticleTocSide">
+  <nav
+    ref="toc"
+    aria-label="目次"
+    class="v-ArticleTocSide"
+    @focusin="revealFocusedLink"
+  >
     <p class="toc-title">目次</p>
     <ul class="toc-list">
       <li v-for="heading in headings" :key="heading.id">
@@ -7,6 +12,7 @@
           :href="`#${heading.id}`"
           class="toc-link"
           :class="`depth-${heading.depth}`"
+          :aria-current="heading.id === currentId ? 'true' : undefined"
         >{{ heading.text }}</a>
       </li>
     </ul>
@@ -14,11 +20,65 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { useCurrentHeading } from '~/composables/useCurrentHeading'
 import type { FlatTocHeading } from '~/utils/article/flattenTocLinks'
 
-defineProps<{
+const props = defineProps<{
   headings: readonly FlatTocHeading[]
 }>()
+
+const toc = useTemplateRef<HTMLElement>('toc')
+const currentId = useCurrentHeading(() => props.headings.map(({ id }) => id))
+
+// scrollIntoView は、目次だけでなく記事のスクロールまで動かすので使わない。
+const revealLink = (link: Element | null | undefined) => {
+  if (!toc.value || !link) {
+    return
+  }
+  const tocRect = toc.value.getBoundingClientRect()
+  const linkRect = link.getBoundingClientRect()
+  if (linkRect.top < tocRect.top) {
+    toc.value.scrollTop -= tocRect.top - linkRect.top
+  } else if (linkRect.bottom > tocRect.bottom) {
+    toc.value.scrollTop += linkRect.bottom - tocRect.bottom
+  }
+}
+
+const findFocusedLink = () => toc.value?.querySelector(':focus-visible')
+
+// Firefox は、端で少し欠けた項目へキーボードで移動しても、目次をスクロールしない。
+// マウスで押したときに動かすと、項目がずれて押せなくなるので、キーボードに限る。
+const revealFocusedLink = () => revealLink(findFocusedLink())
+
+// キーボードで項目へ移動すると、ブラウザが記事もスクロールし、読んでいる見出しが
+// 変わることがある。読んでいる見出しを優先すると、移動した先の項目が隠れる。
+const revealCurrentLink = () => {
+  const link =
+    findFocusedLink() ?? toc.value?.querySelector('[aria-current]')
+  if (link) {
+    revealLink(link)
+  } else {
+    // 記事の先頭へ一度に戻ると、目次の「目次」の文字と最初の項目が隠れたままになる。
+    toc.value?.scrollTo({ top: 0 })
+  }
+}
+
+watch(currentId, revealCurrentLink, { flush: 'post' })
+
+// 画面の幅を広げて目次が現れたときは、読んでいる見出しが変わらなくても動かす。
+let resizeObserver: ResizeObserver | null = null
+
+onMounted(() => {
+  if (toc.value) {
+    resizeObserver = new ResizeObserver(revealCurrentLink)
+    resizeObserver.observe(toc.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+})
 </script>
 
 <style scoped lang="scss">
@@ -31,10 +91,12 @@ $sticky-top: 96px;
 $space-below: 112px;
 $background-opacity: 0.85;
 $font-size: 12px;
+$line-height: 1.5;
 $title-gap: 6px;
 $link-padding: 3px;
 $link-indent: 12px;
 $nested-link-indent: $link-indent * 2;
+$current-line-width: 3px;
 
 .v-ArticleTocSide {
   position: sticky;
@@ -44,7 +106,7 @@ $nested-link-indent: $link-indent * 2;
   overflow-y: auto;
   background-color: rgba(color.$white, $background-opacity);
   font-size: $font-size;
-  line-height: 1.5;
+  line-height: $line-height;
 }
 
 .toc-title {
@@ -70,6 +132,18 @@ $nested-link-indent: $link-indent * 2;
 
   &.depth-3 {
     padding-left: $nested-link-indent;
+  }
+
+  &[aria-current] {
+    // box-shadow で描くと、色を強制する表示で消える。
+    border-left: $current-line-width solid color.$black;
+    padding-left: $link-indent - $current-line-width;
+    font-weight: bold;
+    color: color.$black;
+
+    &.depth-3 {
+      padding-left: $nested-link-indent - $current-line-width;
+    }
   }
 
   &:hover {
