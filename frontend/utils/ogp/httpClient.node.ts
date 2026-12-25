@@ -6,7 +6,8 @@
  *      (`validateExternalUrl` + `resolveAndCheckDns`) を再適用する。
  *      → リダイレクト先が SSRF 対象になっている古典的な抜け道を塞ぐ。
  *   2. `maxRedirects` を超えたら throw する。
- *   3. `AbortController` で `timeoutMs` を強制する。タイムアウト発生時は中断。
+ *   3. `AbortController` で `timeoutMs` を強制する。上限は 1 ホップごとに、本文の
+ *      受信が終わるまで当てる。タイムアウト発生時は中断。
  *   4. レスポンスボディを ReadableStream として読み、累積バイト数が `maxBytes`
  *      を超えたら直ちに reader を cancel して throw する。
  *      (Content-Length ヘッダだけを信用すると嘘の値で迂回されうるため、実バイト
@@ -108,25 +109,37 @@ async function readBodyWithLimit(
   return merged
 }
 
+interface HopResult {
+  readonly response: Response
+  readonly body: Uint8Array
+}
+
 /**
- * 1 ホップ分の fetch を実行し、`Response` を返す。
- * timeout は `AbortController` を新規生成して付け、戻った後に必ず clear する。
+ * 1 ホップ分の fetch を実行し、本文まで受信する。リダイレクトの本文は読まずに捨てる。
+ *
+ * 応答のヘッダーが届いた時点でタイマーを止めない。本文の途中で送信をやめた相手を
+ * 待ち続け、ビルドが終わらなくなるため。
  */
 async function fetchOnce(
   url: string,
   opts: HttpGetOptions,
   fetchImpl: FetchImpl,
-): Promise<Response> {
+): Promise<HopResult> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs)
   try {
-    return await fetchImpl(url, {
+    const response = await fetchImpl(url, {
       method: 'GET',
       headers: { 'user-agent': opts.userAgent },
       redirect: 'manual',
       credentials: opts.credentials,
       signal: controller.signal,
     })
+    if (REDIRECT_STATUSES.includes(response.status)) {
+      await response.body?.cancel()
+      return { response, body: new Uint8Array(0) }
+    }
+    return { response, body: await readBodyWithLimit(response, opts.maxBytes) }
   }
   finally {
     clearTimeout(timer)
@@ -164,13 +177,9 @@ export function createNodeHttpClient(deps: NodeHttpClientDeps = {}): HttpClient 
         }
 
         // 3) 1 ホップ分の fetch を実行。
-        const response = await fetchOnce(currentUrl, opts, fetchImpl)
+        const { response, body } = await fetchOnce(currentUrl, opts, fetchImpl)
 
         if (REDIRECT_STATUSES.includes(response.status)) {
-          // body は読まずに drain。`cancel` で reader を解放する。
-          if (response.body !== null) {
-            await response.body.cancel()
-          }
           const location = response.headers.get('location')
           if (location === null || location.length === 0) {
             throw new Error(
@@ -187,7 +196,6 @@ export function createNodeHttpClient(deps: NodeHttpClientDeps = {}): HttpClient 
           continue
         }
 
-        const body = await readBodyWithLimit(response, opts.maxBytes)
         return {
           status: response.status,
           headers: headersToRecord(response.headers),
