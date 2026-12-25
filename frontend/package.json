@@ -19,6 +19,7 @@
     "@twemoji/svg": "^15.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/sanitize-html": "^2.16.2",
+    "@vitejs/plugin-vue": "^6.1.2",
     "better-sqlite3": "^13.2.0",
     "cross-env": "^10.1.0",
     "gray-matter": "^4.0.3",
@@ -30,7 +31,7 @@
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "sanitize-html": "^2.19.0",
-    "sass": "^1.57.1",
+    "sass": "^2.3.0",
     "satori": "^0.67.1",
     "subset-font": "^2.10.0",
     "typescript": "^5.9.3",
@@ -39,5 +40,10 @@
   },
   "dependencies": {
     "mermaid": "^11.16.1"
+  },
+  "overrides": {
+    "vite": {
+      "sass": "$sass"
+    }
   }
 }
