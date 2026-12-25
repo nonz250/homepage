@@ -58,7 +58,7 @@ Qiita に出す記事では、次の点も守る。マージしたあとの検�
 
 ## 検証
 
-- サイトをビルドして確かめるときは `NO_NETWORK_FETCH=1` を付ける。リンクカードのリンク先と、GitHub のファイルへの通信が無くなる。GitHub のファイルの URL は、コードではなくリンクカードになる。原稿を変えないかぎり前の結果が使われるので、付けずにビルドし直すときは `frontend/.data` を消す。
+- サイトをビルドして確かめるときは `NO_NETWORK_FETCH=1` を付ける。リンクカードのリンク先と、GitHub のファイルへの通信が無くなる。GitHub のファイルの URL は、コードではなくリンクカードになる。原稿と `NO_NETWORK_FETCH` の有無を変えずにビルドし直すと、前に取得した GitHub のファイルが使われる。取得し直すときは `frontend/.data` を消す。
 - サイトをビルドしたあとに、`bash scripts/assert-no-drafts.sh` で下書きの混入を、`bash scripts/assert-no-external-images.sh` で外部画像の混入を確かめる。
 - 検査が失敗しても、`scripts/assert-*.sh` を外したり緩めたりしない。下書きや限定共有の記事の公開を防いでいる。
 - `bash scripts/assert-icons-rendered.sh` で、GitHub と X のアイコンが HTML に入っていることを確かめる。スクリプトの個数の定数は、ヘッダーかトップのアイコンを意図して増減したときだけ変える。
