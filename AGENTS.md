@@ -24,3 +24,4 @@
 - サイトをビルドしたあとに、`bash scripts/assert-no-drafts.sh` で下書きの混入を、`bash scripts/assert-no-external-images.sh` で外部画像の混入を確かめる。
 - 検査が失敗しても、`scripts/assert-*.sh` を外したり緩めたりしない。下書きや限定共有の記事の公開を防いでいる。
 - `bash scripts/assert-icons-rendered.sh` で、GitHub と X のアイコンが HTML に入っていることを確かめる。スクリプトの個数の定数は、ヘッダーかトップのアイコンを意図して増減したときだけ変える。
+- `bash scripts/assert-single-main.sh` で、`<main>` がページごとに 1 つだけであることを確かめる。`<main>` は `frontend/layouts/default.vue` が出すので、ページや部品には書かない。

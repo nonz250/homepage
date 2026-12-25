@@ -114,7 +114,7 @@ useHead({
 </script>
 
 <template>
-  <main>
+  <div>
     <article v-if="article && articleContent">
       <paper-page>
         <template #head>
@@ -131,7 +131,7 @@ useHead({
         この記事は、公開されていないか削除されたため表示できません。
       </p>
     </paper-page>
-  </main>
+  </div>
 </template>
 
 <style scoped lang="scss">
