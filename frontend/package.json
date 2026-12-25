@@ -30,7 +30,7 @@
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "sanitize-html": "^2.19.0",
-    "sass": "^1.57.1",
+    "sass": "^2.3.0",
     "satori": "^0.67.1",
     "subset-font": "^2.10.0",
     "typescript": "^5.9.3",
