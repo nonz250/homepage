@@ -1,9 +1,12 @@
+import type { Element, ElementContent } from 'hast'
 import { describe, expect, it } from 'vitest'
+import { CODE_COLOR_REPLACEMENTS } from '../../constants/codeTheme'
 import {
   GITHUB_FILE_MAX_BYTES,
   GITHUB_FILE_TIMEOUT_MS,
 } from '../../constants/githubFile'
 import { fetchGitHubFile } from '../../utils/github/fetchGitHubFile'
+import { loadGitHubCode } from '../../utils/github/loadGitHubCode'
 import { parseGitHubFileUrl } from '../../utils/github/parseGitHubFileUrl'
 import { FakeHttpClient } from '../../utils/ogp/httpClient.fake'
 
@@ -56,6 +59,28 @@ function parse(url: string) {
 
 const fetchFile = (file: FakeFile, hash = '') =>
   fetchGitHubFile(parse(`${FILE_URL}${hash}`), createClient(file))
+
+async function loadCode(body: string, { hash = '', filename = 'a.txt' } = {}) {
+  const file = { ...parse(`${FILE_URL}${hash}`), filename }
+  const result = await loadGitHubCode(file, createClient({ body }))
+  if (!result.ok) {
+    throw new Error(result.reason)
+  }
+  return result.code
+}
+
+function textOf(node: ElementContent): string {
+  if (node.type === 'text') {
+    return node.value
+  }
+  return node.type === 'element' ? node.children.map(textOf).join('') : ''
+}
+
+const readLines = (code: Element) =>
+  code.children.map((line) => [
+    line.type === 'element' ? line.properties['data-line'] : undefined,
+    textOf(line),
+  ])
 
 describe('GitHub file contract', () => {
   describe('file URL', () => {
@@ -202,6 +227,83 @@ describe('GitHub file contract', () => {
       ['a byte order mark', '\uFEFFa', ['a']],
     ])('splits a file with %s into lines', async (_, body, lines) => {
       expect(await fetchFile({ body })).toEqual({ ok: true, lines })
+    })
+  })
+
+  describe('code', () => {
+    it.each<[string, string, string, [number, string][]]>([
+      ['the whole file', 'a\nb', '', [[1, 'a\n'], [2, 'b\n']]],
+      ['a line', 'a\nb\nc', '#L2', [[2, 'b\n']]],
+      ['a range', 'a\nb\nc', '#L2-L3', [[2, 'b\n'], [3, 'c\n']]],
+      ['a leading blank line', '\nb\nc', '#L1-L2', [[1, '\n'], [2, 'b\n']]],
+      ['a line after a blank line', '\nb\nc', '#L2', [[2, 'b\n']]],
+      ['a trailing blank line', 'a\n\n', '', [[1, 'a\n'], [2, '\n']]],
+      ['CRLF line breaks', 'a\r\n\r\nc\r\n', '', [[1, 'a\n'], [2, '\n'], [3, 'c\n']]],
+    ])('keeps the original line numbers of %s', async (_, body, hash, lines) => {
+      expect(readLines(await loadCode(body, { hash }))).toEqual(lines)
+    })
+
+    it.each([
+      ['a.html', '<script>alert(1)</script>'],
+      ['a.html', '<img src="x" onerror="alert(1)">'],
+      ['a.md', ':::warning'],
+      ['a.md', '@[figma](x)'],
+      ['a.md', '```js'],
+      ['a.ts', 'const a = 1 // [!code ++]'],
+      ['a.ts', '\t  indent  '],
+      ['a.unknown', '{{ a }} &amp; $x$'],
+    ])('of %s shows %j as written', async (filename, body) => {
+      const code = await loadCode(body, { filename })
+
+      expect(readLines(code)).toEqual([[1, `${body}\n`]])
+      expect(JSON.stringify(code)).not.toMatch(
+        /"tagName":"(?!code"|span")/,
+      )
+    })
+
+    it.each(['a.js', 'a.JS', '.a.js', 'src.test.js'])(
+      'of %s is colored in the same way as a code block',
+      async (filename) => {
+        const code = JSON.stringify(await loadCode('const a = 1', { filename }))
+
+        expect(code.toLowerCase()).toContain(CODE_COLOR_REPLACEMENTS['#d73a49'])
+        expect(code.toLowerCase()).not.toContain('#d73a49')
+      },
+    )
+
+    it('of a file without an extension is colored by its name', async () => {
+      const dockerfile = await loadCode('FROM a', { filename: 'Dockerfile' })
+      const plain = await loadCode('FROM a')
+
+      expect(dockerfile).not.toEqual(plain)
+    })
+
+    it('keeps the color of a line in the middle of a comment', async () => {
+      const file = { filename: 'a.js' }
+      const [whole, part] = await Promise.all([
+        loadCode('/*\nconst a = 1\n*/', file),
+        loadCode('/*\nconst a = 1\n*/', { ...file, hash: '#L2' }),
+      ])
+
+      expect(part.children).toEqual([whole.children[1]])
+    })
+
+    it.each(['constructor', 'a.toString', 'a.', '.'])(
+      'of a file named %j is shown without failing',
+      async (filename) => {
+        expect(readLines(await loadCode('a', { filename }))).toEqual([
+          [1, 'a\n'],
+        ])
+      },
+    )
+
+    it('reports a file that cannot be fetched', async () => {
+      const client = createClient({ status: STATUS_NOT_FOUND })
+
+      expect(await loadGitHubCode(parse(FILE_URL), client)).toEqual({
+        ok: false,
+        reason: 'status 404',
+      })
     })
   })
 })

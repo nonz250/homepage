@@ -1,8 +1,10 @@
 import { parseMarkdown } from '@nuxtjs/mdc/runtime'
 import rehypeKatex from 'rehype-katex'
 import remarkMath from 'remark-math'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CARD_URL_MAX_LENGTH } from '../../../constants/zenn-embed'
+import { highlightGitHubFile } from '../../../utils/github/highlightGitHubFile'
+import type { LoadGitHubCodeFn } from '../../../utils/github/loadGitHubCode'
 import rehypeAssertNoZennLeftovers from '../../../utils/markdown/rehypeAssertNoZennLeftovers'
 import rehypeFootnoteLabel from '../../../utils/markdown/rehypeFootnoteLabel'
 import remarkLineBreak from '../../../utils/markdown/remarkLineBreak'
@@ -25,6 +27,8 @@ import remarkZennTweet from '../../../utils/markdown/remarkZennTweet'
  * `nuxt.config.ts` と同じ順でプラグインを渡す。
  */
 
+const GITHUB_FILE_URL =
+  'https://github.com/octocat/Spoon-Knife/blob/main/README.md'
 const PAGE_URL = 'https://example.com/'
 const VIDEO_ID = 'dQw4w9WgXcQ'
 const VIDEO_ID_TOO_SHORT = VIDEO_ID.slice(1)
@@ -38,13 +42,36 @@ const failToFetchOgp: FetchOgpFn = async (url) => ({
   reason: 'no_network_fetch',
 })
 
-async function parseBody(markdown: string, { convertsBareUrls = true } = {}) {
+const failToLoadGitHubCode: LoadGitHubCodeFn = async () => ({
+  ok: false,
+  reason: 'status 404',
+})
+
+const loadCode: LoadGitHubCodeFn = async () => ({
+  ok: true,
+  code: {
+    type: 'element',
+    tagName: 'code',
+    properties: {},
+    children: [{ type: 'text', value: '# :::warning @[figma](x)' }],
+  },
+})
+
+async function parseBody(
+  markdown: string,
+  { convertsBareUrls = true, loadGitHubCode = failToLoadGitHubCode } = {},
+) {
   const { body } = await parseMarkdown(markdown, {
     remark: {
       plugins: {
         'remark-zenn-container': { instance: remarkZennContainer },
         ...(convertsBareUrls
-          ? { 'remark-zenn-bare-url': { instance: remarkZennBareUrl } }
+          ? {
+              'remark-zenn-bare-url': {
+                instance: remarkZennBareUrl,
+                options: { loadGitHubCode },
+              },
+            }
           : {}),
         'remark-zenn-embed': { instance: remarkZennEmbed },
         'remark-zenn-card': {
@@ -96,6 +123,14 @@ async function expectToStayLink(markdown: string) {
 }
 
 describe('remarkZennBareUrl contract', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   describe('a paragraph that contains only a URL', () => {
     it.each([
       'https://x.com/jack/status/20',
@@ -184,6 +219,101 @@ describe('remarkZennBareUrl contract', () => {
         `${frontMatter}@[card](${PAGE_URL})`,
         'zenn-embed-card',
       )
+    })
+  })
+
+  describe('a paragraph that contains only the URL of a GitHub file', () => {
+    it.each([
+      ['', {}],
+      ['#L3', { 'start-line': '3', 'end-line': '3' }],
+      ['#L1-L3', { 'start-line': '1', 'end-line': '3' }],
+    ])('with %j becomes the code of the file', async (hash, lineProps) => {
+      const url = `${GITHUB_FILE_URL}${hash}`
+
+      const { children } = await parseBody(url, { loadGitHubCode: loadCode })
+
+      expect(children).toEqual([
+        {
+          type: 'element',
+          tag: 'zenn-embed-git-hub',
+          props: {
+            repository: 'octocat/Spoon-Knife',
+            filename: 'README.md',
+            url,
+            ...lineProps,
+          },
+          children: [
+            {
+              type: 'element',
+              tag: 'pre',
+              props: {},
+              children: [
+                {
+                  type: 'element',
+                  tag: 'code',
+                  props: {},
+                  children: [
+                    { type: 'text', value: '# :::warning @[figma](x)' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ])
+    })
+
+    it('keeps blank lines in the text of the code', async () => {
+      const lines = ['', 'a', '', 'b']
+
+      const body = await parseBody(GITHUB_FILE_URL, {
+        loadGitHubCode: async (file) => ({
+          ok: true,
+          code: await highlightGitHubFile(lines, file),
+        }),
+      })
+
+      const texts = JSON.stringify(body).matchAll(
+        /"type":"text","value":("(?:[^"\\]|\\.)*")/g,
+      )
+      expect([...texts].map(([, text]) => JSON.parse(text!)).join('')).toBe(
+        '\na\n\nb\n',
+      )
+    })
+
+    it('becomes the code of the file inside :::details', async () => {
+      const body = await parseBody(`:::details\n${GITHUB_FILE_URL}\n:::`, {
+        loadGitHubCode: loadCode,
+      })
+
+      expect(JSON.stringify(body)).toContain('"tag":"zenn-embed-git-hub"')
+    })
+
+    it('becomes a card and logs the reason when the file is not available', async () => {
+      await expectSameAsDirective(
+        GITHUB_FILE_URL,
+        `@[card](${GITHUB_FILE_URL})`,
+        'zenn-embed-card',
+      )
+
+      expect(console.warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/README\.md .*status 404/),
+      )
+    })
+
+    it.each([
+      ['another URL', PAGE_URL],
+      ['a file URL in a sentence', `詳しくは ${GITHUB_FILE_URL} を読む`],
+      ['a file URL before a full-width period', `${GITHUB_FILE_URL}。`],
+      ['a file URL in a list', `- ${GITHUB_FILE_URL}`],
+      ['a file URL in @[card]', `@[card](${GITHUB_FILE_URL})`],
+      ['a file URL in angle brackets', `<${GITHUB_FILE_URL}>`],
+    ])('is not loaded for %s', async (_, markdown) => {
+      const loadGitHubCode = vi.fn(loadCode)
+
+      await parseBody(markdown, { loadGitHubCode })
+
+      expect(loadGitHubCode).not.toHaveBeenCalled()
     })
   })
 
