@@ -83,7 +83,6 @@ qiitaSlug: "nonz250-example" # qiita が true なら必須。生成するファ�
 
 - `:::message`、`:::message alert`、`:::details`
 - `@[card]`、`@[tweet]`、`@[gist]`、`@[youtube]`、`@[codepen]`、`@[codesandbox]`、`@[stackblitz]`
-- `@[slideshare]`、`@[speakerdeck]`、`@[docswell]`、`@[jsfiddle]`、`@[figma]`、`@[blueprintue]`
 - `mermaid` のコードブロックと、`$` で囲む数式
 - `html-embed` のコードブロック。書いた HTML と CSS を図として表示する
 - `[^1]` と `[^1]: 内容` の組で書く脚注と、文の中に `^[内容]` と書く脚注
@@ -114,19 +113,6 @@ GitHub のファイルは、`https://github.com/<所有者>/<リポジトリ>/bl
 
 `@[codesandbox]` は、サイトと Zenn の両方に出す記事では使えません。受け付ける URL の形が違うためです。
 
-スライドやデザインのサービスの埋め込みには、次の値を書きます。サイトと Zenn で同じ値を使えます。
-
-| 記法 | 書く値 |
-| --- | --- |
-| `@[slideshare]` | 埋め込みコードの URL にある `key/` の後ろの文字列。最初に表示するスライドは選べない |
-| `@[speakerdeck]` | 埋め込みコードの `data-id` の値。`?slide=24` を付けると、24 枚目から表示する |
-| `@[docswell]` | 資料のページの URL。`#p13` か `/13` を付けると、13 枚目から表示する |
-| `@[jsfiddle]` | ページの URL |
-| `@[figma]` | ファイルの URL。「リンクを知っている全員」に公開したファイルを使う |
-| `@[blueprintue]` | `https://blueprintue.com/render/<ID>/` の URL。`/blueprint/` の URL は使えない |
-
-形の正しくない値を書くと、サイトのビルドが失敗します。資料が削除されているか非公開のときは、ビルドは失敗せず、枠の中にサービスのエラーが表示されます。
-
 `^[内容]` には、リンク、太字、文の中のコードを書けます。内容に対になっていない `[` か `]` を書くときは、前に `\` を付けます。本文にそのまま書いた URL の後ろに置くときは、間に空白を入れます。脚注の中に、別の脚注は書きません。Zenn で番号が崩れます。
 
 コードブロックには、言語名のほかにファイル名と差分を指定できます。
@@ -150,7 +136,6 @@ GitHub のファイルは、`https://github.com/<所有者>/<リポジトリ>/bl
 Qiita にも出す記事では、次の点に気を付けます。
 
 - `html-embed` は使えません。書くと、Qiita 用の記事の生成が失敗します。
-- `@[slideshare]`、`@[speakerdeck]`、`@[docswell]`、`@[jsfiddle]`、`@[figma]`、`@[blueprintue]` は使えません。書くと、Qiita 用の記事の生成が失敗します。
 - `:::details` の中には、装飾の無い文章を 1 段落だけ書きます。空行、リンク、コード、箇条書きなどを入れると、マージしたあとの検査で失敗し、記事が投稿されません。
 - `@[youtube]` には動画の URL を書きます。動画 ID を書くと、Qiita では ID の文字だけが表示されます。
 - YouTube の動画の URL は、`@[youtube]` で書いても URL だけの段落に書いても、Qiita では動画ではなくリンクカードになります。
