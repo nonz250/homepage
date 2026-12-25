@@ -24,7 +24,6 @@ export const GITHUB_FILE_LANGUAGES: ReadonlyMap<string, string> = new Map([
   ['pl', 'perl'],
   ['ex', 'elixir'],
   ['exs', 'elixir'],
-  ['svg', 'xml'],
   ['pyi', 'python'],
   ['patch', 'diff'],
   ['gemfile', 'ruby'],
