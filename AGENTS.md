@@ -42,7 +42,7 @@ Zenn に出す記事では、次の点も守る。
 - コードブロックの言語名に `env` と `golang` を使わず、`dotenv` と `go` を使う。`env` と `golang` は Zenn で色が付かない。
 - サイトにも出す記事では `@[codesandbox]` を使わない。サイトと Zenn で、受け付ける URL の形が違う。
 
-Qiita に出す記事では、次の点も守る。マージしたあとの検査で失敗すると、ほかの記事も投稿されない。PR の CI はこの検査を実行しないので、`npm run generate` のあとに `npm run assert:forbidden-patterns` で確かめる。下書きと公開日時前の記事は `public/` に出力されないので、`published` を `true`、`published_at` を過去の日時にして確かめ、確かめたら元に戻す。
+Qiita に出す記事では、次の点も守る。マージしたあとの検査で失敗すると、ほかの記事も投稿されない。PR の CI はこの検査を実行しないので、`npm run generate` のあとに `npm run assert:forbidden-patterns` で確かめる。下書きと公開日時前の記事は `public/` に出力されないので、`published` を `true`、`published_at` を過去の日時にして確かめる。確かめたら原稿を元に戻し、生成で変わった `articles/` と `public/` のファイルも `git restore` で元に戻す。新しくできたファイルは手で消す。`articles/` のファイルは、もう一度生成しても `published: true` のまま残り、コミットすると Zenn で公開される。
 
 - `:::details` の中には、装飾の無い文章を 1 段落だけ書く。空行、リンク、コード、箇条書きなどを入れると変換されず、マージしたあとの検査で失敗する。
 - コードの中に `<script>`、`:::message`、`:::details`、`@[card](URL)` のような記法を書かない。箇条書きと引用の中にも `@[card](URL)` のような記法を書かない。マージしたあとの検査で失敗する。
