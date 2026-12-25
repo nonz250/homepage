@@ -1571,6 +1571,33 @@ describe('Qiita 用の本文の URL', () => {
     assert.equal(generateQiitaBody(`@[card](${url})`), url)
   })
 
+  for (const { place, body, expected } of [
+    {
+      place: ':::message の中が @[card] だけのとき',
+      body: ':::message\n@[card](https://example.com)\n:::',
+      expected: ':::note info\n\nhttps://example.com\n\n:::',
+    },
+    {
+      place: '前の文のすぐ次の行に @[card] を書いたとき',
+      body: '前の文\n@[card](https://example.com)',
+      expected: '前の文\n\nhttps://example.com',
+    },
+    {
+      place: '後の文のすぐ前の行に @[card] を書いたとき',
+      body: '@[card](https://example.com)\n後の文',
+      expected: 'https://example.com\n\n後の文',
+    },
+    {
+      place: '改行を含む 2 つの文で @[card] を挟んだとき',
+      body: '一\n二\n@[card](https://example.com)\n三\n四',
+      expected: '一\n二\n\nhttps://example.com\n\n三\n四',
+    },
+  ]) {
+    it(`${place}、URL の前後が空行だけで区切られる`, () => {
+      assert.equal(generateQiitaBody(body), expected)
+    })
+  }
+
   for (const { image, toBody } of [
     { image: '画像', toBody: (url: string) => `![](${url})` },
     {
