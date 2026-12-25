@@ -13,6 +13,7 @@
         </header>
         <div class="meta">
           <ArticleDates :published-at="article.published_at" :updated-at="article.updated_at" />
+          <ArchiveMark v-if="article.archived" class="archive-mark" />
           <ul v-if="article.topics.length > 0" class="topics">
             <li v-for="topic in article.topics" :key="topic" class="topic">
               {{ topic }}
@@ -33,6 +34,7 @@
  * フラグから導出して渡す。
  */
 import type { Article } from '~/utils/article/articleVisibility'
+import ArchiveMark from '~/components/parts/ArchiveMark.vue'
 import ArticleDates from '~/components/parts/ArticleDates.vue'
 
 withDefaults(
@@ -51,6 +53,7 @@ withDefaults(
 @use "assets/scss/fold";
 @use "assets/scss/size";
 
+$archive-mark-font-size: 0.75rem;
 $card-outline: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));
 
 .v-ArticleCard {
@@ -153,6 +156,10 @@ $card-outline: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+.archive-mark {
+  font-size: $archive-mark-font-size;
 }
 
 .topics {
