@@ -136,7 +136,7 @@ function applyQiitaPipeline(
 const RAW_IMAGE_URL_PATTERN = new RegExp(
   `https://${RAW_GITHUBUSERCONTENT_HOST.replaceAll('.', '\\.')}` +
     `/${CANONICAL_GITHUB_OWNER}/${CANONICAL_GITHUB_REPO}` +
-    `/(${COMMIT_SHA_PATTERN_SOURCE})(/${IMAGES_DIR_NAME}/[^\\s)]+)`,
+    `/(${COMMIT_SHA_PATTERN_SOURCE})(/${IMAGES_DIR_NAME}/[^\\s)"]+)`,
   'g',
 )
 

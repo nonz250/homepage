@@ -1194,6 +1194,24 @@ describe('投稿済みの記事の画像 URL', () => {
     assert.ok(generated.includes(rawUrl(published, FIRST_IMAGE)))
     assert.ok(generated.includes(rawUrl(head, SECOND_IMAGE)))
   })
+
+  it('幅の指定を消しても、変えていない画像の URL は変わらない', () => {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, { topics: ['ai'], images: [FIRST_IMAGE] })
+    const published = commitAll(repo)
+    writePublishedQiita(repo, { tags: ['ai'] })
+    write(
+      repo,
+      QIITA_PATH,
+      `${read(repo, QIITA_PATH)}\n<span><img src="${rawUrl(published, FIRST_IMAGE)}" alt="画像" width="250"></span>\n`,
+    )
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.ok(read(repo, QIITA_PATH).includes(rawUrl(published, FIRST_IMAGE)))
+  })
 })
 
 describe('Qiita 用の本文の URL', () => {
