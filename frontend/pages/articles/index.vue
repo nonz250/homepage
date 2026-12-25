@@ -13,9 +13,9 @@
  * 既存ページ (pages/index.vue) と同じく、components は parts/atoms の
  * prefix 付き auto-import ではなく、明示的 import で利用する方針に揃える。
  *
- * レイアウトは index ページと同じく graph ↔ parallax-bg の交互構造に
- * 揃える。ヘッダ (h1) は parallax-bg (斜線) 背景、記事リストは graph
- * (方眼紙) 背景に配置する。
+ * レイアウトは index ページと同じくグレーの面と方眼紙を交互に
+ * 並べる。ヘッダ (h1) は slant-bg (グレーの面) の上に、記事リストは
+ * レイアウトが敷く方眼紙の上に配置する。
  */
 import ArticleCard from '~/components/parts/ArticleCard.vue'
 import { useArticles } from '~/composables/useArticles'
@@ -38,14 +38,14 @@ useHead({
 
 <template>
   <main>
-    <div class="parallax-bg">
+    <div class="slant-bg slant-bg--first">
       <section class="content articles-header">
         <h1 class="page-title">
           Articles
         </h1>
       </section>
     </div>
-    <div class="graph">
+    <div class="section-block">
       <section class="content articles-list-section">
         <ul v-if="articles.length > 0" class="article-list">
           <li v-for="article in articles" :key="article.slug" class="article-list-item">

@@ -1,7 +1,7 @@
 <template>
   <div class="layout">
     <the-header />
-    <main class="main">
+    <main class="main graph">
       <slot />
     </main>
     <the-footer />
@@ -17,11 +17,12 @@ import TheFooter from '~/components/TheFooter.vue'
 .layout {
   min-height: 100vh;
   min-height: 100dvh;
+  padding-top: var(--header-height);
   display: flex;
   flex-direction: column;
 }
 
-// 本文が短いページでも、フッターを画面の下端に置く。
+// 本文が短いページでも、フッターの上まで方眼紙を敷く。
 .main {
   flex-grow: 1;
 }

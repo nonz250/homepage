@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="graph">
+    <div class="section-block">
       <div class="profile-container content">
         <div class="profile-image-container">
            <profile-images />
@@ -45,7 +45,7 @@
       </div>
     </div>
 
-    <div class="parallax-bg">
+    <div class="slant-bg">
       <div class="profile-main-container content">
         <div id="about" class="profile-main">
           <h1 class="my-name">
@@ -107,7 +107,7 @@
       </div>
     </div>
 
-    <div class="graph">
+    <div class="section-block">
       <section id="service" class="section content pt-1">
         <h2>Service</h2>
         <div class="service-container">
@@ -151,7 +151,7 @@
       </section>
     </div>
 
-    <div class="parallax-bg">
+    <div class="slant-bg">
       <section id="works" class="section content pt-1">
         <h2>Works</h2>
         <div class="works">
@@ -168,7 +168,7 @@
       </section>
     </div>
 
-    <div class="graph">
+    <div class="section-block">
       <section id="articles" class="section content pt-1">
         <h2>Latest Articles</h2>
         <ul v-if="latestArticles.length > 0" class="articles">
@@ -190,7 +190,7 @@
       </section>
     </div>
 
-    <div class="parallax-bg">
+    <div class="slant-bg slant-bg--last">
       <section id="contact" class="section content">
         <h2>Contact me</h2>
         <div class="contact-container">
