@@ -29,6 +29,7 @@ import remarkZennCard from './utils/markdown/remarkZennCard'
 import remarkZennTweet from './utils/markdown/remarkZennTweet'
 import remarkZennGist from './utils/markdown/remarkZennGist'
 import remarkZennMermaid from './utils/markdown/remarkZennMermaid'
+import remarkLineBreak from './utils/markdown/remarkLineBreak'
 import rehypeAssertNoZennLeftovers from './utils/markdown/rehypeAssertNoZennLeftovers'
 import type { FetchOgpFn } from './utils/markdown/remarkZennCard'
 import type { OgpFailure } from './utils/ogp/fetchOgp'
@@ -167,6 +168,11 @@ const REMARK_ZENN_GIST_PATH = resolve(
 const REMARK_ZENN_MERMAID_PATH = resolve(
   __dirname,
   './utils/markdown/remarkZennMermaid.ts',
+)
+
+const REMARK_LINE_BREAK_PATH = resolve(
+  __dirname,
+  './utils/markdown/remarkLineBreak.ts',
 )
 
 /**
@@ -319,6 +325,9 @@ export default defineNuxtConfig({
         //      `/articles-images/...` に書き換え
         //   8. `remark-math`:           `$...$` / `$$...$$` を math ノードに
         //                               昇格 (後段 rehype-katex が HTML 化)
+        //   9. `remark-line-break`:     段落の中の改行を `<br>` に変換。
+        //      先に変換すると `:::message alert` と `:::details` の本文の
+        //      前後に余分な `<br>` が付くため、最後に置く
         //
         // rehype:
         //   1. `rehype-katex`:                     math ノードを KaTeX HTML に変換
@@ -365,6 +374,11 @@ export default defineNuxtConfig({
           },
           'remark-math': {
             instance: remarkMath,
+            options: {},
+          },
+          'remark-line-break': {
+            instance: remarkLineBreak,
+            src: REMARK_LINE_BREAK_PATH,
             options: {},
           },
         },
