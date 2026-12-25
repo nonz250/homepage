@@ -8,6 +8,7 @@ const MIDDLE_SCROLL_TOP = MAX_SCROLL_TOP / 2
 const JUST_ABOVE_LINE = LINE_OFFSET - 1
 const JUST_BELOW_LINE = LINE_OFFSET + 1
 const SUBPIXEL = 0.5
+const SCROLL_STEP_AT_FULL_ZOOM = 1
 // 拡大率が 50% のとき、画面の 1 画素は 2px になる。
 const SCROLL_STEP_AT_HALF_ZOOM = 2
 const DISTANCES_NEAR_END = [0, 1, 2, 3, 4]
@@ -53,7 +54,7 @@ describe('current heading contract', () => {
 
   function shownWhileScrolling(
     tops: number[],
-    { maxScrollTop = MAX_SCROLL_TOP, step = 1 } = {},
+    { maxScrollTop = MAX_SCROLL_TOP, step = SCROLL_STEP_AT_FULL_ZOOM } = {},
   ) {
     const shown: (string | null)[] = []
     for (let scrollTop = 0; scrollTop <= maxScrollTop; scrollTop += step) {
@@ -122,7 +123,10 @@ describe('current heading contract', () => {
 
   it.each(
     DISTANCES_NEAR_END.flatMap((distance) =>
-      [1, SCROLL_STEP_AT_HALF_ZOOM].map((step) => ({ distance, step })),
+      [SCROLL_STEP_AT_FULL_ZOOM, SCROLL_STEP_AT_HALF_ZOOM].map((step) => ({
+        distance,
+        step,
+      })),
     ),
   )(
     'shows every heading in order when the last heading to reach the line does so $distance px before the end and the reader scrolls by $step px',
