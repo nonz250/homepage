@@ -9,7 +9,7 @@
     @close="finish"
   >
     <figure ref="figure" tabindex="-1" class="figure">
-      <div class="stage" :style="stageStyle">
+      <div :key="index" class="stage" :style="stageStyle">
         <img
           v-if="item.type === 'image'"
           ref="media"
@@ -34,6 +34,31 @@
       />
     </figure>
     <button
+      v-if="hasPrevious"
+      type="button"
+      aria-label="前へ"
+      class="button previous"
+      @click.stop="move(PREVIOUS_STEP)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
+        <path d="M15 4L7 12L15 20" />
+      </svg>
+    </button>
+    <button
+      v-if="hasNext"
+      type="button"
+      aria-label="次へ"
+      class="button next"
+      @click.stop="move(NEXT_STEP)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
+        <path d="M9 4L17 12L9 20" />
+      </svg>
+    </button>
+    <p v-if="zoomables.length > 1" role="status" class="position">
+      {{ index + 1 }} / {{ zoomables.length }}
+    </p>
+    <button
       type="button"
       aria-label="閉じる"
       class="button close"
@@ -49,7 +74,7 @@
 <script setup lang="ts">
 /**
  * 記事の画像と図を、画面に収まる大きさまで広げて表示する。指で広げると、
- * さらに大きくなる。
+ * さらに大きくなる。記事に出てくる順に、前後の画像と図へ移動できる。
  *
  * `data-zoomable` の付いた要素が `container` の中で押されると開く。
  */
@@ -58,6 +83,7 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  ref,
   shallowRef,
   useTemplateRef,
   watch,
@@ -74,6 +100,12 @@ const OPEN_CLASS = 'is-zoom-open'
 const SCROLLBAR_CLASS = 'has-scrollbar'
 const PRESSABLE_SELECTOR = 'img, svg, button'
 const OPEN_KEYS: readonly string[] = ['Enter', ' ']
+const PREVIOUS_STEP = -1
+const NEXT_STEP = 1
+const STEP_BY_KEY: Readonly<Record<string, number>> = {
+  ArrowLeft: PREVIOUS_STEP,
+  ArrowRight: NEXT_STEP,
+}
 
 const props = defineProps<{
   /** 記事の本文の要素 */
@@ -83,6 +115,8 @@ const props = defineProps<{
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const figure = useTemplateRef<HTMLElement>('figure')
 const media = useTemplateRef<HTMLElement>('media')
+const zoomables = shallowRef<readonly HTMLElement[]>([])
+const index = ref(0)
 const item = shallowRef<ZoomItem | null>(null)
 let opener: HTMLElement | null = null
 let lastToggle: MouseEvent | null = null
@@ -97,6 +131,9 @@ const {
   () => dialog.value,
   () => media.value,
 )
+
+const hasPrevious = computed(() => index.value > 0)
+const hasNext = computed(() => index.value < zoomables.value.length - 1)
 
 const stageStyle = computed(() =>
   item.value
@@ -129,10 +166,31 @@ const unlockPage = () => {
   document.documentElement.classList.remove(OPEN_CLASS, SCROLLBAR_CLASS)
 }
 
-const open = async (zoomable: HTMLElement) => {
-  opener = zoomable.querySelector('button') ?? zoomable
+const show = (nextIndex: number) => {
+  const zoomable = zoomables.value[nextIndex]
+  if (!zoomable) {
+    return
+  }
+  index.value = nextIndex
   item.value = readZoomItem(zoomable)
   resetGesture()
+}
+
+const move = async (step: number) => {
+  show(index.value + step)
+  await nextTick()
+  // 端に着くと押したボタンが消え、フォーカスが dialog の外に出る。
+  if (!dialog.value?.contains(document.activeElement)) {
+    figure.value?.focus()
+  }
+}
+
+const open = async (zoomable: HTMLElement) => {
+  opener = zoomable.querySelector('button') ?? zoomable
+  zoomables.value = [
+    ...(props.container?.querySelectorAll<HTMLElement>('[data-zoomable]') ?? []),
+  ]
+  show(zoomables.value.indexOf(zoomable))
   lockPage()
   await nextTick()
   dialog.value?.showModal()
@@ -200,6 +258,16 @@ const openByKey = (event: KeyboardEvent) => {
   }
 }
 
+const moveByKey = (event: KeyboardEvent) => {
+  // Alt や Command と矢印キーの組み合わせは、ブラウザの「戻る」と「進む」に使われる。
+  const hasModifier =
+    event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+  const step = STEP_BY_KEY[event.key]
+  if (item.value && step !== undefined && !hasModifier) {
+    move(step)
+  }
+}
+
 const close = () => {
   dialog.value?.close()
 }
@@ -248,11 +316,15 @@ watch(
 onMounted(() => {
   document.addEventListener('click', ignoreRepeated, true)
   document.addEventListener('keydown', forgetPointer, true)
+  // dialog で受け取らない。WebKit では Tab キーでフォーカスが body に移ることがあり、
+  // dialog にキーの操作が届かなくなる。
+  document.addEventListener('keydown', moveByKey)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', ignoreRepeated, true)
   document.removeEventListener('keydown', forgetPointer, true)
+  document.removeEventListener('keydown', moveByKey)
   unlockPage()
 })
 </script>
@@ -284,6 +356,7 @@ $button-border-width: 2px;
 $button-gap: 8px;
 $button-space: $button-size + $button-gap * 2;
 $icon-size: 24px;
+$position-font-size: 0.875rem;
 $icon-line-width: 2.5;
 $focus-ring-width: 3px;
 $focus-ring-outer-width: $focus-ring-width + 2px;
@@ -415,6 +488,37 @@ $motion-start-scale: 0.95;
 .close {
   top: $button-gap;
   right: $button-gap;
+}
+
+.previous,
+.next {
+  top: calc(50% - #{$button-size * 0.5});
+
+  @media screen and (max-width: size.$breakpoint-mobile) {
+    top: auto;
+    bottom: $button-gap;
+  }
+}
+
+.previous {
+  left: $button-gap;
+}
+
+.next {
+  right: $button-gap;
+}
+
+.position {
+  position: absolute;
+  top: $button-gap;
+  left: $button-gap;
+  margin: 0;
+  padding: 0 $button-gap;
+  // 広げた画像と重なっても読めるようにする。
+  background-color: rgba(color.$black, $background-opacity);
+  font-size: $position-font-size;
+  line-height: $button-size;
+  white-space: nowrap;
 }
 
 .icon {

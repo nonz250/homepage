@@ -25,6 +25,8 @@ const DIAGRAM_SIZE = { width: 300, height: 100 }
 const DIAGRAM_LINK_URL = 'https://example.com/diagram'
 const DIAGRAM_BUTTON_LABEL = '図を拡大する'
 const diagram = (code: string) => ['```mermaid', code, '```'].join('\n')
+const imageNamed = (alt: string) => `![${alt}](${IMAGE_SRC})`
+const THREE_IMAGES = ['1枚目', '2枚目', '3枚目'].map(imageNamed).join('\n\n')
 // キーボードで押したときの detail。Firefox は、リンクを押したときだけ 1 にする。
 const KEYBOARD_CLICK_DETAIL = 0
 const MOUSE_CLICK_DETAIL = 1
@@ -32,6 +34,8 @@ const MOUSE_CLICK_DETAIL = 1
 const PAUSE_MS = 1000
 const DOUBLE_TAP_MS = DOUBLE_TAP_INTERVAL_MS - 1
 const CLOSE_LABEL = '閉じる'
+const PREVIOUS_LABEL = '前へ'
+const NEXT_LABEL = '次へ'
 const VIEWPORT = new DOMRect(0, 0, 400, 800)
 const CENTER = { x: VIEWPORT.width / 2, y: VIEWPORT.height / 2 }
 // 画面の中央から、置いた指までの距離。
@@ -420,6 +424,132 @@ describe('zoom dialog contract', () => {
 
       expect(host.querySelector('dialog')).toBeNull()
       expect(isPageLocked()).toBe(false)
+    })
+  })
+
+  describe('moving between images and diagrams', () => {
+    const shownName = () =>
+      inDialog('.media svg') ? '図' : (inDialog('img')?.getAttribute('alt') ?? null)
+    const position = () => inDialog('[role="status"]')?.textContent?.trim()
+    const openImageNamed = (alt: string) =>
+      press(host.querySelector(`img[alt="${alt}"][role="button"]`))
+
+    it.each([
+      ['1枚目', { previous: false, next: true, position: '1 / 3' }],
+      ['2枚目', { previous: true, next: true, position: '2 / 3' }],
+      ['3枚目', { previous: true, next: false, position: '3 / 3' }],
+    ])('shows the buttons and the position for %s', async (alt, expected) => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed(alt)
+
+      expect({
+        previous: buttonNamed(PREVIOUS_LABEL) !== null,
+        next: buttonNamed(NEXT_LABEL) !== null,
+        position: position(),
+      }).toEqual(expected)
+    })
+
+    it('shows neither buttons nor the position for a single image', async () => {
+      await openArticle(`${IMAGE}\n\n${LINKED_IMAGE}`)
+      await press(imageInArticle())
+
+      expect(buttonNamed(PREVIOUS_LABEL)).toBeNull()
+      expect(buttonNamed(NEXT_LABEL)).toBeNull()
+      expect(position()).toBeUndefined()
+    })
+
+    it('moves with the buttons without closing', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await press(buttonNamed(NEXT_LABEL))
+      expect(shownName()).toBe('2枚目')
+
+      await press(buttonNamed(PREVIOUS_LABEL))
+      expect(shownName()).toBe('1枚目')
+    })
+
+    it.each([
+      ['the next image', '2枚目', 'ArrowRight', '3枚目'],
+      ['the previous image', '2枚目', 'ArrowLeft', '1枚目'],
+      ['nowhere from the last image', '3枚目', 'ArrowRight', '3枚目'],
+      ['nowhere from the first image', '1枚目', 'ArrowLeft', '1枚目'],
+    ])('moves to %s with an arrow key', async (_, from, key, to) => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed(from)
+      await pressKey(document.body, key)
+
+      expect(shownName()).toBe(to)
+    })
+
+    it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])(
+      'leaves an arrow key pressed with %s to the browser',
+      async (modifier) => {
+        await openArticle(THREE_IMAGES)
+        await openImageNamed('2枚目')
+        await pressKey(document.body, 'ArrowLeft', { [modifier]: true })
+
+        expect(shownName()).toBe('2枚目')
+      },
+    )
+
+    it('does not open with an arrow key', async () => {
+      await openArticle(THREE_IMAGES)
+      await pressKey(imageInArticle(), 'ArrowRight')
+
+      expect(dialog()).toBeNull()
+    })
+
+    it('follows the order of the article and skips linked images', async () => {
+      await openArticle(
+        [
+          imageNamed('最初'),
+          `[${imageNamed('リンク付き')}](https://example.com/)`,
+          diagram(FLOWCHART),
+          `:::details 補足\n${imageNamed('補足の中')}\n:::`,
+        ].join('\n\n'),
+      )
+      await vi.dynamicImportSettled()
+      await nextTick()
+      await openImageNamed('最初')
+
+      const names = [shownName()]
+      while (buttonNamed(NEXT_LABEL)) {
+        await press(buttonNamed(NEXT_LABEL))
+        names.push(shownName())
+      }
+      expect(names).toEqual(['最初', '図', '補足の中'])
+    })
+
+    it('returns to the image pressed first when closed after moving', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await press(buttonNamed(NEXT_LABEL))
+      await press(buttonNamed(CLOSE_LABEL))
+
+      expect(document.activeElement?.getAttribute('alt')).toBe('1枚目')
+    })
+
+    it('keeps the focus on the button until it disappears at the end', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      buttonNamed(NEXT_LABEL)!.focus()
+      await press(buttonNamed(NEXT_LABEL))
+      expect(document.activeElement).toBe(buttonNamed(NEXT_LABEL))
+
+      await press(buttonNamed(NEXT_LABEL))
+      await nextTick()
+      expect(buttonNamed(NEXT_LABEL)).toBeNull()
+      expect(document.activeElement).toBe(inDialog('figure'))
+    })
+
+    it('shows the next image at its original size', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      layOutDialog()
+      await spreadFingers()
+      await press(buttonNamed(NEXT_LABEL))
+
+      expect(shownTransform()).toEqual({ scale: 1, x: 0, y: 0 })
     })
   })
 
