@@ -15,6 +15,7 @@
  *   - `ZennEmbedCodePen.vue`         ⇄ `zenn-embed-code-pen`
  *   - `ZennEmbedCodeSandbox.vue`     ⇄ `zenn-embed-code-sandbox`
  *   - `ZennEmbedStackBlitz.vue`      ⇄ `zenn-embed-stack-blitz`
+ *   - `ZennHtmlEmbed.vue`            ⇄ `zenn-html-embed`
  *
  * 注意: `scule.kebabCase('ZennEmbedYouTube')` は `zenn-embed-you-tube` を返す
  * (連続大文字 `YT` が `Y`+`T` の単語境界として分割される) 仕様のため、
@@ -76,6 +77,11 @@ export const ZENN_EMBED_CARD_TAG = 'zenn-embed-card'
  * `rehypeAssertNoZennLeftovers` が build fail させる。
  */
 export const ZENN_MERMAID_TAG = 'zenn-mermaid'
+
+/**
+ * ` ```html-embed ... ``` ` コードフェンスを変換した先の MDC コンポーネントタグ名。
+ */
+export const ZENN_HTML_EMBED_TAG = 'zenn-html-embed'
 
 /**
  * `@[tweet](URL)` 埋め込み記法を変換した先の MDC コンポーネントタグ名。

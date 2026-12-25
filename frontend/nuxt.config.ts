@@ -30,6 +30,7 @@ import remarkZennEmbed from './utils/markdown/remarkZennEmbed'
 import remarkZennCard from './utils/markdown/remarkZennCard'
 import remarkZennTweet from './utils/markdown/remarkZennTweet'
 import remarkZennGist from './utils/markdown/remarkZennGist'
+import remarkZennHtmlEmbed from './utils/markdown/remarkZennHtmlEmbed'
 import remarkZennMermaid from './utils/markdown/remarkZennMermaid'
 import remarkZennCodeBlock from './utils/markdown/remarkZennCodeBlock'
 import remarkLineBreak from './utils/markdown/remarkLineBreak'
@@ -167,6 +168,11 @@ const REMARK_ZENN_TWEET_PATH = resolve(
 const REMARK_ZENN_GIST_PATH = resolve(
   __dirname,
   './utils/markdown/remarkZennGist.ts',
+)
+
+const REMARK_ZENN_HTML_EMBED_PATH = resolve(
+  __dirname,
+  './utils/markdown/remarkZennHtmlEmbed.ts',
 )
 
 /**
@@ -341,18 +347,21 @@ export default defineNuxtConfig({
         //      昇格 (Twitter/X URL から Tweet ID 抽出 + バリデーション)
         //   6. `remark-zenn-gist`:      `@[gist](url)` を `zenn-embed-gist` に
         //      昇格 (Gist URL から user/id 抽出 + バリデーション)
-        //   7. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
+        //   7. `remark-zenn-html-embed`: ` ```html-embed ` コードフェンスを
+        //      `<zenn-html-embed>` に昇格 (使えない URL と大きさは build fail)
+        //   8. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
         //      `<zenn-mermaid>` MDC コンポーネントに昇格 (クライアント側で
         //      動的 import して描画)
-        //   8. `remark-zenn-code-block`: コードブロックの言語指定から
+        //   9. `remark-zenn-code-block`: コードブロックの言語指定から
         //      ファイル名と差分の指定を取り出し、ファイル名があれば
-        //      `<zenn-code-block>` で包む。`mermaid` の図を対象にしないよう、
+        //      `<zenn-code-block>` で包む。`html-embed` と `mermaid` の図を
+        //      対象にしないよう、`remark-zenn-html-embed` と
         //      `remark-zenn-mermaid` の後に置く
-        //   9. `remark-zenn-image`:     Zenn の `/images/...` を
+        //  10. `remark-zenn-image`:     Zenn の `/images/...` を
         //      `/articles-images/...` に書き換え
-        //  10. `remark-math`:           `$...$` / `$$...$$` を math ノードに
+        //  11. `remark-math`:           `$...$` / `$$...$$` を math ノードに
         //                               昇格 (後段 rehype-katex が HTML 化)
-        //  11. `remark-line-break`:     段落の中の改行を `<br>` に変換。
+        //  12. `remark-line-break`:     段落の中の改行を `<br>` に変換。
         //      先に変換すると `:::message alert` と `:::details` の本文の
         //      前後に余分な `<br>` が付くため、最後に置く
         //
@@ -393,6 +402,11 @@ export default defineNuxtConfig({
           'remark-zenn-gist': {
             instance: remarkZennGist,
             src: REMARK_ZENN_GIST_PATH,
+            options: {},
+          },
+          'remark-zenn-html-embed': {
+            instance: remarkZennHtmlEmbed,
+            src: REMARK_ZENN_HTML_EMBED_PATH,
             options: {},
           },
           'remark-zenn-mermaid': {
