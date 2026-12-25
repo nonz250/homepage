@@ -152,8 +152,9 @@ useHead({
   line-height: 1.8;
   color: color.$black;
 
-  // Markdown ヘディング (h2〜h6) の共通設定。
+  // Markdown ヘディング (h1〜h6) の共通設定。
   // ID アンカーで遷移した際、固定ヘッダの下に隠れないよう scroll-margin-top を確保する。
+  :deep(h1),
   :deep(h2),
   :deep(h3),
   :deep(h4),
@@ -170,6 +171,8 @@ useHead({
   // TOC からのジャンプを成立させる。既定だとブラウザのリンク色 (青系・下線) が
   // 出てしまい「見出しがリンクのまま」に見えるので、親ヘディングのスタイルを
   // そのまま継承させ、ホバー時のみ控えめにリンク性を示す。
+  // h1 には挿入されないが、原稿に書いたリンクの見た目を h2〜h6 とそろえる。
+  :deep(h1 a),
   :deep(h2 a),
   :deep(h3 a),
   :deep(h4 a),
@@ -183,6 +186,11 @@ useHead({
       text-decoration: underline;
       text-underline-offset: typography.$article-heading-anchor-hover-underline-offset;
     }
+  }
+
+  :deep(h1) {
+    margin-top: typography.$article-heading-margin-top-h1;
+    font-size: typography.$article-heading-font-size-h1;
   }
 
   :deep(h2) {
@@ -224,6 +232,10 @@ useHead({
 
   // モバイル幅では各ヘディングをやや縮小し、画面占有を抑えつつ階層感は保つ。
   @media screen and (max-width: 600px) {
+    :deep(h1) {
+      font-size: typography.$article-heading-font-size-mobile-h1;
+    }
+
     :deep(h2) {
       font-size: typography.$article-heading-font-size-mobile-h2;
     }
@@ -252,7 +264,59 @@ useHead({
   :deep(ul),
   :deep(ol) {
     margin: 1rem 0;
-    padding-left: 1.5rem;
+    padding-left: typography.$article-list-indent;
+  }
+
+  :deep(li),
+  :deep(li > ul),
+  :deep(li > ol) {
+    margin: typography.$article-list-item-gap 0;
+  }
+
+  :deep(.task-list-item > input) {
+    appearance: none;
+    position: relative;
+    width: typography.$article-task-checkbox-size;
+    height: typography.$article-task-checkbox-size;
+    margin: 0;
+    border: typography.$article-task-checkbox-border-width solid color.$lnk-black;
+    background-color: color.$white;
+    font: inherit;
+    vertical-align: middle;
+    // 付けないと、背景を印刷しない設定のときに黒い地が消え、チェックの印が見えなくなる。
+    print-color-adjust: exact;
+
+    &:checked {
+      border-color: color.$black;
+      background-color: color.$black;
+
+      &::after {
+        content: "";
+        position: absolute;
+        // 45 度に回したチェックの印は下が重く見えるので、中央より少し上に置く。
+        inset: 0 0 typography.$article-task-check-line-width;
+        width: typography.$article-task-check-width;
+        height: typography.$article-task-check-height;
+        margin: auto;
+        box-sizing: content-box;
+        border: solid color.$white;
+        border-width: 0 typography.$article-task-check-line-width
+          typography.$article-task-check-line-width 0;
+        transform: rotate(45deg);
+      }
+    }
+  }
+
+  :deep(ul > .task-list-item) {
+    position: relative;
+    list-style: none;
+  }
+
+  // 文字の流れの中に置くと、input の後ろの空白の幅だけ、1 行目の文字が 2 行目より右にずれる。
+  :deep(ul > .task-list-item > input) {
+    position: absolute;
+    top: calc((1lh - #{typography.$article-task-checkbox-size}) / 2);
+    left: calc(typography.$article-task-checkbox-offset * -1);
   }
 
   :deep(pre) {
