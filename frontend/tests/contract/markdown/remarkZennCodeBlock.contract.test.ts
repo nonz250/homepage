@@ -6,11 +6,12 @@ import {
 import { bundledLanguages } from 'shiki'
 import { describe, expect, it } from 'vitest'
 import { CODE_THEME } from '../../../constants/codeTheme'
+import mdcConfig from '../../../mdc.config'
 import remarkZennCodeBlock from '../../../utils/markdown/remarkZennCodeBlock'
 import remarkZennMermaid from '../../../utils/markdown/remarkZennMermaid'
 
 /**
- * コードブロックのファイル名の契約テスト。
+ * コードブロックのファイル名と差分の契約テスト。
  *
  * 色分けの結果まで確かめるため、サイトと同じパーサーに、サイトと同じ
  * 色分けの処理を渡す。
@@ -22,6 +23,7 @@ const { js, ts, html, bash, yaml } = bundledLanguages
 
 const highlighter = createShikiHighlighter({
   bundledLangs: { js, ts, html, bash, yaml },
+  getMdcConfigs: async () => [mdcConfig],
 })
 
 function parse(markdown: string, { convertsCodeBlocks = true } = {}) {
@@ -66,6 +68,22 @@ function textOf(nodes: readonly ParsedNode[]): string {
 }
 
 const fence = (info: string, code: string) => `\`\`\`${info}\n${code}\n\`\`\``
+
+const DIFF_CLASSES = ['diff-add', 'diff-remove', 'diff-hunk']
+
+function readLines(pre: ParsedElement | undefined) {
+  return listElements(pre?.children ?? [])
+    .filter(({ props }) => classesOf(props).includes('line'))
+    .map((line) => ({
+      kind: classesOf(line.props).find((name) => DIFF_CLASSES.includes(name)),
+      text: textOf(line.children).replace(/\n$/, ''),
+      tokens: line.children,
+    }))
+}
+
+function classesOf(props: ParsedElement['props']): string[] {
+  return [props?.class ?? props?.className ?? []].flat().join(' ').split(' ')
+}
 
 async function render(info: string, code: string) {
   const { body } = await parse(fence(info, code))
@@ -134,6 +152,117 @@ describe('remarkZennCodeBlock contract', () => {
 
       expect(block?.props?.filename).toBe('foo.js')
       expect(textOf(block?.children ?? []).trimEnd()).toBe(JS_CODE)
+    })
+  })
+
+  describe('diff', () => {
+    it.each([
+      'diff js:fooBar.js',
+      'js diff:fooBar.js',
+    ])('of %j has the filename, the line colors and the highlighting', async (info) => {
+      const { filename, pre } = await render(info, `+${JS_CODE}`)
+      const plain = await render('js', JS_CODE)
+      const [line] = readLines(pre)
+      const [plainLine] = readLines(plain.pre)
+      const [prefix, ...tokens] = line?.tokens ?? []
+
+      expect(filename).toBe('fooBar.js')
+      expect(line?.kind).toBe('diff-add')
+      expect(textOf(prefix ? [prefix] : [])).toBe('+')
+      expect(tokens).toEqual(plainLine?.tokens)
+    })
+
+    it.each([
+      'diff',
+      'diff text',
+      'diff ruby',
+      'diff:foo.txt',
+      'diff js',
+      'js diff',
+    ])('of %j marks the added and removed lines', async (info) => {
+      const { pre } = await render(info, '@@ -1,2 +1,2 @@\n-a\n+b\n c')
+
+      expect(classesOf(pre?.props)).toContain('diff-block')
+      expect(readLines(pre).map(({ kind }) => kind)).toEqual([
+        'diff-hunk',
+        'diff-remove',
+        'diff-add',
+        undefined,
+      ])
+    })
+
+    it.each([
+      ['only the mark', '+'],
+      ['only the @@ line', '@@ -1 +1 @@'],
+      ['marks without code', '+\n-'],
+      ['one line', '+a'],
+      ['blank lines', '+a\n\n \n-b'],
+      ['a line with only the mark in the middle', ' a\n+\n b'],
+      ['indentation', '     a\n+    b\n-  c'],
+      ['a file header', '--- a/foo\n+++ b/foo\n@@ -1 +1 @@ main'],
+      ['no marks', 'a\nb'],
+      ['no code', ''],
+    ])('keeps the text of %s', async (_, code) => {
+      const { pre } = await render('diff js', code)
+
+      expect(
+        readLines(pre)
+          .map(({ text }) => text)
+          .join('\n'),
+      ).toBe(code)
+    })
+
+    it.each([
+      ['bash', '- ', 'npm ci'],
+      ['yaml', '- ', 'key: 1'],
+      ['js', '+', JS_CODE],
+      ['js', ' ', JS_CODE],
+    ])('of %s highlights the code after %j as usual', async (lang, mark, code) => {
+      const colorsOf = (pre: ParsedElement | undefined) =>
+        listElements(pre?.children ?? []).flatMap(({ props, children }) =>
+          props?.style ? [[props.style, textOf(children).trim()]] : [],
+        )
+      const diff = await render(`diff ${lang}`, `${mark}${code}`)
+      const plain = await render(lang, code)
+
+      expect(colorsOf(plain.pre)).not.toHaveLength(0)
+      expect(colorsOf(diff.pre)).toEqual(colorsOf(plain.pre))
+    })
+
+    it('does not mark the lines that start with < or >', async () => {
+      const { pre } = await render('diff html', '<p>\n>')
+
+      expect(readLines(pre).map(({ kind }) => kind)).toEqual([
+        undefined,
+        undefined,
+      ])
+    })
+
+    it('does not mix the lines of two blocks', async () => {
+      const { body } = await parse(
+        `${fence('diff js', '+a\n b')}\n\n${fence('diff js', ' a\n-b')}`,
+      )
+      const blocks = listElements(body.children).filter(
+        ({ tag }) => tag === 'pre',
+      )
+
+      expect(
+        blocks.map((pre) => readLines(pre).map(({ kind }) => kind)),
+      ).toEqual([
+        ['diff-add', undefined],
+        [undefined, 'diff-remove'],
+      ])
+    })
+
+    it('does not mark the lines of an ordinary block', async () => {
+      const { pre, text } = await render('js', '+a\n-b')
+
+      expect(classesOf(pre?.props)).not.toContain('diff-block')
+      expect(readLines(pre).map(({ kind }) => kind)).toEqual([
+        undefined,
+        undefined,
+      ])
+      expect(text).toBe('+a\n-b')
     })
   })
 

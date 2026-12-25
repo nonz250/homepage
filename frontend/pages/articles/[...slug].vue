@@ -372,7 +372,7 @@ useHead({
   }
 
   :deep(pre) {
-    padding: 1rem;
+    padding: typography.$article-code-block-padding;
     overflow-x: auto;
     background-color: rgba(0, 0, 0, 0.05);
     font-size: 0.9rem;
@@ -384,6 +384,44 @@ useHead({
   :deep(code) {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     word-break: break-word;
+  }
+
+  :deep(.diff-block) {
+    padding-right: 0;
+    padding-left: 0;
+
+    // 幅を最も長い行にそろえないと、横にスクロールしたときに行の地の色が途中で切れる。
+    > code {
+      display: block;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .line {
+      padding: 0 typography.$article-code-block-padding;
+    }
+
+    .diff-add,
+    .diff-remove {
+      padding-left: calc(
+        #{typography.$article-code-block-padding} - #{typography.$article-diff-line-width}
+      );
+      border-left: typography.$article-diff-line-width solid;
+    }
+
+    .diff-add {
+      border-left-color: color.$diff-add-line;
+      background-color: color.$diff-add;
+    }
+
+    .diff-remove {
+      border-left-color: color.$diff-remove-line;
+      background-color: color.$diff-remove;
+    }
+
+    .diff-hunk {
+      color: color.$lnk-black;
+    }
   }
 
   :deep(code:not(pre > code, :is(h1, h2, h3, h4, h5, h6) *)) {

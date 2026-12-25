@@ -335,7 +335,8 @@ export default defineNuxtConfig({
         //   6. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
         //      `<zenn-mermaid>` MDC コンポーネントに昇格 (クライアント側で
         //      動的 import して描画)
-        //   7. `remark-zenn-code-block`: ファイル名の付いたコードブロックを
+        //   7. `remark-zenn-code-block`: コードブロックの言語指定から
+        //      ファイル名と差分の指定を取り出し、ファイル名があれば
         //      `<zenn-code-block>` で包む。`mermaid` の図を対象にしないよう、
         //      `remark-zenn-mermaid` の後に置く
         //   8. `remark-zenn-image`:     Zenn の `/images/...` を

@@ -1,11 +1,12 @@
 /**
- * Zenn の書き方でファイル名を付けたコードブロックを、`ZennCodeBlock` で包む
- * remark プラグイン。
+ * Zenn の書き方の言語指定を、言語名、ファイル名、差分かどうかに分ける remark
+ * プラグイン。ファイル名があれば `ZennCodeBlock` で包む。
  */
 import { SKIP, visit } from 'unist-util-visit'
 import type { Code, Parent, Root } from 'mdast'
 import { ZENN_CODE_BLOCK_TAG } from '../../constants/zenn-mdc'
 import { FILENAME_SEPARATOR, parseCodeFenceInfo } from './parseCodeFenceInfo'
+import { DIFF_META } from './shikiDiffLines'
 
 interface ContainerComponentNode extends Parent {
   type: 'containerComponent'
@@ -20,16 +21,21 @@ declare module 'mdast' {
   }
 }
 
+const PLAIN_TEXT_LANGUAGE = 'text'
+
+// 言語が無いか text だと @nuxtjs/mdc が色分けの処理を飛ばし、行の要素が作られない。
+const PLAIN_DIFF_LANGUAGE = 'diff'
+
 export default function remarkZennCodeBlock() {
   return (tree: Root): void => {
     visit(tree, 'code', (node: Code, index, parent) => {
       const info = [node.lang, node.meta].filter(Boolean).join(' ')
       const { language, filename, isDiff } = parseCodeFenceInfo(info)
-      if (isDiff || !info.includes(FILENAME_SEPARATOR)) {
+      if (!isDiff && !info.includes(FILENAME_SEPARATOR)) {
         return
       }
-      node.lang = language
-      node.meta = null
+      node.lang = isDiff ? toDiffLanguage(language) : language
+      node.meta = isDiff ? DIFF_META : null
       if (filename === null || parent === undefined || index === undefined) {
         return
       }
@@ -37,6 +43,12 @@ export default function remarkZennCodeBlock() {
       return SKIP
     })
   }
+}
+
+function toDiffLanguage(language: string | null): string {
+  return language === null || language === PLAIN_TEXT_LANGUAGE
+    ? PLAIN_DIFF_LANGUAGE
+    : language
 }
 
 /**
