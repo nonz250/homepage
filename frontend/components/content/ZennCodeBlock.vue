@@ -24,11 +24,14 @@ $filename-font-size: 0.8rem;
 $filename-line-height: 1.5;
 $slant-width: 1.4rem;
 $header-line-width: 2px;
+$header-line-overlap: 1px;
 
 .code-block {
   margin: $block-margin 0;
 
   > :deep(pre) {
+    // 付けないと、色を強制する表示で、見出しの地が線の上に重なって線が細くなる。
+    position: relative;
     margin: 0;
     border-top: $header-line-width solid color.$footer;
   }
@@ -50,10 +53,17 @@ $header-line-width: 2px;
   &::before {
     content: "";
     position: absolute;
-    inset: 0;
+    // 重ねないと、見出しの高さの端数のため、Chromium で線との間に明るい線が出る。
+    inset: 0 0 (-$header-line-overlap);
     z-index: -1;
     background-color: color.$footer;
-    clip-path: polygon(0 0, calc(100% - #{$slant-width}) 0, 100% 100%, 0 100%);
+    clip-path: polygon(
+      0 0,
+      calc(100% - #{$slant-width}) 0,
+      100% calc(100% - #{$header-line-overlap}),
+      100% 100%,
+      0 100%
+    );
     // 付けないと、背景を印刷しない設定のときに白い文字だけが残り、ファイル名が読めなくなる。
     print-color-adjust: exact;
   }
