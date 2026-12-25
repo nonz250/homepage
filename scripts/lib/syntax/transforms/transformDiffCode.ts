@@ -14,7 +14,7 @@ import { visit } from 'unist-util-visit'
 const DIFF_KEYWORD = 'diff'
 const FILENAME_SEPARATOR = ':'
 const WHITESPACE_PATTERN = /\s+/
-const FIRST_WHITESPACE_PATTERN = /\s+(.*)/
+const FIRST_WHITESPACE_PATTERN = /[ \t]+(.*)/
 
 /** Qiita の `diff_<言語名>` に使える言語名の形式。 */
 const DIFF_META_LANG_PATTERN = /^[A-Za-z0-9+#_-]+$/

@@ -860,6 +860,8 @@ describe('コードブロックの言語指定', () => {
     ['diff:foo.js', 'diff:foo.js'],
     ['js:fooBar.js', 'js:fooBar.js'],
     ['js:foo bar.js', 'js:foo bar.js'],
+    ['js:議事録\u30001.js', 'js:議事録\u30001.js'],
+    ['diff js:議事録\u30001.js', 'diff_js:議事録\u30001.js'],
     ['js:', 'js:'],
     ['js :foo.js', 'js:foo.js'],
     ['js: foo.js', 'js:foo.js'],
