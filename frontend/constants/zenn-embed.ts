@@ -200,3 +200,28 @@ export const GIST_URL_HOST = 'gist.github.com'
  * CSP の `script-src` に許可する origin としても参照する (Batch D)。
  */
 export const GIST_EMBED_ORIGIN = 'https://gist.github.com'
+
+/**
+ * HTML と CSS を図として表示するコードブロックの言語名。
+ */
+export const HTML_EMBED_CODE_LANGUAGE = 'html-embed'
+
+const BYTES_PER_KILOBYTE = 1024
+
+/**
+ * `html-embed` の 1 つに書ける大きさの上限 (KB)。Zenn の上限と同じ値にする。
+ */
+export const HTML_EMBED_MAX_KILOBYTES = 50
+
+/**
+ * `html-embed` の 1 つに書ける大きさの上限 (UTF-8 のバイト数)。
+ */
+export const HTML_EMBED_MAX_BYTES = HTML_EMBED_MAX_KILOBYTES * BYTES_PER_KILOBYTE
+
+/**
+ * `html-embed` の枠の高さの上限。Zenn の上限と同じ値にする。
+ *
+ * 上限を外さない。`min-height: 100vh` に余白を足した中身では、枠を高くするたびに
+ * 中身も高くなり、枠が伸び続ける。
+ */
+export const HTML_EMBED_MAX_HEIGHT_PX = 500

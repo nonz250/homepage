@@ -222,3 +222,8 @@ export const UNSUPPORTED_ZENN_EMBED_NAMES = [
  * children 先行 text が末尾 `@` を持つかどうかの判定で参照するセンチネル。
  */
 export const EMBED_DIRECTIVE_SENTINEL = '@'
+
+/**
+ * HTML と CSS を図として表示する、Zenn のコードブロックの言語名。
+ */
+export const HTML_EMBED_CODE_LANGUAGE = 'html-embed'
