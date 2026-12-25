@@ -29,9 +29,6 @@ interface Range {
  */
 const MATH_PATTERN =
   /(?<![\\$])(?:\$\$(?!\$)[\s\S]+?\$\$|\$(?![$`])(?:[^$\n\\]|\\.)+?\$)/g
-const CODE_PATTERN = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g
-const INLINE_FOOTNOTE_PATTERN = /(?<!\\)\^\[[^\]]*\]/
-const FOOTNOTE_IDENTIFIER_PREFIX = '^'
 const NON_LINE_ENDING_PATTERN = /[^\r\n]/g
 const MASK = ' '
 
@@ -39,31 +36,10 @@ export function rejectUnconvertibleInlineFootnote(
   tree: Root,
   { source }: RejectUnconvertibleInlineFootnoteOptions,
 ): void {
-  rejectInDefinition(tree, source)
   visit(tree, ['paragraph', 'heading'], (block) => {
     const footnotes = listOutermostFootnotes(block)
     if (footnotes.length > 0) {
       rejectInMath(footnotes, maskExceptText(block, source), rangeOf(block))
-    }
-  })
-}
-
-/**
- * remark-parse は、内容に空白の無い `[^1]: 内容` の行をリンクの定義として読む。
- * 内容の中の `^[ ]` は構文木に現れず、変換されずに投稿される。
- */
-function rejectInDefinition(tree: Root, source: string): void {
-  visit(tree, 'definition', (definition) => {
-    if (!definition.identifier.startsWith(FOOTNOTE_IDENTIFIER_PREFIX)) {
-      return
-    }
-    const { start, end } = rangeOf(definition)
-    const text = source.slice(start, end).replace(CODE_PATTERN, '')
-    if (INLINE_FOOTNOTE_PATTERN.test(text)) {
-      throw createInlineFootnoteError(
-        definition,
-        '[^名前] の脚注の内容に書いた ^[ ] は、Qiita の脚注に変換できません。',
-      )
     }
   })
 }

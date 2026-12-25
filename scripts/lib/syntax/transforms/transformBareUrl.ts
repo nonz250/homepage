@@ -1,4 +1,4 @@
-import type { Paragraph, Root } from 'mdast'
+import type { FootnoteDefinition, Paragraph, Root } from 'mdast'
 import { EXIT, visit } from 'unist-util-visit'
 
 /**
@@ -12,12 +12,21 @@ import { EXIT, visit } from 'unist-util-visit'
 const BARE_URL_PATTERN = /^https?:\/\/[!-;=-~]+$/i
 
 export function transformBareUrl(tree: Root, source: string): void {
-  tree.children = tree.children.map((child) => {
+  keepBareUrls(tree, source)
+  visit(tree, 'footnoteDefinition', (definition) => {
+    keepBareUrls(definition, source)
+  })
+}
+
+function keepBareUrls(parent: Root | FootnoteDefinition, source: string): void {
+  parent.children.forEach((child, index) => {
     if (child.type !== 'paragraph' || hasImage(child)) {
-      return child
+      return
     }
     const text = readParagraphText(child, source).trim()
-    return BARE_URL_PATTERN.test(text) ? { type: 'html', value: text } : child
+    if (BARE_URL_PATTERN.test(text)) {
+      parent.children[index] = { type: 'html', value: text }
+    }
   })
 }
 

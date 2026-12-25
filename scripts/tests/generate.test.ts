@@ -235,6 +235,18 @@ function generate(repo: string): GeneratorResult {
   })
 }
 
+function generateWithBody(body: string): string {
+  const repo = createRepo()
+  writeSource(repo, { topics: ['ai'], images: [], body })
+  commitAll(repo)
+  generate(repo)
+  return repo
+}
+
+function convertBody(body: string): string {
+  return matter(read(generateWithBody(body), QIITA_PATH)).content.trim()
+}
+
 function runInRepo(
   repo: string,
   [command, script, ...args]: readonly [string, string, ...string[]],
@@ -787,18 +799,6 @@ describe('投稿済みの記事', () => {
 })
 
 describe('文の中に書く脚注', () => {
-  function generateWithBody(body: string): string {
-    const repo = createRepo()
-    writeSource(repo, { topics: ['ai'], images: [], body })
-    commitAll(repo)
-    generate(repo)
-    return repo
-  }
-
-  function convertBody(body: string): string {
-    return matter(read(generateWithBody(body), QIITA_PATH)).content.trim()
-  }
-
   it('[^1] と混ぜて書いても、どちらも Qiita の脚注の形になる', () => {
     assert.equal(
       convertBody('あ^[一]い[^1]う^[三]\n\n[^1]: 二'),
@@ -1092,11 +1092,6 @@ describe('文の中に書く脚注', () => {
       footnote: '^[$x^[2]$]',
       reason: '\\$ で囲んだ中',
     },
-    {
-      label: '[^1] の内容に書いた脚注',
-      footnote: '[^1]: 内容^[補足]',
-      reason: '\\[\\^名前\\] の脚注の内容',
-    },
   ]) {
     it(`${label}は、行番号と理由のわかるエラーになる`, () => {
       assert.throws(
@@ -1127,6 +1122,290 @@ describe('文の中に書く脚注', () => {
     assert.equal(
       matter(read(repo, ZENN_PATH)).content,
       matter(read(repo, SOURCE_PATH)).content,
+    )
+  })
+})
+
+describe('[^名前] の組で書く脚注', () => {
+  for (const { label, content, expected = content } of [
+    { label: '半角の空白', content: '内容 です' },
+    { label: '空白を含むリンク', content: '[名 前](https://example.com/a_b) です' },
+    { label: '空白の無いリンク', content: '[名前](https://example.com/a_b)' },
+    { label: '太字', content: '内容 **太 字** です' },
+    { label: '文の中のコード', content: '内容 `a_b c` です' },
+    { label: '数式', content: '$x_1$ です', expected: '$`x_1`$ です' },
+    { label: '2 行の文', content: '一行目 です\n二行目 です' },
+    { label: '2 つの段落', content: '一段落目 です\n\n    二段落目 です' },
+    {
+      label: '箇条書きとコードブロック',
+      content:
+        '内容 です\n\n    - 一 つ\n    - 二 つ\n\n    ```js\n    const a = 1\n\n    a_b()\n    ```',
+    },
+    {
+      label: '記号を含む URL',
+      content: 'https://example.com/a_b?x=1&y=2',
+    },
+    {
+      label: '文と URL',
+      content: '公式ドキュメント https://example.com/a_b?x=1&y=2 です',
+    },
+    {
+      label: '文に空白なしで続く URL',
+      content: '公式ドキュメント：https://example.com/a_b',
+    },
+    {
+      label: '2 つの URL',
+      content: 'https://example.com/a_b と https://example.com/c_d',
+    },
+    { label: 'URL の次の行の文', content: 'https://example.com/a_b\n後ろの文' },
+    { label: '文の次の行の URL', content: '前の文\nhttps://example.com/a_b' },
+    {
+      label: '太字の中の文と URL',
+      content: '**参照：https://example.com/a_b**',
+    },
+    {
+      label: '\\ を付けた記号のある URL',
+      content: '参照 https://example.com/\\*a\\* です',
+    },
+    {
+      label: 'URL の直後の数式',
+      content: '参照 https://example.com/a_b$x_1$',
+      expected: '参照 https://example.com/a_b$`x_1`$',
+    },
+    {
+      label: 'URL を含む数式',
+      content: '$\\href{https://example.com/a_b}{x}$ です',
+      expected: '$`\\href{https://example.com/a_b}{x}`$ です',
+    },
+    {
+      label: '強調の中の、_ を含む URL',
+      content: '*参照 https://example.com/a_/b* です',
+      expected: '_参照 https://example.com/a\\_/b_ です',
+    },
+    { label: '打ち消し線', content: '~~打消~~' },
+    { label: '空白を含む打ち消し線', content: '~~打 消~~ です' },
+  ]) {
+    it(`内容に書いた${label}が、脚注のまま出る`, () => {
+      const toBody = (text: string) => `本文です[^1]。\n\n[^1]: ${text}\n\n後の段落`
+
+      assert.equal(convertBody(toBody(content)), toBody(expected))
+    })
+  }
+
+  for (const { label, body } of [
+    {
+      label: '2 か所から参照した脚注',
+      body: 'あ[^1]い[^1]\n\n[^1]: 内容 です',
+    },
+    {
+      label: '名前に大文字を含む脚注',
+      body: 'あ[^Note]\n\n[^Note]: 内容 です',
+    },
+    {
+      label: '引用の中に書いた、内容が URL だけの脚注',
+      body: '> あ[^1]\n>\n> [^1]: https://example.com/a_b',
+    },
+    {
+      label: '! の後ろに書いた脚注',
+      body: 'すごい![^1]\n\n[^1]: 内容 です',
+    },
+  ]) {
+    it(`${label}は、原稿と同じ形で出る`, () => {
+      assert.equal(convertBody(body), body)
+    })
+  }
+
+  for (const { label, content } of [
+    { label: '空白の無い文', content: '内容' },
+    { label: '全角の空白', content: '内容　です' },
+    { label: '引用符で囲んだ文字', content: '内容 "題 名"' },
+    { label: '\\ を付けた ~', content: '\\~~文~~' },
+  ]) {
+    it(`内容に書いた${label}が、変わらずに出る`, () => {
+      const body = `あ[^1]\n\n[^1]: ${content}`
+
+      assert.equal(convertBody(body), body)
+    })
+  }
+
+  it('内容の無い脚注があっても、生成が成功する', () => {
+    const body = 'あ[^1]\n\n[^1]:'
+
+    assert.equal(convertBody(body), body)
+  })
+
+  for (const { label, body } of [
+    { label: '文の中のコード', body: '`[^1]` と `[^1]: 内容 です`' },
+    { label: 'コードブロック', body: '```md\nあ[^1]\n\n[^1]: 内容 です\n```' },
+  ]) {
+    it(`同じ名前の脚注があっても、${label}に書いた [^1] は変わらない`, () => {
+      const bodyWithFootnote = `あ[^1]\n\n${body}\n\n[^1]: 内容 です`
+
+      assert.equal(convertBody(bodyWithFootnote), bodyWithFootnote)
+    })
+  }
+
+  for (const { label, body, expected } of [
+    { label: '[^1]', body: '本文[^1]です', expected: '本文\\[^1]です' },
+    {
+      label: '正規表現',
+      body: '[^a-z] と [^0-9]+',
+      expected: '\\[^a-z] と \\[^0-9]+',
+    },
+  ]) {
+    it(`対応する内容が無い${label}は、脚注にならず文字のまま表示される形で出る`, () => {
+      assert.equal(convertBody(body), expected)
+    })
+  }
+
+  for (const { label, content } of [
+    { label: '1 段落の脚注', content: '内容 です' },
+    { label: '2 段落の脚注', content: '一段落目 です\n\n    二段落目 です' },
+    { label: '箇条書きで終わる脚注', content: '内容 です\n\n    - 一 つ' },
+    { label: '引用で終わる脚注', content: '内容 です\n\n    > 引 用' },
+    {
+      label: '内容が URL だけの脚注',
+      content: 'https://example.com/a_b?x=1&y=2',
+    },
+    { label: '文の中のコードで終わる脚注', content: '内容 `a_b`' },
+    {
+      label: '中にメッセージのある脚注',
+      content: '内容 です\n\n    :::note info\n    中\n    :::',
+    },
+  ]) {
+    for (const { position, after } of [
+      { position: '空行を挟んで', after: '\n\n後の段落' },
+      { position: 'すぐ次の行に', after: '\n後の `a_b` です' },
+    ]) {
+      it(`:::message の最後に${label}を書き、${position}文を続けても、メッセージが閉じる`, () => {
+        const toBody = (opener: string) =>
+          `${opener}\n本文[^1]\n\n[^1]: ${content}\n:::${after}`
+
+        assert.equal(convertBody(toBody(':::message')), toBody(':::note info'))
+      })
+    }
+  }
+
+  it(':::message を閉じる行の前にある、脚注の末尾の強制改行は消える', () => {
+    assert.equal(
+      convertBody(':::message\nあ[^1]\n\n[^1]: 内容 です  \n:::'),
+      ':::note info\nあ[^1]\n\n[^1]: 内容 です\n:::',
+    )
+  })
+
+  it('字下げした ::: でも、2 段落の脚注の後ろのメッセージが閉じる', () => {
+    assert.equal(
+      convertBody(':::message\nあ[^1]\n\n[^1]: 一 つ\n\n    二 つ\n   :::'),
+      ':::note info\nあ[^1]\n\n[^1]: 一 つ\n\n    二 つ\n:::',
+    )
+  })
+
+  it('引用の中の :::message の最後に脚注を書いても、メッセージが閉じる', () => {
+    const toBody = (opener: string) =>
+      `> ${opener}\n> あ[^1]\n>\n> [^1]: 一 つ\n>\n>     二 つ\n> :::`
+
+    assert.equal(convertBody(toBody(':::message')), toBody(':::note info'))
+  })
+
+  for (const { label, indent } of [
+    { label: '半角の空白 4 つ', indent: '    ' },
+    { label: 'タブ', indent: '\t' },
+  ]) {
+    it(`脚注の中に${label}の字下げで書いた :::message が、脚注の中で閉じる`, () => {
+      const toBody = (opener: string, contentIndent: string) =>
+        `あ[^1]\n\n[^1]: 内容 です\n\n${contentIndent}${opener}\n${contentIndent}中\n${contentIndent}:::\n\n後の段落`
+
+      assert.equal(
+        convertBody(toBody(':::message', indent)),
+        toBody(':::note info', '    '),
+      )
+    })
+  }
+
+  it('脚注があっても、本文の文に続く URL の出力は変わらない', () => {
+    assert.equal(
+      convertBody('参照 https://example.com/a_b[^1]\n\n[^1]: 内容 です'),
+      '参照 https://example.com/a\\_b[^1]\n\n[^1]: 内容 です',
+    )
+  })
+
+  it('^[ ] と混ぜて書いても、どちらも脚注になる', () => {
+    assert.equal(
+      convertBody('あ[^1]い^[文 中]\n\n[^1]: 内容 です'),
+      'あ[^1]い[^1-inline]\n\n[^1]: 内容 です\n\n[^1-inline]: 文 中',
+    )
+  })
+
+  it('内容に書いた ^[ ] が、別の脚注になる', () => {
+    assert.equal(
+      convertBody('あ[^1]\n\n[^1]: 内容^[補足]'),
+      'あ[^1]\n\n[^1]: 内容[^1-inline]\n\n[^1-inline]: 補足',
+    )
+  })
+
+  it('閉じる ::: のすぐ次の行に書いた @[card] が、URL だけの段落になる', () => {
+    const body = convertBody(
+      ':::message\nあ[^1]\n\n[^1]: 内容 です\n:::\n@[card](https://example.com/a_b)',
+    )
+
+    // 続けて並ぶ空行の数は、表示に影響しない。
+    assert.equal(
+      body.replaceAll(/\n{2,}/g, '\n\n'),
+      ':::note info\nあ[^1]\n\n[^1]: 内容 です\n:::\n\nhttps://example.com/a_b',
+    )
+  })
+
+  function convertBodyWithImage(toBody: (url: string) => string): {
+    body: string
+    imageUrl: string
+  } {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, { topics: ['ai'], images: [], body: toBody(FIRST_IMAGE) })
+    const head = commitAll(repo)
+    generate(repo)
+    return {
+      body: matter(read(repo, QIITA_PATH)).content.trim(),
+      imageUrl: rawUrl(head, FIRST_IMAGE),
+    }
+  }
+
+  for (const { label, toContent } of [
+    {
+      label: '文と一緒に書いた画像',
+      toContent: (url: string) => `図 ![a b](${url}) です`,
+    },
+    { label: '画像だけの内容', toContent: (url: string) => `![a](${url})` },
+  ]) {
+    it(`${label}の URL が、Qiita 用の URL に変わる`, () => {
+      const toBody = (url: string) => `あ[^1]\n\n[^1]: ${toContent(url)}`
+
+      const { body, imageUrl } = convertBodyWithImage(toBody)
+
+      assert.equal(body, toBody(imageUrl))
+    })
+  }
+
+  it('内容に書いた、幅を指定した画像が、Qiita でも幅の付いた画像になる', () => {
+    const { body, imageUrl } = convertBodyWithImage(
+      (url) => `あ[^1]\n\n[^1]: 図 ![a b](${url} =250x) です`,
+    )
+
+    assert.equal(
+      body,
+      `あ[^1]\n\n[^1]: 図 <span><img src="${imageUrl}" alt="a b" width="250"></span> です`,
+    )
+  })
+
+  it(':::message の最後に、幅を指定した画像で終わる 2 段落の脚注を書いても、メッセージが閉じる', () => {
+    const { body, imageUrl } = convertBodyWithImage(
+      (url) =>
+        `:::message\nあ[^1]\n\n[^1]: 一 つ\n\n    図 ![a](${url} =250x)\n:::`,
+    )
+
+    assert.equal(
+      body,
+      `:::note info\nあ[^1]\n\n[^1]: 一 つ\n\n    図 <span><img src="${imageUrl}" alt="a" width="250"></span>\n:::`,
     )
   })
 })

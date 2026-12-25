@@ -4,7 +4,7 @@ import type {
   PhrasingContent,
   Root,
 } from 'mdast'
-import type { Handle } from 'mdast-util-to-markdown'
+import type { Handle, Map } from 'mdast-util-to-markdown'
 import { SKIP, visit } from 'unist-util-visit'
 import {
   createFootnoteNamer,
@@ -13,7 +13,8 @@ import {
 
 /**
  * 文の中に `^[内容]` と書く脚注を、Qiita が対応している `[^名前]` と
- * `[^名前]: 内容` の組に変える mdast transform。
+ * `[^名前]: 内容` の組に変える mdast transform。原稿に `[^名前]` の組で書いた脚注は、
+ * 内容の先頭の打ち消し線だけを直す。
  */
 
 export interface TransformInlineFootnoteOptions {
@@ -22,6 +23,8 @@ export interface TransformInlineFootnoteOptions {
 }
 
 const COLON = ':'
+/** 脚注の 2 つ目以降のブロックに付ける字下げ */
+export const FOOTNOTE_INDENT = '    '
 /** 3 つ以上並ぶ `~` は、そのまま出すとコードブロックの始まりと読まれる。 */
 const LEADING_STRIKETHROUGH_PATTERN = /^~{1,2}(?!~)/
 
@@ -29,6 +32,11 @@ export function transformInlineFootnote(
   tree: Root,
   { source }: TransformInlineFootnoteOptions,
 ): void {
+  visit(tree, 'footnoteDefinition', ({ children: [first] }) => {
+    if (first?.type === 'paragraph') {
+      first.children = keepLeadingStrikethrough(first.children, source)
+    }
+  })
   const nextName = createFootnoteNamer(source)
   // 入れ子の脚注は、末尾に足した内容を同じ走査がたどるときに変換する。
   visit(tree, 'inlineFootnote', (footnote, index, parent) => {
@@ -95,10 +103,11 @@ function createDefinition(
 const stringifyFootnoteReference: Handle = (
   reference: FootnoteReference,
   _parent,
-  _state,
+  state,
   { after },
 ) => {
-  const label = `[^${reference.identifier}]`
+  // identifier は小文字に変わっているので使わない。
+  const label = `[^${state.associationId(reference)}]`
   // 行の先頭にあると、後ろに `:` が続く番号は、脚注の内容の行として読まれる。
   return after === COLON ? `${label}\\` : label
 }
@@ -117,7 +126,20 @@ const stringifyFootnoteDefinition: Handle = (
   _parent,
   state,
   info,
-) => `[^${definition.identifier}]: ${state.containerFlow(definition, info)}`
+) => {
+  const content = state.containerFlow(definition, info)
+  const body = isSingleParagraph(definition)
+    ? content
+    : state.indentLines(content, indentContinuationLine)
+  return `[^${state.associationId(definition)}]: ${body}`
+}
+
+function isSingleParagraph({ children }: FootnoteDefinition): boolean {
+  return children.length === 1 && children[0]?.type === 'paragraph'
+}
+
+const indentContinuationLine: Map = (line, index, blank) =>
+  index === 0 || blank ? line : `${FOOTNOTE_INDENT}${line}`
 
 export const footnoteHandlers = {
   footnoteDefinition: stringifyFootnoteDefinition,

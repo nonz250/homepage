@@ -3,6 +3,8 @@ import { transformBareUrl } from './transformBareUrl'
 import { transformCard } from './transformCard'
 import { transformDetails } from './transformDetails'
 import { transformDiffCode } from './transformDiffCode'
+import { transformFootnoteContainerEnd } from './transformFootnoteContainerEnd'
+import { transformFootnoteUrl } from './transformFootnoteUrl'
 import { transformImage, type TransformImageOptions } from './transformImage'
 import { transformImageSize } from './transformImageSize'
 import { transformInlineFootnote } from './transformInlineFootnote'
@@ -20,28 +22,37 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *   2. rejectUnconvertibleInlineFootnote — Qiita の脚注に変換できない `^[内容]`
  *      を throw する。原稿の中の位置を使うため、ノードを作り直す transform より
  *      先に置く。
- *   3. transformCard — `@[service](url)` を裸 URL + 空行に置換。
+ *   3. transformFootnoteContainerEnd — `:::message` の最後に書いた脚注から、閉じる
+ *      `:::` を外に出す。ノードの位置から原稿の行を読むため、位置の無いノードを
+ *      作る transform より先に置く。transformCard は記事の直下の段落だけを対象に
+ *      するので、`:::` の後ろの `@[card]` を外に出すためにも先に置く。
+ *   4. transformCard — `@[service](url)` を裸 URL + 空行に置換。
  *      これより後の transforms が link / text を前提に走るため、embed を
  *      先に potrait-free 化しておく。
- *   4. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
- *   5. transformImageSize — `![](/images/... =250x)` の text を image ノードに
+ *   5. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
+ *   6. transformImageSize — `![](/images/... =250x)` の text を image ノードに
  *      変える。transformDetails より後に置くと、トグルの中の幅の指定が文字の
  *      まま投稿される。前に置けば、トグルの中の普通の画像と同じく、公開前の
  *      検査 `scripts/grep-forbidden-patterns.sh` で失敗する。
- *   6. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
+ *   7. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
  *      transformMessage より後に置くのは message 系の重複 text を残さない
  *      ためだが、現段階では両者独立なので依存は弱い。
- *   7. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。
+ *   8. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。記事の直下と、
+ *      `[^名前]: 内容` の脚注の直下の段落を対象にする。
  *      transformCard と transformDetails が作った段落も対象にするため両者の
  *      後、URL の中の `$` を書き換えられないように transformMath の前に置く。
- *   8. transformImage — image ノードの URL を raw.githubusercontent 化。
+ *   9. transformImage — image ノードの URL を raw.githubusercontent 化。
  *      画像ごとの commit SHA が必要なため options を取るバリアント。
- *   9. transformInlineFootnote — `^[内容]` を `[^名前]` と `[^名前]: 内容` の組に
- *      する。脚注の内容にある数式も変換するため、transformMath より前に置く。
- *  10. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
+ *  10. transformInlineFootnote — `^[内容]` を `[^名前]` と `[^名前]: 内容` の組に
+ *      する。`[^名前]: 内容` の先頭の `~~` も、`\` が付かないようにする。脚注の
+ *      内容にある数式も変換するため、transformMath より前に置く。
+ *  11. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
  *      transformImage 前に走らせると、image 内の $ を誤検知する可能性が
  *      あるため image 系より後ろに置く。
- *  11. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
+ *  12. transformFootnoteUrl — `[^名前]: 内容` の脚注で文に続く URL を、原稿の文字の
+ *      まま出力する。URL を含む数式を途中で切らないように、transformMath の後に
+ *      置く。
+ *  13. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
  *      コードブロックは独立なので順序依存は弱いが、list の末尾で一括
  *      処理する。
  *
@@ -58,6 +69,7 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
 export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'rejectUnsupportedZennSyntax',
   'rejectUnconvertibleInlineFootnote',
+  'transformFootnoteContainerEnd',
   'transformCard',
   'transformMessage',
   'transformImageSize',
@@ -66,6 +78,7 @@ export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'transformImage',
   'transformInlineFootnote',
   'transformMath',
+  'transformFootnoteUrl',
   'transformDiffCode',
 ] as const
 
@@ -100,6 +113,8 @@ export function buildTransformRegistry(
     rejectUnsupportedZennSyntax,
     rejectUnconvertibleInlineFootnote: (tree) =>
       rejectUnconvertibleInlineFootnote(tree, options),
+    transformFootnoteContainerEnd: (tree) =>
+      transformFootnoteContainerEnd(tree, options.source),
     transformCard,
     transformMessage,
     transformImageSize,
@@ -108,6 +123,7 @@ export function buildTransformRegistry(
     transformImage: (tree) => transformImage(tree, options.image),
     transformInlineFootnote: (tree) => transformInlineFootnote(tree, options),
     transformMath,
+    transformFootnoteUrl: (tree) => transformFootnoteUrl(tree, options.source),
     transformDiffCode,
   }
 }
