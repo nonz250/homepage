@@ -13,6 +13,7 @@ const HIGH_HEIGHT = 320
 const FRACTION = 0.4
 const SCROLLBAR_HEIGHT = 15
 const BODY_MARGIN = 8
+const BODY_BORDER = 10
 
 const renderEmbeds = (documents: readonly string[]) => () =>
   h('main', documents.map((html) => h(ZennHtmlEmbed, { html })))
@@ -58,6 +59,7 @@ describe('ZennHtmlEmbed height contract', () => {
     contentHeight: LOW_HEIGHT,
     bodyScrollHeight: 0,
     bodyMargin: 0,
+    bodyBorder: 0,
     scrollbarHeight: 0,
     viewportHeight: LOW_HEIGHT,
   }
@@ -66,6 +68,7 @@ describe('ZennHtmlEmbed height contract', () => {
   function createEmbeddedDocument() {
     const ownerDocument = {
       body: {
+        clientTop: embedded.bodyBorder,
         get scrollHeight() {
           measure()
           return embedded.bodyScrollHeight
@@ -95,6 +98,7 @@ describe('ZennHtmlEmbed height contract', () => {
       contentHeight: LOW_HEIGHT,
       bodyScrollHeight: 0,
       bodyMargin: 0,
+      bodyBorder: 0,
       scrollbarHeight: 0,
     })
     notifyResize = () => {}
@@ -165,6 +169,14 @@ describe('ZennHtmlEmbed height contract', () => {
     app?.mount(host)
 
     expect(await resizeTo(LOW_HEIGHT)).toBe(String(HIGH_HEIGHT + BODY_MARGIN))
+  })
+
+  it('includes the top border of the body for the content that sticks out', async () => {
+    embedded.bodyScrollHeight = HIGH_HEIGHT
+    embedded.bodyBorder = BODY_BORDER
+    app?.mount(host)
+
+    expect(await resizeTo(LOW_HEIGHT)).toBe(String(HIGH_HEIGHT + BODY_BORDER))
   })
 
   it('follows a panel that opens and closes without resizing the html element', async () => {

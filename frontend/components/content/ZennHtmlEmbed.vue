@@ -70,7 +70,7 @@ function contentHeightOf(root: HTMLElement): number {
   const { top, height: rootHeight } = root.getBoundingClientRect()
   const { body } = root.ownerDocument
   const bodyTop = body.getBoundingClientRect().top - top
-  return Math.max(rootHeight, bodyTop + body.scrollHeight)
+  return Math.max(rootHeight, bodyTop + body.clientTop + body.scrollHeight)
 }
 
 // ビルドした HTML から表示したときは、ここより先に load が終わっていることがある。
