@@ -22,6 +22,7 @@
 $icon-gap: 0.35em;
 $padding: 0.1rem 0.45rem;
 $line-height: 1.4;
+$icon-size: 1em;
 
 .v-ArchiveMark {
   display: inline-flex;
@@ -38,8 +39,8 @@ $line-height: 1.4;
 
 .icon {
   flex-shrink: 0;
-  width: 1em;
-  height: 1em;
+  width: $icon-size;
+  height: $icon-size;
   fill: currentColor;
 }
 </style>
