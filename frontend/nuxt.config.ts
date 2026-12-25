@@ -458,9 +458,10 @@ export default defineNuxtConfig({
     'nitro:config'(nitroConfig) {
       // @nuxtjs/mdc はテーマの全データを公開用の設定に写す。
       // 残すと、コードの無いページも含めて全ページの HTML に埋め込まれる。
+      // 元のオブジェクトは @nuxtjs/mdc の生成ファイルにも使われるので、書き換えない。
       const publicMdc = nitroConfig.runtimeConfig?.public?.mdc
       if (publicMdc?.highlight) {
-        delete publicMdc.highlight.theme
+        publicMdc.highlight = { ...publicMdc.highlight, theme: undefined }
       }
       // dev モード (nuxt dev) では prerender 経路自体が無効なため早期 return。
       if (nitroConfig.dev) {
