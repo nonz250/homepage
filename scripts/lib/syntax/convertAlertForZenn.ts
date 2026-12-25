@@ -15,7 +15,8 @@ const MESSAGE_OPENERS = {
 
 const COLON = ':'
 const MIN_FENCE_SIZE = 3
-const LEADING_COLONS_PATTERN = /^[ \t]*(:*)/
+const OUTER_FENCE_EXTRA_SIZE = 1
+const LEADING_COLONS_PATTERN = /^[ \t]*(?<colons>:*)/
 const LINE_ENDING_PATTERN = /\r\n|\r|\n/
 
 /**
@@ -52,7 +53,9 @@ function toMessage({ kind, lines }: GithubAlert, written: string): string {
  */
 function selectFenceSize(contents: readonly string[]): number {
   const sizes = contents.map(
-    (line) => (line.match(LEADING_COLONS_PATTERN)?.[1] ?? '').length + 1,
+    (line) =>
+      (line.match(LEADING_COLONS_PATTERN)?.groups?.colons ?? '').length +
+      OUTER_FENCE_EXTRA_SIZE,
   )
   return Math.max(MIN_FENCE_SIZE, ...sizes)
 }
