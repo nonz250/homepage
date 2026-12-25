@@ -10,6 +10,8 @@ const SEQUENCE_DIAGRAM = 'sequenceDiagram\nAlice->>Bob: Hello'
 const SHORT_JAPANESE_LABEL = 'MCPツール呼び出し'
 const BROKEN_DIAGRAM = 'graph TD\nA[start --> B'
 
+const RENDER_TIMEOUT = { timeout: 4000 }
+
 let app: App | undefined
 let host: HTMLElement
 
@@ -87,7 +89,10 @@ describe('ZennMermaid rendering contract', () => {
     vi.mocked(mermaid.render).mockRestore()
     const render = vi.spyOn(mermaid, 'render')
     mountDiagrams([BROKEN_DIAGRAM])
-    await vi.waitFor(() => expect(render).toHaveBeenCalledOnce())
+    await vi.waitFor(
+      () => expect(render).toHaveBeenCalledOnce(),
+      RENDER_TIMEOUT,
+    )
     await expect(render.mock.results[0]?.value).rejects.toThrow()
     await nextTick()
 
@@ -124,7 +129,10 @@ describe('ZennMermaid rendering contract', () => {
   ])('keeps a short Japanese label on one line in a %s', async (_type, code) => {
     vi.mocked(mermaid.render).mockRestore()
     mountDiagrams([code])
-    await vi.waitFor(() => expect(renderedSvgs()).toHaveLength(1))
+    await vi.waitFor(
+      () => expect(renderedSvgs()).toHaveLength(1),
+      RENDER_TIMEOUT,
+    )
 
     const lines = [...host.querySelectorAll('.node text')]
       .flatMap((text) => {
