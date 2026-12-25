@@ -14,9 +14,10 @@
  * RSS フィード JSON/XML の公開パス (先頭スラッシュ込み)。
  *
  * - `nitro.prerender.routes` でビルド時に emit するルート
- * - Nitro server handler (`server/routes/feed.xml.get.ts`) のマッピング
  * - `<atom:link rel="self" href="...">` の self URL の組み立て
- * の 3 箇所で参照される。値を変えるならこの定数だけを触れば全経路に反映される。
+ * - 記事一覧ページと記事ページに置くリンク (`components/parts/RssLink.vue`)
+ * で参照される。配信するパスは `server/routes/feed.xml.get.ts` のファイル名で
+ * 決まるので、値を変えるときはファイル名も同じパスに変える。
  */
 export const RSS_FEED_PATH = '/feed.xml'
 

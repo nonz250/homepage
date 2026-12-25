@@ -8,7 +8,10 @@
       <span v-if="isDraft" class="draft-badge">Draft</span>
     </div>
     <div class="meta">
-      <ArticleDates :published-at="article.published_at" :updated-at="article.updated_at" />
+      <div class="dates-row">
+        <RssLink />
+        <ArticleDates :published-at="article.published_at" :updated-at="article.updated_at" />
+      </div>
       <ul v-if="article.topics.length > 0" class="topics">
         <li v-for="topic in article.topics" :key="topic" class="topic">
           {{ topic }}
@@ -22,12 +25,13 @@
 /**
  * 記事詳細ページ上部に配置するヘッダ。
  *
- * タイトル / 作成日時 / 更新日時 / topics / Draft バッジのみを表示する presentational
- * コンポーネント。判定ロジックは持たず、`isDraft` は親 (詳細ページ) から
+ * タイトル / RSS フィードへのリンク / 作成日時 / 更新日時 / topics / Draft バッジ
+ * のみを表示する presentational コンポーネント。判定ロジックは持たず、`isDraft` は親 (詳細ページ) から
  * preview 状態と `published` フラグで導出して渡す。
  */
 import type { Article } from '~/utils/article/articleVisibility'
 import ArticleDates from '~/components/parts/ArticleDates.vue'
+import RssLink from '~/components/parts/RssLink.vue'
 
 withDefaults(
   defineProps<{
@@ -42,6 +46,10 @@ withDefaults(
 
 <style scoped lang="scss">
 @use "assets/scss/color";
+
+// ArticleDates.vue の文字の大きさに合わせる。
+$dates-font-size: 0.75rem;
+$dates-gap: 0.75rem;
 
 .title-row {
   display: flex;
@@ -94,6 +102,14 @@ withDefaults(
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+// 狭い画面で日時だけが次の行に落ちないように、リンクと日時を 1 つにまとめる。
+.dates-row {
+  display: flex;
+  align-items: flex-start;
+  gap: $dates-gap;
+  font-size: $dates-font-size;
 }
 
 .topics {

@@ -18,6 +18,7 @@
  * レイアウトが敷く方眼紙の上に配置する。
  */
 import ArticleCard from '~/components/parts/ArticleCard.vue'
+import RssLink from '~/components/parts/RssLink.vue'
 import { useArticles } from '~/composables/useArticles'
 import { useContentPreview } from '~/composables/useContentPreview'
 import { ARTICLES_LIST_LIMIT } from '~/constants/article'
@@ -40,9 +41,12 @@ useHead({
   <div>
     <div class="slant-bg slant-bg--first">
       <section class="content articles-header">
-        <h1 class="page-title">
-          Articles
-        </h1>
+        <div class="title-row">
+          <h1 class="page-title">
+            Articles
+          </h1>
+          <rss-link />
+        </div>
       </section>
     </div>
     <div class="section-block">
@@ -63,6 +67,9 @@ useHead({
 <style scoped lang="scss">
 @use "assets/scss/color";
 
+$rss-link-height: 32px;
+$rss-link-gap: 1rem;
+
 .articles-header {
   padding-top: 1rem;
 }
@@ -70,6 +77,13 @@ useHead({
 .articles-list-section {
   padding-top: 1rem;
   padding-bottom: 1rem;
+}
+
+.title-row {
+  --rss-link-height: #{$rss-link-height};
+  display: flex;
+  align-items: center;
+  gap: $rss-link-gap;
 }
 
 .page-title {
