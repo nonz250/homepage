@@ -46,7 +46,7 @@ $nested-indent: 16px;
   font-size: $font-size;
   line-height: $line-height;
 
-  @media screen and (min-width: size.$breakpoint-paper-side) {
+  @media print, screen and (min-width: size.$breakpoint-paper-side) {
     display: none;
   }
 }
