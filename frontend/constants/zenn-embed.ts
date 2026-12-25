@@ -119,6 +119,16 @@ export const JSFIDDLE_EMBED_ORIGIN = 'https://jsfiddle.net'
 export const JSFIDDLE_URL_PATTERN =
   /^https?:\/\/jsfiddle\.net\/((?:[A-Za-z0-9_-]+\/)?(?!embed(?:ded)?(?:\/|$))[A-Za-z0-9]+(?:\/\d+)?)(?:\/embedded((?:\/[A-Za-z0-9_,-]+){0,2}))?\/?$/
 
+export const FIGMA_EMBED_ORIGIN = 'https://embed.figma.com'
+
+export const FIGMA_PAGE_ORIGIN = 'https://www.figma.com'
+
+/** 埋め込むサイトを表す文字列。Figma が埋め込み用の URL に必須としている。 */
+export const FIGMA_EMBED_HOST = 'nozomi-bike'
+
+export const FIGMA_URL_PATTERN =
+  /^https:\/\/(?:(?:www|embed)\.)?figma\.com\/(file|design|proto|board|slides|deck)\/([A-Za-z0-9]{22,128}(?:\/[\w.=&%-]+)?)(?:\?([\w.?=&%-]+))?$/
+
 /**
  * `@[card](URL)` に渡す URL の最小長 (空文字拒否用)。
  *

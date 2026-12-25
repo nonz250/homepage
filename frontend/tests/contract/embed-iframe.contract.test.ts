@@ -5,6 +5,7 @@ import { renderToString } from 'vue/server-renderer'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
+import ZennEmbedFigma from '../../components/content/ZennEmbedFigma.vue'
 import ZennEmbedJsFiddle from '../../components/content/ZennEmbedJsFiddle.vue'
 import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
 import ZennEmbedSpeakerDeck from '../../components/content/ZennEmbedSpeakerDeck.vue'
@@ -95,6 +96,15 @@ const CASES: readonly IframeCase[] = [
     src: 'https://jsfiddle.net/9wkngdue/embedded/',
     sandbox: 'allow-scripts allow-same-origin',
     allow: '',
+  },
+  {
+    name: 'Figma',
+    component: ZennEmbedFigma,
+    id: 'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+    invalidId: 'design/nrPSsILSYjesyc5UHjYYa4',
+    src: 'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+    sandbox: 'allow-scripts allow-same-origin allow-popups',
+    allow: 'fullscreen https://embed.figma.com https://www.figma.com',
   },
 ]
 

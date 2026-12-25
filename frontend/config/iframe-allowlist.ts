@@ -21,6 +21,8 @@ import {
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
   DOCSWELL_EMBED_ORIGIN,
+  FIGMA_EMBED_ORIGIN,
+  FIGMA_PAGE_ORIGIN,
   JSFIDDLE_EMBED_ORIGIN,
   SLIDESHARE_EMBED_ORIGIN,
   SPEAKERDECK_EMBED_ORIGIN,
@@ -41,6 +43,7 @@ export type IframeService =
   | 'speakerdeck'
   | 'docswell'
   | 'jsfiddle'
+  | 'figma'
 
 /**
  * iframe 1 件分のホストポリシー。`readonly` を徹底し、ポリシーテーブルが
@@ -112,6 +115,18 @@ const DOCSWELL_SANDBOX = 'allow-scripts allow-popups'
 const JSFIDDLE_SANDBOX = 'allow-scripts allow-same-origin'
 
 /**
+ * `allow-same-origin` が無いと、読み込み中の表示から進まない。`allow-popups` は、
+ * 埋め込みの中にある Figma へのリンクに要る。
+ */
+const FIGMA_SANDBOX = 'allow-scripts allow-same-origin allow-popups'
+
+/**
+ * `embed.figma.com` は `www.figma.com` へ転送される。`fullscreen` だけを書くと、
+ * 転送先で全画面表示が無効になる。
+ */
+const FIGMA_ALLOW = `fullscreen ${FIGMA_EMBED_ORIGIN} ${FIGMA_PAGE_ORIGIN}`
+
+/**
  * ポリシーテーブル本体。`Record<IframeService, ...>` にしていないのは、
  * `as const` で immutable な構造化リテラルを保ちつつ `getIframePolicy`
  * 側で型安全な lookup を行うため。
@@ -165,6 +180,12 @@ const IFRAME_HOST_POLICIES: Readonly<Record<IframeService, IframeHostPolicy>> = 
     sandbox: JSFIDDLE_SANDBOX,
     allow: '',
   },
+  figma: {
+    service: 'figma',
+    origin: FIGMA_EMBED_ORIGIN,
+    sandbox: FIGMA_SANDBOX,
+    allow: FIGMA_ALLOW,
+  },
 } as const
 
 /**
@@ -179,6 +200,7 @@ const REGISTERED_SERVICES: readonly IframeService[] = Object.freeze([
   'speakerdeck',
   'docswell',
   'jsfiddle',
+  'figma',
 ])
 
 /**

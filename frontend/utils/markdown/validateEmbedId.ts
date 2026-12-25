@@ -19,6 +19,7 @@ import {
   CODEPEN_EMBED_PATH_PATTERN,
   CODESANDBOX_EMBED_ID_PATTERN,
   DOCSWELL_EMBED_URL_PATTERN,
+  FIGMA_URL_PATTERN,
   GIST_ID_PATTERN,
   GIST_URL_HOST,
   GIST_USER_PATTERN,
@@ -222,6 +223,22 @@ export function validateJsFiddleUrl(raw: string): EmbedIdValidationResult {
       label,
       raw,
       'https://jsfiddle.net/<id>/ or https://jsfiddle.net/<user>/<id>/, optionally followed by <version>/ and embedded/<tabs>/<theme>/',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateFigmaUrl(raw: string): EmbedIdValidationResult {
+  const label = 'Figma URL'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!FIGMA_URL_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'https://www.figma.com/<file|design|proto|board|slides|deck>/<key of 22-128 characters>/<name>',
     )
   }
   return { valid: true }

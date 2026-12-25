@@ -5,6 +5,7 @@ import { renderToString } from 'vue/server-renderer'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
+import ZennEmbedFigma from '../../components/content/ZennEmbedFigma.vue'
 import ZennEmbedGist from '../../components/content/ZennEmbedGist.vue'
 import ZennEmbedJsFiddle from '../../components/content/ZennEmbedJsFiddle.vue'
 import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
@@ -86,6 +87,14 @@ describe('links to the original page of an embed', () => {
       {
         id: 'https://jsfiddle.net/9wkngdue/embedded/',
         url: 'https://jsfiddle.net/9wkngdue/',
+      },
+    ],
+    [
+      'Figma',
+      ZennEmbedFigma,
+      {
+        id: 'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+        url: 'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
       },
     ],
   ])('%s has a single link that opens in a new tab', async (name, component, props) => {

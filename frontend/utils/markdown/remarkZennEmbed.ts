@@ -12,6 +12,7 @@
  *   - `@[speakerdeck](...)`  → `zenn-embed-speaker-deck`
  *   - `@[docswell](...)`     → `zenn-embed-docswell`
  *   - `@[jsfiddle](...)`     → `zenn-embed-js-fiddle`
+ *   - `@[figma](...)`        → `zenn-embed-figma`
  *
  * 設計上の選択:
  *   - remark-parse 段階で `@[name](url)` は text(`@`) + link(text=`name`, url)
@@ -30,6 +31,10 @@ import {
   CODESANDBOX_EMBED_ORIGIN,
   DOCSWELL_EMBED_ORIGIN,
   DOCSWELL_PAGE_URL_PATTERN,
+  FIGMA_EMBED_HOST,
+  FIGMA_EMBED_ORIGIN,
+  FIGMA_PAGE_ORIGIN,
+  FIGMA_URL_PATTERN,
   JSFIDDLE_EMBED_ORIGIN,
   JSFIDDLE_URL_PATTERN,
   SLIDESHARE_EMBED_BASE_URL,
@@ -41,6 +46,7 @@ import {
   ZENN_EMBED_CODEPEN_TAG,
   ZENN_EMBED_CODESANDBOX_TAG,
   ZENN_EMBED_DOCSWELL_TAG,
+  ZENN_EMBED_FIGMA_TAG,
   ZENN_EMBED_JSFIDDLE_TAG,
   ZENN_EMBED_SLIDESHARE_TAG,
   ZENN_EMBED_SPEAKERDECK_TAG,
@@ -51,6 +57,7 @@ import {
   validateCodePenPath,
   validateCodeSandboxId,
   validateDocswellUrl,
+  validateFigmaUrl,
   validateJsFiddleUrl,
   validateSlideShareKey,
   validateSpeakerDeckId,
@@ -99,6 +106,7 @@ const ZENN_EMBED_SERVICE_NAMES = {
   speakerdeck: 'speakerdeck',
   docswell: 'docswell',
   jsfiddle: 'jsfiddle',
+  figma: 'figma',
 } as const
 
 type EmbedService =
@@ -116,6 +124,7 @@ const SERVICE_TAG_MAP: Readonly<Record<EmbedService, string>> = {
   speakerdeck: ZENN_EMBED_SPEAKERDECK_TAG,
   docswell: ZENN_EMBED_DOCSWELL_TAG,
   jsfiddle: ZENN_EMBED_JSFIDDLE_TAG,
+  figma: ZENN_EMBED_FIGMA_TAG,
 }
 
 /**
@@ -189,6 +198,12 @@ const SERVICE_RESOLVERS: Readonly<Record<
     validate: validateJsFiddleUrl,
     buildUrl: buildJsFiddlePageUrl,
     isEmbedUrl: (url) => /^(?:\/[^/]+)+\/embedded(?:\/|$)/.test(url.pathname),
+  },
+  figma: {
+    normalize: normalizeFigmaUrl,
+    validate: validateFigmaUrl,
+    buildUrl: buildFigmaPageUrl,
+    isEmbedUrl: (url) => url.origin === FIGMA_EMBED_ORIGIN,
   },
 }
 
@@ -389,6 +404,33 @@ function normalizeJsFiddleUrl(raw: string): string {
 
 function buildJsFiddlePageUrl(embedUrl: string): string {
   return embedUrl.replace(JSFIDDLE_URL_PATTERN, `${JSFIDDLE_EMBED_ORIGIN}/$1/`)
+}
+
+const FIGMA_EMBED_HOST_QUERY = `embed-host=${FIGMA_EMBED_HOST}`
+
+/** 記事に書かれた `embed-host` と、古い書き方の `embed_host`。 */
+const FIGMA_WRITTEN_EMBED_HOST_PATTERN = /^embed[-_]host(?:=|$)/
+
+function normalizeFigmaUrl(raw: string): string {
+  const trimmed = raw.trim()
+  const match = trimmed.match(FIGMA_URL_PATTERN)
+  if (match === null) {
+    return trimmed
+  }
+  const [, type, path, query = ''] = match
+  // 埋め込み用の URL には `file` が無い。
+  const embedType = type === 'file' ? 'design' : type
+  const params = query
+    .split('&')
+    .filter((param) => param !== '' && !FIGMA_WRITTEN_EMBED_HOST_PATTERN.test(param))
+  const embedQuery = [...params, FIGMA_EMBED_HOST_QUERY].join('&')
+  return `${FIGMA_EMBED_ORIGIN}/${embedType}/${path}?${embedQuery}`
+}
+
+function buildFigmaPageUrl(embedUrl: string): string {
+  return embedUrl
+    .replace(FIGMA_EMBED_ORIGIN, FIGMA_PAGE_ORIGIN)
+    .replace(new RegExp(`[?&]${FIGMA_EMBED_HOST_QUERY}$`), '')
 }
 
 /**

@@ -6,6 +6,9 @@ import remarkZennEmbed, {
   INVALID_ZENN_EMBED_ERROR_PREFIX,
 } from '../../../utils/markdown/remarkZennEmbed'
 
+const FIGMA_KEY_MIN_LENGTH = 22
+const FIGMA_KEY_MAX_LENGTH = 128
+
 type EmbedNode = Parent & { attributes?: Record<string, string> }
 
 function transform(markdown: string): Root {
@@ -341,5 +344,102 @@ describe('remarkZennEmbed contract of @[jsfiddle]', () => {
     'https://example.com/?u=https://jsfiddle.net/9wkngdue/',
   ])('fails the build for "%s"', (raw) => {
     expectBuildError('jsfiddle', raw)
+  })
+})
+
+describe('remarkZennEmbed contract of @[figma]', () => {
+  it.each([
+    [
+      'https://www.figma.com/file/nrPSsILSYjesyc5UHjYYa4/Sample',
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+      'https://www.figma.com/file/nrPSsILSYjesyc5UHjYYa4/Sample',
+    ],
+    [
+      'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+      'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+    ],
+    [
+      'https://www.figma.com/proto/nrPSsILSYjesyc5UHjYYa4/Sample',
+      'https://embed.figma.com/proto/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+      'https://www.figma.com/proto/nrPSsILSYjesyc5UHjYYa4/Sample',
+    ],
+    [
+      'https://www.figma.com/board/nrPSsILSYjesyc5UHjYYa4/Sample',
+      'https://embed.figma.com/board/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+      'https://www.figma.com/board/nrPSsILSYjesyc5UHjYYa4/Sample',
+    ],
+    [
+      'https://www.figma.com/slides/nrPSsILSYjesyc5UHjYYa4/Sample',
+      'https://embed.figma.com/slides/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+      'https://www.figma.com/slides/nrPSsILSYjesyc5UHjYYa4/Sample',
+    ],
+    [
+      'https://www.figma.com/deck/nrPSsILSYjesyc5UHjYYa4/Sample',
+      'https://embed.figma.com/deck/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+      'https://www.figma.com/deck/nrPSsILSYjesyc5UHjYYa4/Sample',
+    ],
+    [
+      'https://figma.com/design/nrPSsILSYjesyc5UHjYYa4',
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4?embed-host=nozomi-bike',
+      'https://figma.com/design/nrPSsILSYjesyc5UHjYYa4',
+    ],
+    [
+      'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/A-%E5%9B%B3?node-id=5-3&t=a%20b',
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/A-%E5%9B%B3?node-id=5-3&t=a%20b&embed-host=nozomi-bike',
+      'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/A-%E5%9B%B3?node-id=5-3&t=a%20b',
+    ],
+    [
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+      'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+    ],
+    [
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=share',
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+      'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+    ],
+    [
+      'https://embed.figma.com/proto/nrPSsILSYjesyc5UHjYYa4/Sample?embed_host=share&node-id=5-3&embed-host=share',
+      'https://embed.figma.com/proto/nrPSsILSYjesyc5UHjYYa4/Sample?node-id=5-3&embed-host=nozomi-bike',
+      'https://www.figma.com/proto/nrPSsILSYjesyc5UHjYYa4/Sample?node-id=5-3',
+    ],
+  ])('converts "%s"', (raw, id, url) => {
+    expect(readEmbed(`@[figma](${raw})`)).toEqual({ id, url })
+  })
+
+  it.each([
+    '',
+    'design/nrPSsILSYjesyc5UHjYYa4',
+    'https://www.figma.com/files/nrPSsILSYjesyc5UHjYYa4/Sample',
+    'https://www.figma.com/make/nrPSsILSYjesyc5UHjYYa4/Sample',
+    'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa',
+    'https://www.figma.com/design/',
+    'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/a/b',
+    'https://www.figma.com/embed?url=x',
+    'https://speakerdeck.com/user/sample',
+    'http://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4',
+    'https://evil-figma.com/design/nrPSsILSYjesyc5UHjYYa4',
+    'https://www.figma.com.example.com/design/nrPSsILSYjesyc5UHjYYa4',
+    'https://www.figma.com@example.com/design/nrPSsILSYjesyc5UHjYYa4',
+    'https://example.com/?u=https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4',
+  ])('fails the build for "%s"', (raw) => {
+    expectBuildError('figma', raw)
+  })
+
+  it.each([
+    { length: FIGMA_KEY_MIN_LENGTH - 1, accepted: false },
+    { length: FIGMA_KEY_MIN_LENGTH, accepted: true },
+    { length: FIGMA_KEY_MAX_LENGTH, accepted: true },
+    { length: FIGMA_KEY_MAX_LENGTH + 1, accepted: false },
+  ])('accepts a key of $length characters: $accepted', ({ length, accepted }) => {
+    const url = `https://www.figma.com/design/${'a'.repeat(length)}`
+
+    if (accepted) {
+      expect(readEmbed(`@[figma](${url})`)?.url).toBe(url)
+    }
+    else {
+      expectBuildError('figma', url)
+    }
   })
 })
