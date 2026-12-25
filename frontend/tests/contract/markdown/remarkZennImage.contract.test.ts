@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { INVALID_IMAGE_WIDTH_ERROR_PREFIX } from '../../../utils/markdown/parseImageSize'
-import { FORBIDDEN_IMAGE_URL_ERROR_PREFIX } from '../../../utils/markdown/remarkZennImage'
+import {
+  EXTERNAL_IMAGE_WIDTH_ERROR_PREFIX,
+  FORBIDDEN_IMAGE_URL_ERROR_PREFIX,
+} from '../../../utils/markdown/remarkZennImage'
 import { parseArticleMarkdown } from '../../support/parseArticleMarkdown'
 
 /**
@@ -18,6 +21,7 @@ const PUBLIC_URL = '/articles-images/sample/a.png'
 const IMAGE_WIDTH = 250
 const SMALLEST_WIDTH = 1
 const WIDTH_BEYOND_ARTICLE = 99999
+const LINK_COUNT = 1
 
 function findElements(
   nodes: readonly ParsedNode[],
@@ -154,6 +158,55 @@ describe('remarkZennImage contract', () => {
     },
   )
 
+  describe('an image on another site with a width', () => {
+    it.each([
+      '![写真](https://example.com/a.png =250x)',
+      '![写真](https://example.com/a.png =0x)',
+      '![](http://example.com/a.png =250x)',
+      '![](http://example.com/a.png =0x)',
+      '![](https://example.com/a.png "題名" =250x)',
+      '![](https://example.com/a.png =250x',
+      '![]( https://example.com/a.png =250x)',
+    ])('fails with the source text of %s', async (markdown) => {
+      await expect(parseArticleMarkdown(markdown)).rejects.toThrow(
+        `${EXTERNAL_IMAGE_WIDTH_ERROR_PREFIX} ${markdown}`,
+      )
+    })
+
+    it.each([
+      [
+        'with emphasis in the alt text',
+        '![*a*](https://example.com/a.png =250x)',
+      ],
+      [
+        'with brackets in the alt text',
+        '![a[b]c](https://example.com/a.png =250x)',
+      ],
+      [
+        'in a link',
+        '[![](https://example.com/a.png =250x)](https://example.com/)',
+      ],
+      [
+        'with an escaped bracket in the alt text',
+        '![a\\]](https://example.com/a.png =250x)',
+      ],
+      ['between sentences', '前 ![](https://example.com/a.png =250x) 後'],
+      [
+        'after an image of this site',
+        '![](/images/sample/a.png =250x) ![](https://example.com/a.png =250x)',
+      ],
+      ['in a list', '- 前\n- ![](https://example.com/a.png =250x)'],
+      [
+        'in a table cell',
+        '| a |\n| - |\n| ![](https://example.com/a.png =250x) |',
+      ],
+    ])('fails %s', async (_, markdown) => {
+      await expect(parseArticleMarkdown(markdown)).rejects.toThrow(
+        EXTERNAL_IMAGE_WIDTH_ERROR_PREFIX,
+      )
+    })
+  })
+
   describe('text that has no width to read', () => {
     it('leaves an image without a width as it was', async () => {
       expect(await parseImages('![写真](/images/sample/a.png)')).toEqual([
@@ -186,6 +239,48 @@ describe('remarkZennImage contract', () => {
     it('leaves a sentence with brackets and an equals sign as written', async () => {
       const { body } = await parseArticleMarkdown('a[i](x =1)')
       expect(toText(body.children)).toBe('a[i](x =1)')
+    })
+
+    it.each([
+      ['a URL before an equals sign', 'https://example.com/ =250x'],
+      [
+        'a URL in parentheses before an equals sign',
+        'すごい! [注](https://example.com/ =250x)',
+      ],
+      [
+        'an equals sign away from a URL in parentheses',
+        'すごい![注](https://example.com/ a =b)',
+      ],
+      [
+        'a URL after inline code of an image',
+        '`![` と [注](https://example.com/ =250x)',
+      ],
+    ])('leaves %s as written', async (_, markdown) => {
+      const { body } = await parseArticleMarkdown(markdown)
+      expect(toText(body.children)).toBe(markdown.replaceAll('`', ''))
+    })
+
+    it('leaves a link before an equals sign as a link', async () => {
+      const { body } = await parseArticleMarkdown(
+        '[例](https://example.com/) =250x',
+      )
+      expect(findElements(body.children, 'a')).toHaveLength(LINK_COUNT)
+      expect(toText(body.children)).toBe('例 =250x')
+    })
+
+    it('leaves inline code with an image on another site as written', async () => {
+      const { body } = await parseArticleMarkdown(
+        '`![](https://example.com/a.png =250x)`',
+      )
+      expect(toText(body.children)).toBe(
+        '![](https://example.com/a.png =250x)',
+      )
+    })
+
+    it('leaves an image on another site before an equals sign as it was', async () => {
+      expect(
+        await parseImages('![](https://example.com/a.png) =250x'),
+      ).toEqual([{ alt: '', src: 'https://example.com/a.png' }])
     })
   })
 })
