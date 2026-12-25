@@ -6,9 +6,11 @@ import rehypeAssertNoZennLeftovers from '../../../utils/markdown/rehypeAssertNoZ
 import rehypeFootnoteLabel from '../../../utils/markdown/rehypeFootnoteLabel'
 import remarkInlineFootnote from '../../../utils/markdown/remarkInlineFootnote'
 import remarkLineBreak from '../../../utils/markdown/remarkLineBreak'
+import remarkZennBareUrl from '../../../utils/markdown/remarkZennBareUrl'
 import remarkZennCard, {
   type FetchOgpFn,
 } from '../../../utils/markdown/remarkZennCard'
+import remarkZennCodeBlock from '../../../utils/markdown/remarkZennCodeBlock'
 import remarkZennContainer from '../../../utils/markdown/remarkZennContainer'
 
 /**
@@ -35,10 +37,12 @@ function parse(markdown: string, { convertsFootnotes = true } = {}) {
           ? { 'remark-inline-footnote': { instance: remarkInlineFootnote } }
           : {}),
         'remark-zenn-container': { instance: remarkZennContainer },
+        'remark-zenn-bare-url': { instance: remarkZennBareUrl },
         'remark-zenn-card': {
           instance: remarkZennCard,
           options: { fetchOgp: failToFetchOgp },
         },
+        'remark-zenn-code-block': { instance: remarkZennCodeBlock },
         'remark-math': { instance: remarkMath },
         'remark-line-break': { instance: remarkLineBreak },
       },
@@ -228,6 +232,25 @@ describe('remarkInlineFootnote contract', () => {
       expect(elements.map(({ tag }) => tag)).not.toContain('zenn-embed-card')
     })
 
+    it.each([
+      ['a footnote after the URL', 'https://example.com/ ^[注]', 0],
+      ['a footnote in the next line', 'https://example.com/\n^[注]', 0],
+      ['a footnote in the next paragraph', 'https://example.com/\n\n^[注]', 1],
+      [
+        'a footnote next to the URL in :::details',
+        ':::details 題\nhttps://example.com/\n\n本文^[注]\n:::',
+        1,
+      ],
+    ])('keeps %s and the card of a URL', async (_, markdown, cardCount) => {
+      const { elements, numbers, footnotes } = await render(markdown)
+
+      expect(
+        elements.filter(({ tag }) => tag === 'zenn-embed-card'),
+      ).toHaveLength(cardCount)
+      expect(numbers).toEqual(['1'])
+      expect(footnotes).toEqual(['注'])
+    })
+
     it('leaves the parentheses after a footnote in the text', async () => {
       const { text, footnotes } = await render('あ^[い](https://example.com)')
 
@@ -278,6 +301,8 @@ describe('remarkInlineFootnote contract', () => {
     it.each([
       ['inline code', '`^[x]`'],
       ['a code block', '```md\n^[x]\n```'],
+      ['a code block with a file name', '```js:a^[x].js\n^[x]\n^[]\n```'],
+      ['a diff', '```diff js:a.js\n+ ^[x]\n- ^[]\n```'],
       ['indented code', '    ^[x]'],
       ['inline math', '$x^[2]$'],
       ['block math', '$$\nx^[2]\n$$'],
