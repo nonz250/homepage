@@ -2087,6 +2087,146 @@ describe('Zenn 用の記事の「> [!NOTE]」の囲み', () => {
   }
 })
 
+const ALERT_CONTENT_LINE_NUMBER = ALERT_LINE_NUMBER + 1
+
+describe('Qiita 用の記事の「> [!NOTE]」の囲み', () => {
+  for (const { kind, opener } of [
+    { kind: 'NOTE', opener: ':::note info' },
+    { kind: 'TIP', opener: ':::note info' },
+    { kind: 'IMPORTANT', opener: ':::note info' },
+    { kind: 'WARNING', opener: ':::note warn' },
+    { kind: 'CAUTION', opener: ':::note alert' },
+    { kind: 'caution', opener: ':::note alert' },
+  ]) {
+    it(`[!${kind}] は ${opener} になる`, () => {
+      assert.equal(
+        convertBody(`> [!${kind}]\n> 内容`),
+        `${opener}\n\n内容\n\n:::`,
+      )
+    })
+  }
+
+  for (const { label, content } of [
+    { label: '複数の段落', content: '一つ目\n\n二つ目' },
+    { label: '改行のある段落', content: '一行目\n二行目' },
+    {
+      label: 'リンクと太字と文の中のコード',
+      content: '[リンク](https://example.com/a_b) と **太字** と `code`',
+    },
+    { label: '2 行目のリンク', content: '文\n[リンク](https://example.com/)' },
+    { label: '先頭のリンク', content: '[リンク](https://example.com/)' },
+    { label: '箇条書き', content: '* 一つ目\n* 二つ目' },
+    { label: 'コードブロック', content: '```js\nconst a = 1\n\n  > b\n```' },
+    { label: '表', content: '| a | b |\n| - | - |\n| 1 | 2 |' },
+    { label: '入れ子の引用', content: '> 引用' },
+    { label: '`@[card]`', content: '@[card](https://example.com/a_b)' },
+    { label: '`_` と `&` のある URL', content: 'https://example.com/a_b?x=1&y=2' },
+    { label: '数式', content: '$x_1$ の文' },
+    { label: '[^名前] の脚注', content: '文[^1]の続き\n\n[^1]: 脚注 です' },
+    { label: '画像とキャプション', content: `![写真](${FIRST_IMAGE})\n*説明*` },
+    {
+      label: '幅を指定した画像とキャプション',
+      content: `![](${FIRST_IMAGE} =250x)\n*説明*`,
+    },
+  ]) {
+    it(`${label}は、囲みの外に書いたときと同じ形で入る`, () => {
+      const repo = createRepo()
+      write(repo, FIRST_IMAGE, 'first')
+      const convert = (body: string): string => {
+        writeSource(repo, { topics: ['ai'], images: [], body })
+        generate(repo)
+        return matter(read(repo, QIITA_PATH)).content.trim()
+      }
+      commitAll(repo)
+
+      assert.equal(
+        convert(`> [!NOTE]\n${quote(content)}`),
+        `:::note info\n\n${convert(content)}\n\n:::`,
+      )
+    })
+  }
+
+  it('^[ ] の脚注は、番号が囲みの中に、内容が囲みの外に出る', () => {
+    assert.equal(
+      convertBody('> [!NOTE]\n> 文^[脚注 です]\n\n後の文'),
+      ':::note info\n\n文[^1-inline]\n\n:::\n\n後の文\n\n[^1-inline]: 脚注 です',
+    )
+  })
+
+  it('囲みの外は、囲みの無い原稿と同じ形で出る', () => {
+    const before = '前の文 **太字**\n\n* 項目'
+    const after = ':::message\n文\n:::\n\n後の文'
+
+    assert.equal(
+      convertBody(`${before}\n\n> [!NOTE]\n> 内容\n\n${after}`),
+      `${convertBody(before)}\n\n:::note info\n\n内容\n\n:::\n\n${convertBody(after)}`,
+    )
+  })
+
+  it('空行を挟んで続けた 2 つの囲みは、別々の囲みになる', () => {
+    assert.equal(
+      convertBody('> [!NOTE]\n> - 一つ目\n\n> [!CAUTION]\n> 二つ目'),
+      ':::note info\n\n- 一つ目\n\n:::\n\n:::note alert\n\n二つ目\n\n:::',
+    )
+  })
+
+  for (const { label, body } of [
+    { label: '5 種類以外の名前', body: '> [!info]\n> 内容' },
+    { label: '普通の引用', body: '> 内容' },
+  ]) {
+    it(`${label}は、引用のまま出る`, () => {
+      assert.match(convertBody(body), /^> .*\n?/)
+      assert.doesNotMatch(convertBody(body), /:::/)
+    })
+  }
+
+  for (const body of ['```\n> [!NOTE]\n> 内容\n```', '文 `> [!NOTE]` の文']) {
+    it(`コードの中の [!NOTE] は、原稿のまま出る: ${JSON.stringify(body)}`, () => {
+      assert.equal(convertBody(body), body)
+    })
+  }
+
+  for (const { label, content } of [
+    { label: ':::details', content: ':::details 題名\n中の文\n:::' },
+    { label: '::::details', content: '::::details 題名\n中の文\n::::' },
+    { label: 'コードブロックの前の行の :::', content: ':::\n```\na\n```' },
+    { label: '字下げした :::', content: '   :::message\n文\n:::' },
+  ]) {
+    it(`${label} を書いた囲みは、行番号と直し方を示すエラーになる`, () => {
+      assert.throws(() => convertBody(`文\n\n> [!NOTE]\n${quote(content)}`), {
+        message: new RegExp(
+          `本文の ${ALERT_CONTENT_LINE_NUMBER} 行目: Qiita では.*qiita を false`,
+        ),
+      })
+    })
+  }
+
+  it('コードブロックの中の ::: の行も、エラーになる', () => {
+    assert.throws(() => convertBody('> [!NOTE]\n> ```\n> :::\n> ```'), {
+      message: /Qiita では、囲みの中で行の先頭に ::: を書けません/,
+    })
+  })
+
+  it('原稿を変えずにもう一度生成しても、Zenn 用と Qiita 用の記事は変わらない', () => {
+    const repo = generateWithBody('> [!NOTE]\n> 内容^[脚注]\n\n後の文')
+    const generated = readGeneratedFiles(repo)
+
+    generate(repo)
+
+    assert.deepEqual(readGeneratedFiles(repo), generated)
+  })
+
+  it('囲みのある記事は、公開前の検査をすべて通る', () => {
+    const repo = generateWithBody(
+      '> [!NOTE]\n> 内容\n>\n> - 項目\n\n> [!CAUTION]\n> 内容',
+    )
+
+    for (const check of PRE_PUBLISH_CHECKS) {
+      assert.equal(runInRepo(repo, check).exitCode, EXIT_SUCCESS)
+    }
+  })
+})
+
 describe('原稿の公開日時', () => {
   for (const { publishedAt, zennPublishedAt } of [
     { publishedAt: '2024-02-29 21:00', zennPublishedAt: '2024-02-29 21:00' },

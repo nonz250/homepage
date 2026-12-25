@@ -1,4 +1,5 @@
 import type { Root } from 'mdast'
+import { transformAlert } from './transformAlert'
 import { transformBareUrl } from './transformBareUrl'
 import { transformCard } from './transformCard'
 import { transformDetails } from './transformDetails'
@@ -26,33 +27,36 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *      `:::` を外に出す。ノードの位置から原稿の行を読むため、位置の無いノードを
  *      作る transform より先に置く。transformCard は記事の直下の段落だけを対象に
  *      するので、`:::` の後ろの `@[card]` を外に出すためにも先に置く。
- *   4. transformCard — `@[service](url)` を裸 URL + 空行に置換。
+ *   4. transformAlert — `> [!NOTE]` などの囲みを `:::note info` などに変え、内容を
+ *      記事の直下に出す。transformCard と transformBareUrl は記事の直下の段落だけを
+ *      対象にするため、先に置く。
+ *   5. transformCard — `@[service](url)` を裸 URL + 空行に置換。
  *      これより後の transforms が link / text を前提に走るため、embed を
  *      先に potrait-free 化しておく。
- *   5. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
- *   6. transformImageSize — `![](/images/... =250x)` の text を image ノードに
+ *   6. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
+ *   7. transformImageSize — `![](/images/... =250x)` の text を image ノードに
  *      変える。transformDetails より後に置くと、トグルの中の幅の指定が文字の
  *      まま投稿される。前に置けば、トグルの中の普通の画像と同じく、公開前の
  *      検査 `scripts/grep-forbidden-patterns.sh` で失敗する。
- *   7. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
+ *   8. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
  *      transformMessage より後に置くのは message 系の重複 text を残さない
  *      ためだが、現段階では両者独立なので依存は弱い。
- *   8. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。記事の直下と、
+ *   9. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。記事の直下と、
  *      `[^名前]: 内容` の脚注の直下の段落を対象にする。
  *      transformCard と transformDetails が作った段落も対象にするため両者の
  *      後、URL の中の `$` を書き換えられないように transformMath の前に置く。
- *   9. transformImage — image ノードの URL を raw.githubusercontent 化。
+ *  10. transformImage — image ノードの URL を raw.githubusercontent 化。
  *      画像ごとの commit SHA が必要なため options を取るバリアント。
- *  10. transformInlineFootnote — `^[内容]` を `[^名前]` と `[^名前]: 内容` の組に
+ *  11. transformInlineFootnote — `^[内容]` を `[^名前]` と `[^名前]: 内容` の組に
  *      する。`[^名前]: 内容` の先頭の `~~` も、`\` が付かないようにする。脚注の
  *      内容にある数式も変換するため、transformMath より前に置く。
- *  11. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
+ *  12. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
  *      transformImage 前に走らせると、image 内の $ を誤検知する可能性が
  *      あるため image 系より後ろに置く。
- *  12. transformFootnoteUrl — `[^名前]: 内容` の脚注で文に続く URL を、原稿の文字の
+ *  13. transformFootnoteUrl — `[^名前]: 内容` の脚注で文に続く URL を、原稿の文字の
  *      まま出力する。URL を含む数式を途中で切らないように、transformMath の後に
  *      置く。
- *  13. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
+ *  14. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
  *      コードブロックは独立なので順序依存は弱いが、list の末尾で一括
  *      処理する。
  *
@@ -70,6 +74,7 @@ export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'rejectUnsupportedZennSyntax',
   'rejectUnconvertibleInlineFootnote',
   'transformFootnoteContainerEnd',
+  'transformAlert',
   'transformCard',
   'transformMessage',
   'transformImageSize',
@@ -115,6 +120,7 @@ export function buildTransformRegistry(
       rejectUnconvertibleInlineFootnote(tree, options),
     transformFootnoteContainerEnd: (tree) =>
       transformFootnoteContainerEnd(tree, options.source),
+    transformAlert: (tree) => transformAlert(tree, options.source),
     transformCard,
     transformMessage,
     transformImageSize,
