@@ -943,6 +943,21 @@ describe('文の中に書く脚注', () => {
     })
   }
 
+  for (const { label, body } of [
+    { label: '文', body: '$5^[税抜] と $10' },
+    {
+      label: '表の別々のセル',
+      body: '| a | b | c |\n| --- | --- | --- |\n| $5 | 月額^[税抜] | $10 |',
+    },
+  ]) {
+    it(`${label}で金額の $ に挟まれた脚注のエラーから、金額の書き方がわかる`, () => {
+      assert.throws(
+        () => generateWithBody(body),
+        /金額は \$ を使わずに「5 ドル」のように書きます。/,
+      )
+    })
+  }
+
   it('Zenn 用の記事の本文は、原稿と 1 バイトも変わらない', () => {
     const repo = generateWithBody('あ^[一]い[^1]\n\n[^1]: 二')
 

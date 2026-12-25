@@ -88,7 +88,7 @@ function rejectInMath(
     if (math !== undefined && math.start < range.start) {
       throw createInlineFootnoteError(
         footnote,
-        '$ で囲んだ中の ^[ ] は、Qiita の脚注に変換できません。数式の上付き文字は ^{[2]} のように書きます。',
+        '$ で囲んだ中の ^[ ] は、Qiita の脚注に変換できません。数式の上付き文字は ^{[2]} のように書きます。金額は $ を使わずに「5 ドル」のように書きます。',
       )
     }
     rejectInMath(listOutermostFootnotes(footnote), text, range)
