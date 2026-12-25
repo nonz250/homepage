@@ -67,6 +67,8 @@ onMounted(async () => {
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
+      // 付けないと、構文に誤りがあるときに mermaid がエラーの絵を body の末尾に残す。
+      suppressErrorRendering: true,
     })
     const rendered = await mermaid.render(buildUniqueId(), props.code)
     svg.value = rendered.svg
