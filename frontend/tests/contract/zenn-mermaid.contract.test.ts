@@ -7,7 +7,10 @@ import ZennMermaid from '../../components/content/ZennMermaid.vue'
 
 const FLOWCHART = 'graph TD\nA --> B'
 const SEQUENCE_DIAGRAM = 'sequenceDiagram\nAlice->>Bob: Hello'
+const SHORT_JAPANESE_LABEL = 'MCPツール呼び出し'
 const BROKEN_DIAGRAM = 'graph TD\nA[start --> B'
+
+const RENDER_TIMEOUT = { timeout: 4000 }
 
 let app: App | undefined
 let host: HTMLElement
@@ -41,7 +44,13 @@ describe('ZennMermaid rendering contract', () => {
       if (code === BROKEN_DIAGRAM) {
         throw new Error('Parse error')
       }
-      return { svg: `<svg id="${id}"></svg>`, diagramType: 'stub' }
+      return {
+        svg: `<svg id="${id}"></svg>`,
+        diagramType: 'stub',
+        width: 0,
+        height: 0,
+        warnings: [],
+      }
     })
   })
 
@@ -76,6 +85,22 @@ describe('ZennMermaid rendering contract', () => {
     expect(renderedSvgs()).toHaveLength(validCodes.length)
   })
 
+  it('leaves no error drawing in the page for a broken diagram', async () => {
+    vi.mocked(mermaid.render).mockRestore()
+    const render = vi.spyOn(mermaid, 'render')
+    mountDiagrams([BROKEN_DIAGRAM])
+    await vi.waitFor(
+      () => expect(render).toHaveBeenCalledOnce(),
+      RENDER_TIMEOUT,
+    )
+    await expect(render.mock.results[0]?.value).rejects.toThrow()
+    await nextTick()
+
+    expect([...document.body.children]).toEqual([host])
+    expect(renderedSvgs()).toEqual([])
+    expect(shownCodes()).toEqual([BROKEN_DIAGRAM])
+  })
+
   it('keeps an empty code block without calling mermaid', async () => {
     mountDiagrams([''])
     await settleRendering()
@@ -98,15 +123,58 @@ describe('ZennMermaid rendering contract', () => {
     expect(shownCodes()).toEqual([])
   })
 
-  it('initializes mermaid in strict mode without its own error drawing', async () => {
+  it.each([
+    ['flowchart', `flowchart TD\nA[${SHORT_JAPANESE_LABEL}]`],
+    ['state diagram', `stateDiagram-v2\n[*] --> ${SHORT_JAPANESE_LABEL}`],
+  ])('keeps a short Japanese label on one line in a %s', async (_type, code) => {
+    vi.mocked(mermaid.render).mockRestore()
+    mountDiagrams([code])
+    await vi.waitFor(
+      () => expect(renderedSvgs()).toHaveLength(1),
+      RENDER_TIMEOUT,
+    )
+
+    const lines = [...host.querySelectorAll('.node text')]
+      .flatMap((text) => {
+        const spans = [...text.querySelectorAll('tspan')]
+        return spans.length > 0 ? spans : [text]
+      })
+      .map((element) => element.textContent)
+    expect(lines).toContain(SHORT_JAPANESE_LABEL)
+  })
+
+  it.each([
+    ['flowchart', 'flowchart TD\nA --> B[AIが質問を解釈]'],
+    ['state diagram', 'stateDiagram-v2\nA --> AIが質問を解釈'],
+  ])('fits each node to its label in a %s', async (_type, code) => {
+    vi.mocked(mermaid.render).mockRestore()
+    mountDiagrams([code])
+    await vi.waitFor(
+      () => expect(renderedSvgs()).toHaveLength(1),
+      RENDER_TIMEOUT,
+    )
+
+    const [shortNode, longNode] = [...host.querySelectorAll('.node rect')]
+      .map((rect) => Number(rect.getAttribute('width')))
+    expect(shortNode).toBeGreaterThan(0)
+    expect(shortNode).toBeLessThan(longNode! / 2)
+  })
+
+  it('draws diagrams in the classic theme', async () => {
     mountDiagrams([FLOWCHART])
     await settleRendering()
 
     expect(mermaid.initialize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        securityLevel: 'strict',
-        suppressErrorRendering: true,
-      }),
+      expect.objectContaining({ theme: 'classic' }),
+    )
+  })
+
+  it('initializes mermaid in strict mode', async () => {
+    mountDiagrams([FLOWCHART])
+    await settleRendering()
+
+    expect(mermaid.initialize).toHaveBeenCalledWith(
+      expect.objectContaining({ securityLevel: 'strict' }),
     )
   })
 })

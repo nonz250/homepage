@@ -39,7 +39,7 @@
     "vue-tsc": "^3.4.4"
   },
   "dependencies": {
-    "mermaid": "^11.16.1"
+    "mermaid": "^13.0.0"
   },
   "overrides": {
     "vite": {
