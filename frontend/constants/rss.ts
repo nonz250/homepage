@@ -16,7 +16,8 @@
  * - `nitro.prerender.routes` でビルド時に emit するルート
  * - Nitro server handler (`server/routes/feed.xml.get.ts`) のマッピング
  * - `<atom:link rel="self" href="...">` の self URL の組み立て
- * の 3 箇所で参照される。値を変えるならこの定数だけを触れば全経路に反映される。
+ * - 記事一覧ページに置くリンク (`components/parts/RssLink.vue`)
+ * で参照される。値を変えるならこの定数だけを触れば全経路に反映される。
  */
 export const RSS_FEED_PATH = '/feed.xml'
 
