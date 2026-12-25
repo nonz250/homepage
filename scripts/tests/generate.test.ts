@@ -826,6 +826,21 @@ describe('文の中に書く脚注', () => {
     })
   }
 
+  for (const { label, content, expected = '注' } of [
+    { label: '改行', content: '注\n' },
+    { label: '空白', content: '注 ' },
+    { label: '空白 2 つと改行', content: '注  \n' },
+    { label: '\\ と改行', content: '注\\\n' },
+    { label: '太字と強制改行', content: '**注**\\\n', expected: '**注**' },
+  ]) {
+    it(`${label}で終わる内容の後ろに、余分な文字が付かない`, () => {
+      assert.equal(
+        convertBody(`あ^[${content}]い`),
+        `あ[^1-inline]い\n\n[^1-inline]: ${expected}`,
+      )
+    })
+  }
+
   for (const content of ['- 5 度', '1. 一', '# 番号', '> 引用']) {
     it(`「${content}」のように始まる内容が、箇条書きや見出しにならない`, () => {
       const escaped = content.replace(/[-.#>]/, '\\$&')

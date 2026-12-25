@@ -33,7 +33,7 @@ export function transformInlineFootnote(
     if (parent === undefined || index === undefined) {
       return
     }
-    footnote.children = trimLeadingWhitespace(footnote.children)
+    footnote.children = trimEdgeWhitespace(footnote.children)
     assertInlineFootnoteHasContent(footnote)
     const name = nextName()
     parent.children[index] = createReference(name)
@@ -48,19 +48,32 @@ function createReference(name: string): FootnoteReference {
 
 /**
  * 内容が改行で始まると、Qiita では脚注が空になり、内容が脚注の外の段落になる。
+ * 強制改行で終わると、末尾に `\` が表示される。
  */
-function trimLeadingWhitespace(content: PhrasingContent[]): PhrasingContent[] {
-  const [first, ...rest] = content
-  if (first?.type === 'break') {
-    return trimLeadingWhitespace(rest)
+function trimEdgeWhitespace(content: PhrasingContent[]): PhrasingContent[] {
+  const trimmed = [...content]
+  while (isBlank(trimmed[0])) {
+    trimmed.shift()
   }
-  if (first?.type !== 'text') {
-    return content
+  while (isBlank(trimmed.at(-1))) {
+    trimmed.pop()
   }
-  const value = first.value.trimStart()
-  return value === ''
-    ? trimLeadingWhitespace(rest)
-    : [{ ...first, value }, ...rest]
+  const first = trimmed[0]
+  if (first?.type === 'text') {
+    first.value = first.value.trimStart()
+  }
+  const last = trimmed.at(-1)
+  if (last?.type === 'text') {
+    last.value = last.value.trimEnd()
+  }
+  return trimmed
+}
+
+function isBlank(node: PhrasingContent | undefined): boolean {
+  return (
+    node?.type === 'break' ||
+    (node?.type === 'text' && node.value.trim() === '')
+  )
 }
 
 function createDefinition(
