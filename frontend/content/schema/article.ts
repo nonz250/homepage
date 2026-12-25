@@ -39,6 +39,8 @@ export const articleFrontmatterSchema = z
     // 形式は scripts/lib/schema/article.ts が検査する。
     published_at: z.string().optional(),
     updated_at: z.string().optional(),
+    /** 古い記事だとわかるように、日時の後ろにアーカイブマークを出すか */
+    archived: z.boolean().default(false),
     /**
      * 本サイト ([nozomi.bike](https://nozomi.bike)) 上に公開するか。
      * v4 で導入した配信フラグの 1 つで、未指定時は true (= 旧挙動と同じく

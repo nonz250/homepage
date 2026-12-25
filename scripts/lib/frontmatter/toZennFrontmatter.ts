@@ -13,7 +13,7 @@ import type { ArticleFrontmatter } from '../schema/article'
  *   - published_at (文字列、シングルクォート)
  *
  * 原典 (ArticleFrontmatter) からの差分:
- *   - site / zenn / qiita / zennSlug / qiitaSlug / qiitaPayload を削除
+ *   - archived / site / zenn / qiita / zennSlug / qiitaSlug / qiitaPayload を削除
  *   - published_at は日本時間の `YYYY-MM-DD HH:mm` に直す。ほかの値は変えない
  */
 export interface ZennFrontmatter {

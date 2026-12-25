@@ -12,6 +12,7 @@
         <RssLink />
         <ArticleDates :published-at="article.published_at" :updated-at="article.updated_at" />
       </div>
+      <ArchiveMark v-if="article.archived" class="archive-mark" />
       <ul v-if="article.topics.length > 0" class="topics">
         <li v-for="topic in article.topics" :key="topic" class="topic">
           {{ topic }}
@@ -25,11 +26,12 @@
 /**
  * 記事詳細ページ上部に配置するヘッダ。
  *
- * タイトル / RSS フィードへのリンク / 作成日時 / 更新日時 / topics / Draft バッジ
- * のみを表示する presentational コンポーネント。判定ロジックは持たず、`isDraft` は親 (詳細ページ) から
+ * タイトル / RSS フィードへのリンク / 作成日時 / 更新日時 / アーカイブマーク / topics /
+ * Draft バッジのみを表示する presentational コンポーネント。判定ロジックは持たず、`isDraft` は親 (詳細ページ) から
  * preview 状態と `published` フラグで導出して渡す。
  */
 import type { Article } from '~/utils/article/articleVisibility'
+import ArchiveMark from '~/components/parts/ArchiveMark.vue'
 import ArticleDates from '~/components/parts/ArticleDates.vue'
 import RssLink from '~/components/parts/RssLink.vue'
 
@@ -50,6 +52,7 @@ withDefaults(
 // ArticleDates.vue の文字の大きさに合わせる。
 $dates-font-size: 0.75rem;
 $dates-gap: 0.75rem;
+$archive-mark-font-size: 0.8rem;
 
 .title-row {
   display: flex;
@@ -110,6 +113,10 @@ $dates-gap: 0.75rem;
   align-items: flex-start;
   gap: $dates-gap;
   font-size: $dates-font-size;
+}
+
+.archive-mark {
+  font-size: $archive-mark-font-size;
 }
 
 .topics {
