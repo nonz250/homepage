@@ -70,13 +70,22 @@ export function addInlineFootnoteSyntax(data: SyntaxExtensions): void {
   ]
 }
 
-/** 脚注の内容を、前後の空白と改行を除いて返す。内容が無ければ throw する。 */
+/**
+ * 脚注の内容を、前後の空白と改行を除いて返す。内容が無ければ throw する。
+ *
+ * `extraLineCount` は、解析した文章の先頭にある、原稿の本文に含まれない行の数。
+ */
 export function takeInlineFootnoteContent(
   footnote: InlineFootnote,
+  extraLineCount = 0,
 ): PhrasingContent[] {
   const content = trimEdgeWhitespace(footnote.children)
   if (content.length === 0) {
-    throw createInlineFootnoteError(footnote, '^[] に脚注の内容がありません。')
+    throw createInlineFootnoteError(
+      footnote,
+      '^[] に脚注の内容がありません。',
+      extraLineCount,
+    )
   }
   return content
 }
@@ -114,8 +123,10 @@ function isBlank(node: PhrasingContent | undefined): boolean {
 export function createInlineFootnoteError(
   node: Pick<InlineFootnote, 'position'>,
   reason: string,
+  extraLineCount = 0,
 ): Error {
-  const line = node.position?.start.line ?? '不明'
+  const parsedLine = node.position?.start.line
+  const line = parsedLine === undefined ? '不明' : parsedLine - extraLineCount
   return new Error(
     `[inlineFootnote] frontmatter を除いた本文の ${line} 行目: ${reason}`,
   )

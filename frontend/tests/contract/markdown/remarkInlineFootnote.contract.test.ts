@@ -314,4 +314,16 @@ describe('remarkInlineFootnote contract', () => {
       )
     },
   )
+
+  it.each([
+    ['right after the frontmatter', '一行目\n\n三行目^[]', 3],
+    ['after a blank line', '\n二行目\n\n四行目^[]', 4],
+  ])(
+    'counts lines without the frontmatter when the text starts %s',
+    async (_, body, line) => {
+      await expect(parse(`---\ntitle: 題\n---\n${body}`)).rejects.toThrow(
+        `frontmatter を除いた本文の ${line} 行目`,
+      )
+    },
+  )
 })
