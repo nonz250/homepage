@@ -1,0 +1,79 @@
+import type {
+  FootnoteDefinition,
+  Html,
+  PhrasingContent,
+  Root,
+  RootContent,
+} from 'mdast'
+import type { Handle } from 'mdast-util-to-markdown'
+import { SKIP, visit } from 'unist-util-visit'
+import {
+  assertInlineFootnoteHasContent,
+  createFootnoteNamer,
+} from '../../../../frontend/utils/markdown/inlineFootnote'
+
+/**
+ * 文の中に `^[内容]` と書く脚注を、Qiita が対応している `[^名前]` と
+ * `[^名前]: 内容` の組に変える mdast transform。
+ */
+
+export interface TransformInlineFootnoteOptions {
+  /** 原稿の本文。原稿にある脚注の名前と重ならない名前を作るために使う */
+  readonly source: string
+}
+
+const COLON = ':'
+
+export function transformInlineFootnote(
+  tree: Root,
+  { source }: TransformInlineFootnoteOptions,
+): void {
+  const nextName = createFootnoteNamer(source)
+  // 入れ子の脚注は、末尾に足した内容を同じ走査がたどるときに変換する。
+  visit(tree, 'inlineFootnote', (footnote, index, parent) => {
+    if (parent === undefined || index === undefined) {
+      return
+    }
+    assertInlineFootnoteHasContent(footnote)
+    const name = nextName()
+    parent.children[index] = createReference(name, parent.children[index + 1])
+    tree.children.push(createDefinition(name, footnote.children))
+    return SKIP
+  })
+}
+
+/**
+ * text ノードにすると `[` の前に `\` が付き、Qiita で脚注にならないため、
+ * html ノードで出す。
+ */
+function createReference(name: string, next: RootContent | undefined): Html {
+  const reference = `[^${name}]`
+  // 行の先頭にあると、後ろに `:` が続く番号は、脚注の内容の行として読まれる。
+  const needsEscape = next?.type === 'text' && next.value.startsWith(COLON)
+  return { type: 'html', value: needsEscape ? `${reference}\\` : reference }
+}
+
+function createDefinition(
+  name: string,
+  content: PhrasingContent[],
+): FootnoteDefinition {
+  return {
+    type: 'footnoteDefinition',
+    identifier: name,
+    label: name,
+    children: [{ type: 'paragraph', children: content }],
+  }
+}
+
+/**
+ * 脚注の内容を書き出す remark-stringify のハンドラ。
+ *
+ * `[^名前]: ` を html ノードにして段落に入れると、内容の先頭の `- ` や `# ` に
+ * `\` が付かず、Qiita で箇条書きや見出しになる。
+ */
+export const stringifyFootnoteDefinition: Handle = (
+  definition: FootnoteDefinition,
+  _parent,
+  state,
+  info,
+) => `[^${definition.identifier}]: ${state.containerFlow(definition, info)}`
