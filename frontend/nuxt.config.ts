@@ -12,6 +12,7 @@ import {
 } from './utils/prerender/detectSlugCollisions'
 import { ARTICLES_TAG_ROUTE_PREFIX } from './constants/tags'
 import { RSS_FEED_PATH } from './constants/rss'
+import { CODE_THEME } from './constants/codeTheme'
 import { buildOgpInputs } from './utils/ogp/buildOgpInputs'
 import { writeArticleOgpPngs } from './utils/ogp/writeArticleOgpPngs'
 import { buildOgpFontBuffer } from './utils/ogp/buildOgpFontBuffer'
@@ -301,6 +302,7 @@ export default defineNuxtConfig({
   content: {
     build: {
       markdown: {
+        highlight: { theme: CODE_THEME },
         // Zenn 互換記法を Nuxt Content の MDC / HAST パイプラインに繋ぐ
         // プラグイン群。Nuxt Content v3 (`@nuxtjs/mdc`) のデフォルトには
         // `remark-mdc` / `remark-gfm` / `remark2rehype` が含まれるため、
@@ -454,6 +456,13 @@ export default defineNuxtConfig({
     // その生データ (JSON 文字列) は `runtimeConfig.tagsIndexJson` としてここで
     // 固めて server handler に渡す。
     'nitro:config'(nitroConfig) {
+      // @nuxtjs/mdc はテーマの全データを公開用の設定に写す。
+      // 残すと、コードの無いページも含めて全ページの HTML に埋め込まれる。
+      // 元のオブジェクトは @nuxtjs/mdc の生成ファイルにも使われるので、書き換えない。
+      const publicMdc = nitroConfig.runtimeConfig?.public?.mdc
+      if (publicMdc?.highlight) {
+        publicMdc.highlight = { ...publicMdc.highlight, theme: undefined }
+      }
       // dev モード (nuxt dev) では prerender 経路自体が無効なため早期 return。
       if (nitroConfig.dev) {
         return
