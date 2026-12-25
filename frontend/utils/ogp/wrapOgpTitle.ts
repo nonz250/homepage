@@ -29,6 +29,9 @@
  * 行頭禁則: 「`」』）]】、。！？・…ー)!?`」 が行頭に来るサイズは採用せず、次に
  * 小さいサイズを試す。最小サイズでは行頭に来ることを許す。前の行末に
  * ぶら下げないのは、利用可能幅を超えて紙からはみ出すため。
+ *
+ * 行末禁則: 「`「『（[【(`」 が行末に来るサイズも採用しない。長い ASCII の語を
+ * 文字単位で分けると起きる。最小サイズでは行末に来ることを許す。
  */
 import type { SafeText } from '../../types/ogp-input'
 
@@ -116,7 +119,8 @@ export function wrapOgpTitle(
     const isFloorSize = i === OGP_TITLE_FONT_SIZES_PX.length - 1
     if (
       lines.length <= maxLines &&
-      (isFloorSize || !hasForbiddenLineStart(lines))
+      (isFloorSize ||
+        (!hasForbiddenLineStart(lines) && !hasForbiddenLineEnd(lines)))
     ) {
       // 各 line は SafeText 由来の substring/concat なので、制御文字混入の
       // 不変条件は維持される。brand 型へは unknown 経由で再封入する。
@@ -149,6 +153,12 @@ function hasForbiddenLineStart(lines: readonly string[]): boolean {
   return lines
     .slice(1)
     .some((line) => FORBIDDEN_LINE_START_CHARS.includes(line.charAt(0)))
+}
+
+function hasForbiddenLineEnd(lines: readonly string[]): boolean {
+  return lines
+    .slice(0, -1)
+    .some((line) => BREAK_BEFORE_CHARS.includes(line.charAt(line.length - 1)))
 }
 
 type AtomKind = 'ascii' | 'cjk'

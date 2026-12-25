@@ -39,6 +39,9 @@ const FOOTER_TOP = 486
 /** 絵文字のある題名で、最小の文字の大きさのときに 1 行に入る全角の文字数 */
 const FULLWIDTH_CHARS_PER_LINE = 22
 
+/** 絵文字のある題名で、最小の文字の大きさのときに 1 行に入る `W` の文字数 */
+const WIDE_LETTERS_PER_LINE = 21
+
 /** SNS に渡す画像の大きさ (px) */
 const EXPECTED_WIDTH = 1200
 const EXPECTED_HEIGHT = 630
@@ -63,6 +66,9 @@ const SEPARATED_TITLE = repeatToMaxLength('十二文字ごとの読点です、'
 const PUNCTUATION_AFTER_FULL_LINE_TITLE = `${'あ'.repeat(
   FULLWIDTH_CHARS_PER_LINE,
 )}」。）！${FULLWIDTH_TITLE}`.slice(0, ARTICLE_TITLE_MAX_LENGTH)
+const BRACKET_AT_LINE_END_TITLE = `${'W'.repeat(
+  WIDE_LETTERS_PER_LINE,
+)}(${WIDE_WORD_TITLE}`.slice(0, ARTICLE_TITLE_MAX_LENGTH)
 const SHORT_TITLE = '短い題名'
 const PUBLISHED_TITLE =
   '育成論はAIと並走する時代へ。ポケモンバトルアドバイザー「ai-rotom」を作ってみた'
@@ -182,6 +188,20 @@ describe('ogp image contract', () => {
     const { texts } = await layOut(toInput(lines.join(''), EMOJI))
 
     expect(texts).toEqual(lines)
+  })
+
+  it('does not leave an opening bracket at the end of a line when a long word is split', async () => {
+    const lines = ['Node.js(v22),Nuxt(v4)', 'で作り直した話']
+    const { texts } = await layOut(toInput(lines.join(''), EMOJI))
+
+    expect(texts).toEqual(lines)
+  })
+
+  it('draws all characters when a bracket ends a line even at the smallest size', async () => {
+    const { texts } = await layOut(toInput(BRACKET_AT_LINE_END_TITLE, EMOJI))
+
+    expect(texts.some((text) => text.endsWith('('))).toBe(true)
+    expect(texts.join('')).toBe(BRACKET_AT_LINE_END_TITLE)
   })
 
   it.each([
