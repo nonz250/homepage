@@ -299,6 +299,16 @@ describe('remarkZennEmbed contract of @[jsfiddle]', () => {
       'https://jsfiddle.net/embedded/9wkngdue/',
     ],
     [
+      'https://jsfiddle.net/show/9wkngdue/',
+      'https://jsfiddle.net/show/9wkngdue/embedded/',
+      'https://jsfiddle.net/show/9wkngdue/',
+    ],
+    [
+      'https://jsfiddle.net/user/showcase/',
+      'https://jsfiddle.net/user/showcase/embedded/',
+      'https://jsfiddle.net/user/showcase/',
+    ],
+    [
       'http://jsfiddle.net/9wkngdue/',
       'https://jsfiddle.net/9wkngdue/embedded/',
       'http://jsfiddle.net/9wkngdue/',
@@ -334,6 +344,9 @@ describe('remarkZennEmbed contract of @[jsfiddle]', () => {
     'https://jsfiddle.net',
     'https://jsfiddle.net/embedded/',
     'https://jsfiddle.net/9wkngdue/embed/',
+    'https://jsfiddle.net/9wkngdue/show',
+    'https://jsfiddle.net/9wkngdue/show/',
+    'https://jsfiddle.net/user/9wkngdue/show/',
     'https://jsfiddle.net/9wkngdue/embedded/result/dark/more/',
     'https://jsfiddle.net/user/9wkngdue/abc/',
     'https://jsfiddle.net/9wkngdue/?a=1',

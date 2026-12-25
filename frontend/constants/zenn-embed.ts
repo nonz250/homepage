@@ -114,9 +114,12 @@ export const JSFIDDLE_EMBED_ORIGIN = 'https://jsfiddle.net'
  *
  * URL に `embed` が含まれるかどうかでは見分けない。ユーザー名に `embed` を含む
  * ページの URL を、埋め込み用の URL と取り違えるため。
+ *
+ * 結果だけを表示する `/<ID>/show/` は通さない。`show` を ID と読み取ると、
+ * 埋め込み用の URL が存在しないページになるため。
  */
 export const JSFIDDLE_URL_PATTERN =
-  /^https?:\/\/jsfiddle\.net\/((?:[A-Za-z0-9_-]+\/)?(?!embed(?:ded)?(?:\/|$))[A-Za-z0-9]+(?:\/\d+)?)(?:\/embedded((?:\/[A-Za-z0-9_,-]+){0,2}))?\/?$/
+  /^https?:\/\/jsfiddle\.net\/((?:[A-Za-z0-9_-]+\/)?(?!(?:embed(?:ded)?|show)(?:\/|$))[A-Za-z0-9]+(?:\/\d+)?)(?:\/embedded((?:\/[A-Za-z0-9_,-]+){0,2}))?\/?$/
 
 export const FIGMA_EMBED_ORIGIN = 'https://embed.figma.com'
 
