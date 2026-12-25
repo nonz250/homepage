@@ -482,6 +482,13 @@ describe('zoom dialog contract', () => {
       expect(dialog()).toBeNull()
     })
 
+    // ブラウザの標準のドラッグが始まると、WebKit では pointerup が届かない。
+    it('turns off the built-in dragging of the image', async () => {
+      await openImage()
+
+      expect(inDialog('img')?.getAttribute('draggable')).toBe('false')
+    })
+
     it('closes with a tap right after dragging', async () => {
       await openImage()
       await drag(TAP_TOLERANCE_PX + 1)

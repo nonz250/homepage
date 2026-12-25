@@ -15,6 +15,7 @@
           ref="media"
           :src="item.src"
           :alt="item.alt"
+          draggable="false"
           class="media"
           :style="transformStyle"
         >
