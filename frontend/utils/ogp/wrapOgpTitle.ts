@@ -4,12 +4,12 @@
  * Satori は `-webkit-line-clamp` で 2 行に切り詰めて末尾を `…` にできるが、
  * 全文を見せたい要件 (長いタイトルでも省略させない) には合わない。本関数は
  * フォントサイズ候補を順番に試し、許容行数に収まる最大サイズで「単語境界」
- * での greedy pack を行って lines を返す。
+ * での greedy pack を行って lines を返す。最小サイズでも収まらないときだけ、
+ * 末尾を `…` にする。
  *
- * フォント幅は実フォント計測なしで近似する (Satori 描画前に呼ぶので CSS の
- * font metrics を取れない)。CJK は全角幅、ASCII は半角幅として `fontSizePx`
- * に倍率を掛けた値を 1 文字あたりの幅とみなす。実描画はプロポーショナルだが、
- * 多少の余白で吸収するため `SAFE_WIDTH_RATIO` を掛けて利用可能幅を狭める。
+ * フォント幅は実フォント計測なしで見積もる (Satori 描画前に呼ぶので CSS の
+ * font metrics を取れない)。文字の種類ごとの倍率を `fontSizePx` に掛け、
+ * 実際の幅を下回らない値にする。
  *
  * 分割は atom 単位 (= 不可分な文字塊) で行う。atom 分割の break opportunity
  * は次のとおり:
@@ -23,8 +23,11 @@
  *   - ASCII 英数字 + `-` `_` `.` 等の連続 (例: `ai-rotom` は 1 atom。実装上は
  *     code point < 0x80 を全部 ASCII kind に含めることで達成する)
  *   - CJK 連続 (約物以外) は 1 atom
+ *   - 開き括弧と直後の文字 (開き括弧だけが行末に残るのを防ぐ)
  *
- * 行頭禁則: 「`」』）]、。！？・…ー`」 を行頭に置かない。前の行末にぶら下げる。
+ * 行頭禁則: 「`」』）]、。！？・…ー`」 が行頭に来るサイズは採用せず、次に
+ * 小さいサイズを試す。最小サイズでは行頭に来ることを許す。前の行末に
+ * ぶら下げないのは、利用可能幅を超えて紙からはみ出すため。
  */
 import type { SafeText } from '../../types/ogp-input'
 
@@ -37,11 +40,22 @@ const OGP_TITLE_MAX_LINES_PER_SIZE = [2, 4, 8] as const
 /** line-height (font-size に対する倍率) */
 export const OGP_TITLE_LINE_HEIGHT_RATIO = 1.3
 
-/** 利用可能幅 (contentWidthPx) に掛ける安全側マージン */
-const SAFE_WIDTH_RATIO = 0.95
+/**
+ * ASCII 文字の推定幅 (fontSizePx に対する倍率)。先に一致したものを使う。
+ *
+ * 全体の平均を使わないのは、大文字の続く単語が見積もりより広く描かれ、
+ * 紙からはみ出すため。
+ */
+const ASCII_WIDTH_RATIOS: readonly {
+  readonly pattern: RegExp
+  readonly ratio: number
+}[] = [
+  { pattern: /[%@MWmw]/, ratio: 1.02 },
+  { pattern: /[A-Z&]/, ratio: 0.78 },
+]
 
-/** ASCII 1 文字の推定幅 (fontSizePx に対する倍率) */
-const ASCII_WIDTH_RATIO = 0.55
+/** 上のどれにも一致しない ASCII 文字の推定幅 (fontSizePx に対する倍率) */
+const DEFAULT_ASCII_WIDTH_RATIO = 0.65
 
 /** CJK・全角 1 文字の推定幅 (fontSizePx に対する倍率) */
 const FULLWIDTH_WIDTH_RATIO = 1.0
@@ -49,7 +63,7 @@ const FULLWIDTH_WIDTH_RATIO = 1.0
 /** ellipsis フォールバック時に末尾に挿入する文字 (HORIZONTAL ELLIPSIS) */
 const ELLIPSIS_CHAR = '…'
 
-/** 行頭禁則対象。前の行末にぶら下げる */
+/** 行頭禁則対象 */
 const FORBIDDEN_LINE_START_CHARS = '」』）]、。！？・…ー'
 
 /** atom 分割の break-after 集合 (この文字の直後で切れる) */
@@ -97,9 +111,12 @@ export function wrapOgpTitle(
   for (let i = 0; i < OGP_TITLE_FONT_SIZES_PX.length; i++) {
     const fontSizePx = OGP_TITLE_FONT_SIZES_PX[i]!
     const maxLines = OGP_TITLE_MAX_LINES_PER_SIZE[i]!
-    const availableWidthPx = opts.contentWidthPx * SAFE_WIDTH_RATIO
-    const lines = packAtomsIntoLines(atoms, fontSizePx, availableWidthPx)
-    if (lines.length <= maxLines) {
+    const lines = packAtomsIntoLines(atoms, fontSizePx, opts.contentWidthPx)
+    const isFloorSize = i === OGP_TITLE_FONT_SIZES_PX.length - 1
+    if (
+      lines.length <= maxLines &&
+      (isFloorSize || !hasForbiddenLineStart(lines))
+    ) {
       // 各 line は SafeText 由来の substring/concat なので、制御文字混入の
       // 不変条件は維持される。brand 型へは unknown 経由で再封入する。
       return { lines: lines as unknown as readonly SafeText[], fontSizePx }
@@ -112,15 +129,25 @@ export function wrapOgpTitle(
     OGP_TITLE_FONT_SIZES_PX[OGP_TITLE_FONT_SIZES_PX.length - 1]!
   const floorMaxLines =
     OGP_TITLE_MAX_LINES_PER_SIZE[OGP_TITLE_MAX_LINES_PER_SIZE.length - 1]!
-  const availableWidthPx = opts.contentWidthPx * SAFE_WIDTH_RATIO
-  const lines = packAtomsIntoLines(atoms, floorFontSizePx, availableWidthPx)
+  const lines = packAtomsIntoLines(atoms, floorFontSizePx, opts.contentWidthPx)
   const truncated = lines.slice(0, floorMaxLines)
   const last = truncated[truncated.length - 1] ?? ''
-  truncated[truncated.length - 1] = appendEllipsis(last)
+  truncated[truncated.length - 1] = appendEllipsis(
+    last,
+    floorFontSizePx,
+    opts.contentWidthPx,
+  )
   return {
     lines: truncated as unknown as readonly SafeText[],
     fontSizePx: floorFontSizePx,
   }
+}
+
+/** 2 行目以降の行頭に、行頭禁則の文字があるか */
+function hasForbiddenLineStart(lines: readonly string[]): boolean {
+  return lines
+    .slice(1)
+    .some((line) => FORBIDDEN_LINE_START_CHARS.includes(line.charAt(0)))
 }
 
 type AtomKind = 'ascii' | 'cjk'
@@ -135,6 +162,7 @@ function splitIntoAtoms(text: string): string[] {
   const codepoints = Array.from(text)
   const atoms: string[] = []
   let buf = ''
+  // buf が空か、開き括弧だけの間は null。次の文字の種類を問わず同じ atom にする。
   let bufKind: AtomKind | null = null
 
   const flush = (): void => {
@@ -146,16 +174,14 @@ function splitIntoAtoms(text: string): string[] {
   }
 
   for (const ch of codepoints) {
-
     if (ch === SPACE_CHAR) {
       flush()
       continue
     }
 
     if (BREAK_BEFORE_CHARS.includes(ch)) {
-      flush()
-      buf = ch
-      bufKind = classifyChar(ch)
+      if (bufKind !== null) flush()
+      buf += ch
       continue
     }
 
@@ -189,8 +215,6 @@ function classifyChar(ch: string): AtomKind {
  * atom 列を fontSizePx に対する availableWidthPx に収まる行配列にパックする。
  *
  * greedy: 各行に入るだけ atom を詰め、入らなくなったら改行する。
- * 行頭禁則: 直前の行末が空でなく、現 atom の先頭が禁則文字なら前行に
- * ぶら下げる。
  */
 function packAtomsIntoLines(
   atoms: readonly string[],
@@ -229,15 +253,6 @@ function packAtomsIntoLines(
       continue
     }
 
-    if (
-      atom.length > 0 &&
-      FORBIDDEN_LINE_START_CHARS.includes(atom.charAt(0))
-    ) {
-      // 行頭禁則: 改行せず、利用可能幅を多少超えても前行にぶら下げる。
-      current = candidate
-      continue
-    }
-
     lines.push(current)
     current = atom
   }
@@ -252,9 +267,6 @@ function packAtomsIntoLines(
  *
  * codepoint 単位で利用可能幅以内になるまで切る。`Array.from` で
  * サロゲートペアを壊さない単位に分解する。
- *
- * 行頭禁則: 強制分割の境界の右側 (= 次行先頭) に禁則文字が来そうな
- * ときは buf に取り込んでぶら下げ、境界を 1 字後ろにずらす。
  */
 function splitOversizedAtom(
   atom: string,
@@ -268,11 +280,6 @@ function splitOversizedAtom(
     const candidate = buf + ch
     const overflow =
       estimateWidthPx(candidate, fontSizePx) > availableWidthPx && buf !== ''
-    if (overflow && FORBIDDEN_LINE_START_CHARS.includes(ch)) {
-      // ch が禁則文字なら buf にぶら下げて境界を遅らせる。
-      buf = candidate
-      continue
-    }
     if (overflow) {
       pieces.push(buf)
       buf = ch
@@ -286,32 +293,41 @@ function splitOversizedAtom(
   return pieces
 }
 
-/**
- * 文字列の描画幅を概算する (px)。
- *
- * code point < 0x80 を ASCII 半角扱い、それ以外を全角扱いとする単純モデル。
- * 厳密な metrics は Satori に任せ、ここでは「収まるかどうか」の二値判定で
- * 使うため近似で十分。
- */
+/** 文字列の描画幅を、実際の幅を下回らないように見積もる (px)。 */
 function estimateWidthPx(text: string, fontSizePx: number): number {
   let widthPx = 0
   for (const ch of text) {
-    const cp = ch.codePointAt(0) ?? 0
-    const ratio = cp < 0x80 ? ASCII_WIDTH_RATIO : FULLWIDTH_WIDTH_RATIO
-    widthPx += fontSizePx * ratio
+    widthPx += fontSizePx * widthRatioOf(ch)
   }
   return widthPx
 }
 
+function widthRatioOf(ch: string): number {
+  if (classifyChar(ch) === 'cjk') return FULLWIDTH_WIDTH_RATIO
+  return (
+    ASCII_WIDTH_RATIOS.find(({ pattern }) => pattern.test(ch))?.ratio ??
+    DEFAULT_ASCII_WIDTH_RATIO
+  )
+}
+
 /**
- * 行末を ellipsis (`…`) で 1 文字置き換えた string を返す。
+ * 行末に ellipsis (`…`) を付けた string を返す。
  *
- * 元 string が空なら ellipsis 単体を返す。codepoint 単位で扱うため
- * サロゲートペアを壊さない。
+ * 利用可能幅を超えるときは、収まるまで末尾の文字を削る。codepoint 単位で
+ * 扱うためサロゲートペアを壊さない。
  */
-function appendEllipsis(line: string): string {
-  if (line.length === 0) return ELLIPSIS_CHAR
+function appendEllipsis(
+  line: string,
+  fontSizePx: number,
+  availableWidthPx: number,
+): string {
   const codepoints = Array.from(line)
-  if (codepoints.length === 0) return ELLIPSIS_CHAR
-  return codepoints.slice(0, codepoints.length - 1).join('') + ELLIPSIS_CHAR
+  while (
+    codepoints.length > 0 &&
+    estimateWidthPx(codepoints.join('') + ELLIPSIS_CHAR, fontSizePx) >
+      availableWidthPx
+  ) {
+    codepoints.pop()
+  }
+  return codepoints.join('') + ELLIPSIS_CHAR
 }

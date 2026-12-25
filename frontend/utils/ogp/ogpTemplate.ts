@@ -133,6 +133,8 @@ export function createOgpElement(
         fontWeight: 700,
         lineHeight: `${titleLineHeightPx}px`,
         color: TEXT_COLOR,
+        // Satori に改行させると、wrapOgpTitle が決めた行数を超えることがある。
+        whiteSpace: 'nowrap',
       },
       children: line,
     },
@@ -143,6 +145,7 @@ export function createOgpElement(
       style: {
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'flex-start',
       },
       children: titleLineElements,
     },
