@@ -27,7 +27,7 @@
 
 どの公開先に出す記事でも、次の点を守る。
 
-- サイトが対応している `:::` と `@[ ]` の名前は、`frontend/utils/markdown/rehypeAssertNoZennLeftovers.ts` の `SUPPORTED_CONTAINER_NAMES` と `SUPPORTED_EMBED_NAMES` にある。ほかの名前は使わない。`:::note` のように、サイトのビルドが失敗せずに表示だけが崩れるものがある。
+- サイトが対応している `:::` の名前は、`frontend/utils/markdown/rehypeAssertNoZennLeftovers.ts` の `SUPPORTED_CONTAINER_NAMES` にある。`@[ ]` の名前は、同じファイルの `SUPPORTED_EMBED_NAMES` か、`frontend/utils/markdown/remarkZennEmbed.ts` の `ZENN_EMBED_SERVICE_NAMES` にある。ほかの名前は使わない。`:::note` のように、サイトのビルドが失敗せずに表示だけが崩れるものがある。
 - `> [!NOTE]` などの囲みの前後には空行を入れる。空行なしで囲みを続けると、1 つの囲みにまとまって 2 つ目の `[!TIP]` が文字のまま表示されるが、エラーは出ない。
 - `@[slideshare]`、`@[speakerdeck]`、`@[docswell]`、`@[jsfiddle]`、`@[figma]`、`@[blueprintue]` は、資料が非公開か削除済みのときや、スライドの番号が総数を超えたときも、ビルドが失敗しない。記事に書いたら、枠の中の表示をブラウザで確かめる。
 - カードや埋め込みにする URL は、前後に空行を入れて 1 行に書く。空行が無いと、Zenn ではカードになるが、サイトではリンクのままになる。箇条書き、表、引用、`:::message` の中の URL も、サイトではリンクのままになる。
