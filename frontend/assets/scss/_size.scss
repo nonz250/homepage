@@ -22,6 +22,9 @@ $slanted-line-height: 5px;
 
 $toc-line-width: 5px;
 
+$focus-outline-width: 2px;
+$focus-outline-offset: 2px;
+
 // モバイル表示の上限幅。Tailwind/Bootstrap の "sm" breakpoint と同じ
 // 感覚で使える値にそろえ、スマートフォン縦向きを境界に PC 向けレイアウト
 // へ切り替える。既存の `max-width: 600px` media query と揃える。

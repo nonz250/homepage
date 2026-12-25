@@ -335,6 +335,15 @@ useHead({
     word-break: break-word;
   }
 
+  :deep(code:not(pre > code, :is(h1, h2, h3, h4, h5, h6) *)) {
+    padding: typography.$article-inline-code-padding;
+    background-color: color.$surface;
+  }
+
+  :deep(del) {
+    color: color.$lnk-black;
+  }
+
   :deep(img) {
     max-width: 100%;
     height: auto;
@@ -380,11 +389,25 @@ useHead({
     overflow-x: auto;
     overflow-y: hidden;
   }
+}
 
+// .body の中に書かない。詳細度が上がり、リンクカードのように部品が自分で決めたリンクの見た目を上書きする。
+:where(.body) :deep(a) {
+  color: color.$lab-blue;
+  text-decoration: underline;
+  text-decoration-thickness: typography.$article-link-underline-width;
+  text-underline-offset: typography.$article-link-underline-offset;
   // 長い URL や外部リンクがモバイル幅で親要素を突き抜けないよう、
   // 折返し許容をデフォルトにする。
-  :deep(a) {
-    overflow-wrap: anywhere;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration-thickness: typography.$article-link-underline-width-hover;
+  }
+
+  &:focus-visible {
+    outline: size.$focus-outline-width solid color.$lab-blue;
+    outline-offset: size.$focus-outline-offset;
   }
 }
 </style>
