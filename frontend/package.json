@@ -40,5 +40,10 @@
   },
   "dependencies": {
     "mermaid": "^11.16.1"
+  },
+  "overrides": {
+    "vite": {
+      "sass": "$sass"
+    }
   }
 }
