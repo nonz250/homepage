@@ -443,3 +443,43 @@ describe('remarkZennEmbed contract of @[figma]', () => {
     }
   })
 })
+
+describe('remarkZennEmbed contract of @[blueprintue]', () => {
+  it.each([
+    [
+      'https://blueprintue.com/render/xmdvzpam/',
+      'https://blueprintue.com/render/xmdvzpam/',
+      'https://blueprintue.com/render/xmdvzpam/',
+    ],
+    [
+      'https://blueprintue.com/render/xmdvzpam',
+      'https://blueprintue.com/render/xmdvzpam',
+      'https://blueprintue.com/render/xmdvzpam',
+    ],
+  ])('converts "%s"', (raw, id, url) => {
+    expect(readEmbed(`@[blueprintue](${raw})`)).toEqual({ id, url })
+  })
+
+  it.each([
+    '',
+    'xmdvzpam',
+    'https://blueprintue.com/',
+    'https://blueprintue.com/render/',
+    'https://blueprintue.com/render/xmdvzpam/more/',
+    'https://blueprintue.com/render/xmdvzpam/?a=1',
+    'http://blueprintue.com/render/xmdvzpam/',
+    'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4',
+    'https://evil-blueprintue.com/render/xmdvzpam/',
+    'https://blueprintue.com.example.com/render/xmdvzpam/',
+    'https://blueprintue.com@example.com/render/xmdvzpam/',
+    'https://example.com/?u=https://blueprintue.com/render/xmdvzpam',
+  ])('fails the build for "%s"', (raw) => {
+    expectBuildError('blueprintue', raw)
+  })
+
+  it('tells to use the /render/ URL when the page URL is written', () => {
+    expect(() =>
+      transform('@[blueprintue](https://blueprintue.com/blueprint/xmdvzpam/)'),
+    ).toThrow('https://blueprintue.com/render/<id>/')
+  })
+})

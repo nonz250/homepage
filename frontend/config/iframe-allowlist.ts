@@ -18,6 +18,7 @@
  *     ハードコードせずに一元参照できるようにする
  */
 import {
+  BLUEPRINTUE_EMBED_ORIGIN,
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
   DOCSWELL_EMBED_ORIGIN,
@@ -44,6 +45,7 @@ export type IframeService =
   | 'docswell'
   | 'jsfiddle'
   | 'figma'
+  | 'blueprintue'
 
 /**
  * iframe 1 件分のホストポリシー。`readonly` を徹底し、ポリシーテーブルが
@@ -126,6 +128,8 @@ const FIGMA_SANDBOX = 'allow-scripts allow-same-origin allow-popups'
  */
 const FIGMA_ALLOW = `fullscreen ${FIGMA_EMBED_ORIGIN} ${FIGMA_PAGE_ORIGIN}`
 
+const BLUEPRINTUE_SANDBOX = 'allow-scripts'
+
 /**
  * ポリシーテーブル本体。`Record<IframeService, ...>` にしていないのは、
  * `as const` で immutable な構造化リテラルを保ちつつ `getIframePolicy`
@@ -186,6 +190,12 @@ const IFRAME_HOST_POLICIES: Readonly<Record<IframeService, IframeHostPolicy>> = 
     sandbox: FIGMA_SANDBOX,
     allow: FIGMA_ALLOW,
   },
+  blueprintue: {
+    service: 'blueprintue',
+    origin: BLUEPRINTUE_EMBED_ORIGIN,
+    sandbox: BLUEPRINTUE_SANDBOX,
+    allow: FULLSCREEN_ALLOW,
+  },
 } as const
 
 /**
@@ -201,6 +211,7 @@ const REGISTERED_SERVICES: readonly IframeService[] = Object.freeze([
   'docswell',
   'jsfiddle',
   'figma',
+  'blueprintue',
 ])
 
 /**

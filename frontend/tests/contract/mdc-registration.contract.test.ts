@@ -37,6 +37,7 @@ const EXPECTED_ZENN_COMPONENTS: readonly string[] = [
   'ZennEmbedDocswell.vue',
   'ZennEmbedJsFiddle.vue',
   'ZennEmbedFigma.vue',
+  'ZennEmbedBlueprintUe.vue',
   'ZennEmbedCard.vue',
   // Phase 3 Batch C1 で追加。 ```mermaid コードフェンスを SVG 描画する。
   'ZennMermaid.vue',

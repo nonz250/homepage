@@ -129,6 +129,11 @@ export const FIGMA_EMBED_HOST = 'nozomi-bike'
 export const FIGMA_URL_PATTERN =
   /^https:\/\/(?:(?:www|embed)\.)?figma\.com\/(file|design|proto|board|slides|deck)\/([A-Za-z0-9]{22,128}(?:\/[\w.=&%-]+)?)(?:\?([\w.?=&%-]+))?$/
 
+export const BLUEPRINTUE_EMBED_ORIGIN = 'https://blueprintue.com'
+
+export const BLUEPRINTUE_URL_PATTERN =
+  /^https:\/\/blueprintue\.com\/render\/[A-Za-z0-9_-]+\/?$/
+
 /**
  * `@[card](URL)` に渡す URL の最小長 (空文字拒否用)。
  *

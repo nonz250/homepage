@@ -20,6 +20,7 @@
  *   - `ZennEmbedDocswell.vue`        ⇄ `zenn-embed-docswell`
  *   - `ZennEmbedJsFiddle.vue`        ⇄ `zenn-embed-js-fiddle`
  *   - `ZennEmbedFigma.vue`           ⇄ `zenn-embed-figma`
+ *   - `ZennEmbedBlueprintUe.vue`     ⇄ `zenn-embed-blueprint-ue`
  *   - `ZennHtmlEmbed.vue`            ⇄ `zenn-html-embed`
  *   - `ZennEmbedGitHub.vue`          ⇄ `zenn-embed-git-hub`
  *
@@ -88,6 +89,11 @@ export const ZENN_EMBED_JSFIDDLE_TAG = 'zenn-embed-js-fiddle'
  * `@[figma]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
  */
 export const ZENN_EMBED_FIGMA_TAG = 'zenn-embed-figma'
+
+/**
+ * `@[blueprintue]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
+ */
+export const ZENN_EMBED_BLUEPRINTUE_TAG = 'zenn-embed-blueprint-ue'
 
 /**
  * `@[card](URL)` 埋め込み記法を変換した先の MDC コンポーネントタグ名。

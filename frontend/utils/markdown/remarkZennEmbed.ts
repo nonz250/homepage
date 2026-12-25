@@ -13,6 +13,7 @@
  *   - `@[docswell](...)`     → `zenn-embed-docswell`
  *   - `@[jsfiddle](...)`     → `zenn-embed-js-fiddle`
  *   - `@[figma](...)`        → `zenn-embed-figma`
+ *   - `@[blueprintue](...)`  → `zenn-embed-blueprint-ue`
  *
  * 設計上の選択:
  *   - remark-parse 段階で `@[name](url)` は text(`@`) + link(text=`name`, url)
@@ -43,6 +44,7 @@ import {
   YOUTUBE_WATCH_ORIGIN,
 } from '../../constants/zenn-embed'
 import {
+  ZENN_EMBED_BLUEPRINTUE_TAG,
   ZENN_EMBED_CODEPEN_TAG,
   ZENN_EMBED_CODESANDBOX_TAG,
   ZENN_EMBED_DOCSWELL_TAG,
@@ -54,6 +56,7 @@ import {
   ZENN_EMBED_YOUTUBE_TAG,
 } from '../../constants/zenn-mdc'
 import {
+  validateBlueprintUeUrl,
   validateCodePenPath,
   validateCodeSandboxId,
   validateDocswellUrl,
@@ -107,6 +110,7 @@ const ZENN_EMBED_SERVICE_NAMES = {
   docswell: 'docswell',
   jsfiddle: 'jsfiddle',
   figma: 'figma',
+  blueprintue: 'blueprintue',
 } as const
 
 type EmbedService =
@@ -125,6 +129,7 @@ const SERVICE_TAG_MAP: Readonly<Record<EmbedService, string>> = {
   docswell: ZENN_EMBED_DOCSWELL_TAG,
   jsfiddle: ZENN_EMBED_JSFIDDLE_TAG,
   figma: ZENN_EMBED_FIGMA_TAG,
+  blueprintue: ZENN_EMBED_BLUEPRINTUE_TAG,
 }
 
 /**
@@ -204,6 +209,11 @@ const SERVICE_RESOLVERS: Readonly<Record<
     validate: validateFigmaUrl,
     buildUrl: buildFigmaPageUrl,
     isEmbedUrl: (url) => url.origin === FIGMA_EMBED_ORIGIN,
+  },
+  blueprintue: {
+    normalize: trimRaw,
+    validate: validateBlueprintUeUrl,
+    buildUrl: (embedUrl) => embedUrl,
   },
 }
 

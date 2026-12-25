@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSSRApp, defineComponent, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import ZennEmbedBlueprintUe from '../../components/content/ZennEmbedBlueprintUe.vue'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
@@ -95,6 +96,14 @@ describe('links to the original page of an embed', () => {
       {
         id: 'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
         url: 'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+      },
+    ],
+    [
+      'blueprintUE',
+      ZennEmbedBlueprintUe,
+      {
+        id: 'https://blueprintue.com/render/xmdvzpam/',
+        url: 'https://blueprintue.com/render/xmdvzpam/',
       },
     ],
   ])('%s has a single link that opens in a new tab', async (name, component, props) => {

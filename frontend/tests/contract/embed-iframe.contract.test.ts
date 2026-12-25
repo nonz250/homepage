@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import ZennEmbedBlueprintUe from '../../components/content/ZennEmbedBlueprintUe.vue'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
@@ -105,6 +106,15 @@ const CASES: readonly IframeCase[] = [
     src: 'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
     sandbox: 'allow-scripts allow-same-origin allow-popups',
     allow: 'fullscreen https://embed.figma.com https://www.figma.com',
+  },
+  {
+    name: 'blueprintUE',
+    component: ZennEmbedBlueprintUe,
+    id: 'https://blueprintue.com/render/xmdvzpam/',
+    invalidId: 'xmdvzpam',
+    src: 'https://blueprintue.com/render/xmdvzpam/',
+    sandbox: 'allow-scripts',
+    allow: 'fullscreen',
   },
 ]
 

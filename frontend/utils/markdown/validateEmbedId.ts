@@ -14,6 +14,7 @@
  *     メッセージ付きで invalid を返す
  */
 import {
+  BLUEPRINTUE_URL_PATTERN,
   CARD_URL_MAX_LENGTH,
   CARD_URL_MIN_LENGTH,
   CODEPEN_EMBED_PATH_PATTERN,
@@ -239,6 +240,22 @@ export function validateFigmaUrl(raw: string): EmbedIdValidationResult {
       label,
       raw,
       'https://www.figma.com/<file|design|proto|board|slides|deck>/<key of 22-128 characters>/<name>',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateBlueprintUeUrl(raw: string): EmbedIdValidationResult {
+  const label = 'blueprintUE URL'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!BLUEPRINTUE_URL_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'https://blueprintue.com/render/<id>/ (not /blueprint/<id>/)',
     )
   }
   return { valid: true }
