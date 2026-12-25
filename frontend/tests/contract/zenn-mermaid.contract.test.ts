@@ -31,10 +31,26 @@ const ER_DIAGRAM = [
   'string body',
   '}',
 ].join('\n')
+const PLAIN_TASK_GANTT_CHART = [
+  'gantt',
+  'dateFormat YYYY-MM-DD',
+  'section Work',
+  'Plain :a, 2026-01-01, 5d',
+].join('\n')
+const NESTED_COMPOSITE_STATE_DIAGRAM = [
+  'stateDiagram-v2',
+  'state Outer {',
+  'state Inner {',
+  'A --> B',
+  '}',
+  '}',
+].join('\n')
 const BROKEN_DIAGRAM = 'graph TD\nA[start --> B'
 
 const SHAPE_FILL = '#ffffff'
 const SHAPE_LINE = '#000000'
+const TITLE_FILL = '#f0f0f0'
+const TEXT_COLOR = '#000000'
 const ARROW_LINE = '#5b5b5b'
 const CLASSIC_SHAPE_FILL = '#ececff'
 const CLASSIC_SHAPE_LINE = '#9370db'
@@ -60,6 +76,21 @@ async function settleRendering(): Promise<void> {
 const renderedSvgs = () => [...host.querySelectorAll('svg')]
 const shownCodes = () =>
   [...host.querySelectorAll('pre code')].map((element) => element.textContent)
+
+const CSS_VARIABLE = /^\s*var\((--[\w-]+)(?:,(.*))?\)\s*$/
+
+// happy-dom の getComputedStyle は、SVG の fill 属性に書かれた var() を解決しない。
+function resolveColor(svg: SVGElement, value: string): string {
+  const [, name, fallback = ''] = value.match(CSS_VARIABLE) ?? []
+  return name === undefined
+    ? value.trim()
+    : resolveColor(svg, svg.style.getPropertyValue(name) || fallback)
+}
+
+const fillsOf = (svg: SVGElement, selector: string) =>
+  [...svg.querySelectorAll(selector)].map((element) =>
+    resolveColor(svg, element.getAttribute('fill') ?? ''),
+  )
 
 describe('ZennMermaid rendering contract', () => {
   beforeEach(() => {
@@ -298,6 +329,52 @@ describe('ZennMermaid rendering contract', () => {
       expect(svg.toLowerCase()).toContain(CLASSIC_SHAPE_FILL)
       expect(colored).toBeTruthy()
       expect(host.querySelector('svg')?.getAttribute('viewBox')).toBe(colored)
+    })
+  })
+
+  describe.each(['classic', 'dark'])('when a diagram asks for the %s theme', (theme) => {
+    async function draw(code: string): Promise<SVGElement> {
+      vi.mocked(mermaid.render).mockRestore()
+      mountDiagrams([`%%{init: {'theme': '${theme}'}}%%\n${code}`])
+      await vi.waitFor(
+        () => expect(renderedSvgs()).toHaveLength(1),
+        RENDER_TIMEOUT,
+      )
+      return renderedSvgs()[0]!
+    }
+
+    it.each([
+      {
+        part: 'the name of a plain task',
+        code: PLAIN_TASK_GANTT_CHART,
+        text: '.taskText',
+        background: 'rect.task',
+        labels: ['Plain'],
+        fill: SHAPE_FILL,
+      },
+      {
+        part: 'the titles of composite states',
+        code: NESTED_COMPOSITE_STATE_DIAGRAM,
+        text: '.cluster-label',
+        background: '.statediagram-cluster > .outer',
+        labels: ['Outer', 'Inner'],
+        fill: TITLE_FILL,
+      },
+    ])('shows $part in black on a light background', async ({
+      code, text, background, labels, fill,
+    }) => {
+      const svg = await draw(code)
+
+      expect([...svg.querySelectorAll(text)].map((element) => element.textContent))
+        .toEqual(labels)
+      expect(fillsOf(svg, text)).toEqual(labels.map(() => TEXT_COLOR))
+      expect(fillsOf(svg, background)).toEqual(labels.map(() => fill))
+    })
+
+    it('shows the inside of a composite state on a white background', async () => {
+      const svg = await draw(COMPOSITE_STATE_DIAGRAM)
+
+      expect(fillsOf(svg, '.statediagram-cluster > .inner')).toEqual([SHAPE_FILL])
     })
   })
 

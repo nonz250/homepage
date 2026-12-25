@@ -37,6 +37,8 @@ export const MERMAID_THEME_VARIABLES = {
   labelBoxBorderColor: DARK_GRAY,
   activationBorderColor: DARK_GRAY,
 
+  compositeBackground: WHITE,
+  compositeTitleBackground: SURFACE_GRAY,
   clusterBkg: SURFACE_GRAY,
   noteBkgColor: SURFACE_GRAY,
   activationBkgColor: SURFACE_GRAY,
@@ -46,6 +48,7 @@ export const MERMAID_THEME_VARIABLES = {
   // 帯は不透明度 0.2 で描かれる。SURFACE_GRAY では、白い帯と見分けがつかない。
   sectionBkgColor: CREASE_GRAY,
   gridColor: RULE_GRAY,
+  taskBkgColor: WHITE,
   taskBorderColor: BLACK,
   activeTaskBkgColor: SURFACE_GRAY,
   activeTaskBorderColor: BLACK,
