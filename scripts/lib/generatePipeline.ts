@@ -34,7 +34,7 @@ import {
   applyZennToQiitaPipeline,
   type PipelineOptions,
 } from './syntax/transforms'
-import { stringifyFootnoteDefinition } from './syntax/transforms/transformInlineFootnote'
+import { footnoteHandlers } from './syntax/transforms/transformInlineFootnote'
 import { detectSlugCollisions, type SlugEntry } from './slug'
 
 /**
@@ -123,7 +123,7 @@ function applyQiitaPipeline(
       listItemIndent: 'one',
       emphasis: '_',
       strong: '*',
-      handlers: { footnoteDefinition: stringifyFootnoteDefinition },
+      handlers: footnoteHandlers,
     })
     .processSync(body)
   return String(processed)

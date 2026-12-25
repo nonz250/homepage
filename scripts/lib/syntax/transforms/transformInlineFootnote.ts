@@ -1,9 +1,8 @@
 import type {
   FootnoteDefinition,
-  Html,
+  FootnoteReference,
   PhrasingContent,
   Root,
-  RootContent,
 } from 'mdast'
 import type { Handle } from 'mdast-util-to-markdown'
 import { SKIP, visit } from 'unist-util-visit'
@@ -37,21 +36,14 @@ export function transformInlineFootnote(
     footnote.children = trimLeadingWhitespace(footnote.children)
     assertInlineFootnoteHasContent(footnote)
     const name = nextName()
-    parent.children[index] = createReference(name, parent.children[index + 1])
+    parent.children[index] = createReference(name)
     tree.children.push(createDefinition(name, footnote.children))
     return SKIP
   })
 }
 
-/**
- * text ノードにすると `[` の前に `\` が付き、Qiita で脚注にならないため、
- * html ノードで出す。
- */
-function createReference(name: string, next: RootContent | undefined): Html {
-  const reference = `[^${name}]`
-  // 行の先頭にあると、後ろに `:` が続く番号は、脚注の内容の行として読まれる。
-  const needsEscape = next?.type === 'text' && next.value.startsWith(COLON)
-  return { type: 'html', value: needsEscape ? `${reference}\\` : reference }
+function createReference(name: string): FootnoteReference {
+  return { type: 'footnoteReference', identifier: name, label: name }
 }
 
 /**
@@ -84,14 +76,41 @@ function createDefinition(
 }
 
 /**
+ * 脚注の番号を書き出す remark-stringify のハンドラ。
+ *
+ * text ノードにすると `[` の前に `\` が付き、html ノードにすると直前の改行が
+ * 空白に変わるため、専用のハンドラで出す。
+ */
+const stringifyFootnoteReference: Handle = (
+  reference: FootnoteReference,
+  _parent,
+  _state,
+  { after },
+) => {
+  const label = `[^${reference.identifier}]`
+  // 行の先頭にあると、後ろに `:` が続く番号は、脚注の内容の行として読まれる。
+  return after === COLON ? `${label}\\` : label
+}
+
+/** `[` を返すと、番号の直前の `!` に `\` が付く。 */
+const peekFootnoteReference = (): string => '^'
+
+/**
  * 脚注の内容を書き出す remark-stringify のハンドラ。
  *
  * `[^名前]: ` を html ノードにして段落に入れると、内容の先頭の `- ` や `# ` に
  * `\` が付かず、Qiita で箇条書きや見出しになる。
  */
-export const stringifyFootnoteDefinition: Handle = (
+const stringifyFootnoteDefinition: Handle = (
   definition: FootnoteDefinition,
   _parent,
   state,
   info,
 ) => `[^${definition.identifier}]: ${state.containerFlow(definition, info)}`
+
+export const footnoteHandlers = {
+  footnoteDefinition: stringifyFootnoteDefinition,
+  footnoteReference: Object.assign(stringifyFootnoteReference, {
+    peek: peekFootnoteReference,
+  }),
+}

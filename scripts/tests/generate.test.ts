@@ -873,6 +873,57 @@ describe('文の中に書く脚注', () => {
     })
   }
 
+  for (const { label, body, expected } of [
+    {
+      label: '段落の 2 行目',
+      body: '一行目\n^[注]二行目',
+      expected: '一行目\n[^1-inline]二行目',
+    },
+    {
+      label: '段落の 2 行目の、後ろにコロンが続く位置',
+      body: '一行目\n^[注]: 二行目',
+      expected: '一行目\n[^1-inline]\\: 二行目',
+    },
+    {
+      label: '強制改行の次の行',
+      body: '一行目\\\n^[注]二行目',
+      expected: '一行目\\\n[^1-inline]二行目',
+    },
+    {
+      label: ':::message の次の行',
+      body: ':::message\n^[注]本文\n:::',
+      expected: ':::note info\n[^1-inline]本文\n:::',
+    },
+    {
+      label: '画像の次の行',
+      body: '![図](https://example.com/a.png)\n^[注]',
+      expected: '![図](https://example.com/a.png)\n[^1-inline]',
+    },
+    {
+      label: '箇条書きの中の 2 行目',
+      body: '- 一行目\n  ^[注]二行目',
+      expected: '- 一行目\n  [^1-inline]二行目',
+    },
+    {
+      label: '引用の中の 2 行目',
+      body: '> 一行目\n> ^[注]二行目',
+      expected: '> 一行目\n> [^1-inline]二行目',
+    },
+  ]) {
+    it(`${label}に書いた脚注の前の改行が残る`, () => {
+      assert.equal(convertBody(body), `${expected}\n\n[^1-inline]: 注`)
+    })
+  }
+
+  for (const body of ['すごい!^[注]!', 'a ^[注] b', 'a)^[注].']) {
+    it(`「${body}」の番号の前後の文字に \\ が付かない`, () => {
+      assert.equal(
+        convertBody(body),
+        `${body.replace('^[注]', '[^1-inline]')}\n\n[^1-inline]: 注`,
+      )
+    })
+  }
+
   it(':::message の中では番号だけが残り、内容は記事の最後に出る', () => {
     assert.equal(
       convertBody(':::message\n本文^[注]\n:::\n\n後の段落'),
