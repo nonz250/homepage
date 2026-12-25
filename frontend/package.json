@@ -19,6 +19,7 @@
     "@twemoji/svg": "^15.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/sanitize-html": "^2.16.2",
+    "@vitejs/plugin-vue": "^6.1.2",
     "better-sqlite3": "^13.2.0",
     "cross-env": "^10.1.0",
     "gray-matter": "^4.0.3",
