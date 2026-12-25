@@ -139,6 +139,7 @@ function writeSource(
     title = DEFAULT_TITLE,
     published = true,
     publishedAt = DEFAULT_PUBLISHED_AT,
+    archived,
     qiita = true,
     zennSlug = SLUG,
     qiitaSlug = SLUG,
@@ -150,6 +151,7 @@ function writeSource(
     title?: string
     published?: boolean
     publishedAt?: string
+    archived?: string
     qiita?: boolean
     zennSlug?: string
     qiitaSlug?: string
@@ -168,6 +170,7 @@ function writeSource(
       `topics: ${JSON.stringify(topics)}`,
       `published: ${published}`,
       `published_at: '${publishedAt}'`,
+      ...(archived === undefined ? [] : [`archived: ${archived}`]),
       'zenn: true',
       `zennSlug: ${zennSlug}`,
       `qiita: ${qiita}`,
@@ -330,6 +333,35 @@ describe('まだ Qiita に投稿していない記事', () => {
     assert.ok(read(repo, QIITA_PATH).includes(rawUrl(head, FIRST_IMAGE)))
     assert.equal(read(repo, ALLOWLIST_PATH), `${SLUG}\n`)
   })
+})
+
+describe('原稿の archived', () => {
+  const article = { topics: ['ai'], images: [] }
+
+  for (const archived of ['true', 'false']) {
+    it(`${archived} と書いても、生成したファイルは archived を書かないときと 1 バイトも変わらない`, () => {
+      const repo = createRepo()
+      writeSource(repo, article)
+      commitAll(repo)
+      generate(repo)
+      const withoutArchived = readGeneratedFiles(repo)
+
+      writeSource(repo, { ...article, archived })
+      generate(repo)
+
+      assert.deepEqual(readGeneratedFiles(repo), withoutArchived)
+    })
+  }
+
+  for (const archived of ['"true"', '1', 'null']) {
+    it(`真偽値でない ${archived} は、エラーになる`, () => {
+      const repo = createRepo()
+      writeSource(repo, { ...article, archived })
+      commitAll(repo)
+
+      assert.throws(() => generate(repo), { message: /"archived"/ })
+    })
+  }
 })
 
 describe('Qiita に公開しない記事', () => {

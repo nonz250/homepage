@@ -61,6 +61,7 @@ const qiitaPayloadSchema = z
  *
  * 構造:
  *   - コア: title / emoji / type / topics / published / published_at / updated_at
+ *   - 表示: archived (default false。サイトだけで使い、Zenn / Qiita には出力しない)
  *   - 配信フラグ: site (default true) / zenn (default false) / qiita (default false)
  *   - slug: zennSlug / qiitaSlug (フラグと紐づく .refine で必須判定)
  *   - qiitaPayload: qiita-cli が sync で差し込む補助 frontmatter
@@ -84,6 +85,7 @@ export const articleFrontmatterSchema = z
     published: z.boolean(),
     published_at: publishedAtSchema,
     updated_at: updatedAtSchema.optional(),
+    archived: z.boolean().default(false),
     site: z.boolean().default(true),
     zenn: z.boolean().default(false),
     qiita: z.boolean().default(false),

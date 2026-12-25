@@ -75,6 +75,7 @@ export interface ToArticleInput {
   readonly published?: unknown
   readonly published_at?: unknown
   readonly updated_at?: unknown
+  readonly archived?: unknown
   readonly emoji?: unknown
   /**
    * 本サイト配信フラグ (v4)。
@@ -223,6 +224,7 @@ export function toArticle(item: ToArticleInput): Article {
       typeof item.published_at === 'string' ? item.published_at : undefined,
     updated_at:
       typeof item.updated_at === 'string' ? item.updated_at : undefined,
+    archived: item.archived === true,
     emoji: typeof item.emoji === 'string' ? item.emoji : undefined,
     site: coerceSiteVisibility(item.site),
     zenn: coerceExternalDistribution(item.zenn),
