@@ -3,7 +3,11 @@ import mermaid from 'mermaid'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue'
 import ZoomDialog from '../../components/parts/ZoomDialog.vue'
-import { TAP_TOLERANCE_PX } from '../../constants/zoom'
+import {
+  DOUBLE_TAP_DISTANCE_PX,
+  DOUBLE_TAP_INTERVAL_MS,
+  TAP_TOLERANCE_PX,
+} from '../../constants/zoom'
 import { loadImages } from '../support/articleImages'
 import { parseArticleMarkdown } from '../support/parseArticleMarkdown'
 import { renderArticleBody } from '../support/renderArticleBody'
@@ -13,6 +17,7 @@ const IMAGE_ALT = '画面の例'
 const IMAGE_SRC = '/images/sample/a.png'
 const IMAGE = `![${IMAGE_ALT}](${IMAGE_SRC})`
 const CAPTIONED_IMAGE = `${IMAGE}\n***太字**と[リンク](https://example.com/)*`
+const FOOTNOTED_IMAGE = `${IMAGE}\n*説明[^1]*\n\n[^1]: 補足`
 const LINKED_IMAGE = `[${IMAGE}](https://example.com/)`
 const FLOWCHART = 'graph TD\nA --> B'
 const BROKEN_DIAGRAM = 'graph TD\nA[start --> B'
@@ -20,6 +25,13 @@ const DIAGRAM_SIZE = { width: 300, height: 100 }
 const DIAGRAM_LINK_URL = 'https://example.com/diagram'
 const DIAGRAM_BUTTON_LABEL = '図を拡大する'
 const diagram = (code: string) => ['```mermaid', code, '```'].join('\n')
+// ブラウザは、クリックの回数を detail に入れる。キーボードで押したときは 0 になる。
+const KEYBOARD_CLICK_DETAIL = 0
+const MOUSE_CLICK_DETAIL = 1
+const DOUBLE_CLICK_DETAIL = 2
+// 前のクリックとの間隔。
+const PAUSE_MS = 1000
+const DOUBLE_TAP_MS = DOUBLE_TAP_INTERVAL_MS - 1
 const CLOSE_LABEL = '閉じる'
 const VIEWPORT = new DOMRect(0, 0, 400, 800)
 const CENTER = { x: VIEWPORT.width / 2, y: VIEWPORT.height / 2 }
@@ -89,8 +101,19 @@ describe('zoom dialog contract', () => {
     host.querySelector<HTMLImageElement>('img[role="button"]')!
   const isPageLocked = () => document.documentElement.classList.length > 0
 
-  async function press(target: Element | null): Promise<MouseEvent> {
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+  async function press(
+    target: Element | null,
+    detail = MOUSE_CLICK_DETAIL,
+    elapsedMs = PAUSE_MS,
+    clientX = 0,
+  ): Promise<MouseEvent> {
+    vi.advanceTimersByTime(elapsedMs)
+    const event = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      detail,
+      clientX,
+    })
     target!.dispatchEvent(event)
     await nextTick()
     return event
@@ -169,6 +192,7 @@ describe('zoom dialog contract', () => {
   }
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['performance'] })
     host = document.createElement('div')
     document.body.append(host)
     vi.spyOn(console, 'warn')
@@ -188,6 +212,7 @@ describe('zoom dialog contract', () => {
     app = undefined
     host.remove()
     vi.restoreAllMocks()
+    vi.useRealTimers()
     expect(warnings).toEqual([])
     expect(errors).toEqual([])
   })
@@ -286,13 +311,53 @@ describe('zoom dialog contract', () => {
       expect(isPageLocked()).toBe(false)
     })
 
-    it('stays open on the second click of a double click', async () => {
+    it.each([
+      ['click of a double click', DOUBLE_CLICK_DETAIL, PAUSE_MS],
+      ['tap of a double tap', MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS],
+    ])('stays open on the second %s', async (_, detail, elapsedMs) => {
       await openArticle(IMAGE)
       await press(imageInArticle())
-      dialog()!.dispatchEvent(new MouseEvent('click', { detail: 2 }))
-      await nextTick()
+      await press(dialog(), detail, elapsedMs)
 
       expect(dialog()).not.toBeNull()
+    })
+
+    it.each([
+      ['click of a double click', DOUBLE_CLICK_DETAIL, PAUSE_MS],
+      ['tap of a double tap', MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS],
+    ])('stays closed on the second %s', async (_, detail, elapsedMs) => {
+      await openArticle(IMAGE)
+      await press(imageInArticle())
+      await press(inDialog('img'))
+      await press(imageInArticle(), detail, elapsedMs)
+
+      expect(dialog()).toBeNull()
+    })
+
+    it.each([
+      ['after a pause', MOUSE_CLICK_DETAIL, DOUBLE_TAP_INTERVAL_MS, 0],
+      ['at a distant place', MOUSE_CLICK_DETAIL, 0, DOUBLE_TAP_DISTANCE_PX + 1],
+      ['with a key', KEYBOARD_CLICK_DETAIL, 0, 0],
+    ])('opens again when pressed %s', async (_, detail, elapsedMs, x) => {
+      await openArticle(IMAGE)
+      await press(imageInArticle())
+      await press(inDialog('img'))
+      await press(imageInArticle(), detail, elapsedMs, x)
+
+      expect(dialog()).not.toBeNull()
+    })
+
+    it('does not follow a link on the second tap of a double tap', async () => {
+      await openArticle(FOOTNOTED_IMAGE)
+      await press(imageInArticle())
+      const event = await press(
+        inDialog('figcaption a'),
+        MOUSE_CLICK_DETAIL,
+        DOUBLE_TAP_MS,
+      )
+
+      expect(dialog()).not.toBeNull()
+      expect(event.defaultPrevented).toBe(true)
     })
 
     it('stays open when a link in the caption is pressed', async () => {
@@ -305,7 +370,7 @@ describe('zoom dialog contract', () => {
     })
 
     it('closes when a link to a footnote in the caption is pressed', async () => {
-      await openArticle(`${IMAGE}\n*説明[^1]*\n\n[^1]: 補足`)
+      await openArticle(FOOTNOTED_IMAGE)
       await press(imageInArticle())
       const event = await press(inDialog('figcaption a'))
 
@@ -370,6 +435,16 @@ describe('zoom dialog contract', () => {
       await press(inDialog('.media'))
 
       expect(dialog()).not.toBeNull()
+    })
+
+    it('closes with a tap right after dragging', async () => {
+      await openImage()
+      await drag(TAP_TOLERANCE_PX + 1)
+      await press(inDialog('.media'))
+      await drag(0)
+      await press(inDialog('.media'), MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS)
+
+      expect(dialog()).toBeNull()
     })
 
     it('closes with a tap in which the finger hardly moves', async () => {

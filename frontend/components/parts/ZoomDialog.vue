@@ -61,7 +61,12 @@ import {
   watch,
 } from 'vue'
 import { useZoomGesture } from '~/composables/useZoomGesture'
+import {
+  DOUBLE_TAP_DISTANCE_PX,
+  DOUBLE_TAP_INTERVAL_MS,
+} from '~/constants/zoom'
 import { readZoomItem, type ZoomItem } from '~/utils/zoom/readZoomItem'
+import { distanceBetween } from '~/utils/zoom/zoomGesture'
 
 const OPEN_CLASS = 'is-zoom-open'
 const SCROLLBAR_CLASS = 'has-scrollbar'
@@ -79,6 +84,7 @@ const figure = useTemplateRef<HTMLElement>('figure')
 const media = useTemplateRef<HTMLElement>('media')
 const item = shallowRef<ZoomItem | null>(null)
 let opener: HTMLElement | null = null
+let lastToggle: MouseEvent | null = null
 
 const {
   transformStyle,
@@ -136,10 +142,28 @@ const isTextSelectedIn = (element: Element) => {
   return selection?.isCollapsed === false && element.contains(selection.anchorNode)
 }
 
+const isNearLastToggle = ({ timeStamp, clientX, clientY }: MouseEvent) =>
+  lastToggle !== null &&
+  timeStamp - lastToggle.timeStamp < DOUBLE_TAP_INTERVAL_MS &&
+  distanceBetween(
+    { x: lastToggle.clientX, y: lastToggle.clientY },
+    { x: clientX, y: clientY },
+  ) <= DOUBLE_TAP_DISTANCE_PX
+
+// 1 回目のクリックで拡大表示が開くか閉じるので、2 回目は別の要素に届く。
+const isRepeated = (event: MouseEvent) =>
+  event.detail > SINGLE_CLICK_DETAIL ||
+  // WebKit と Firefox では、続けてタップしても detail が 1 のまま増えない。
+  (event.detail === SINGLE_CLICK_DETAIL && isNearLastToggle(event))
+
 const openByClick = (event: MouseEvent) => {
+  if (isRepeated(event)) {
+    return
+  }
   const zoomable = findZoomable(event.target)
   // 図の中の文字をなぞって選んだときも、離した所で click が発生する。
   if (zoomable && !isTextSelectedIn(zoomable)) {
+    lastToggle = event
     open(zoomable)
   }
 }
@@ -172,10 +196,14 @@ const isLeavingLink = (target: EventTarget | null) => {
   return href !== undefined && href !== null && !href.startsWith('#')
 }
 
-const closeUnlessLinkOrMove = ({ target, detail }: MouseEvent) => {
-  // ダブルクリックで開いたときに、2 回目のクリックですぐに閉じるのを防ぐ。
-  const isRepeated = detail > SINGLE_CLICK_DETAIL
-  if (!isRepeated && !isLeavingLink(target) && !wasMoved()) {
+const closeUnlessLinkOrMove = (event: MouseEvent) => {
+  if (isRepeated(event)) {
+    // 開いたときの 2 回目のクリックが、キャプションのリンクに当たることがある。
+    event.preventDefault()
+    return
+  }
+  if (!isLeavingLink(event.target) && !wasMoved()) {
+    lastToggle = event
     close()
   }
 }
