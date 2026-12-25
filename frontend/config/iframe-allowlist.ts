@@ -1,9 +1,8 @@
 /**
  * iframe 埋め込みサービス別のサンドボックス/allow/origin の単一ソース。
  *
- * Zenn 独自記法 `@[youtube]` / `@[codepen]` / `@[codesandbox]` / `@[stackblitz]`
- * の rehype 変換時に参照され、CSP (`frame-src`) 生成時にも origin 一覧として
- * 参照される。値の追加・変更は必ず本モジュールを起点に行い、設計 v4 の
+ * iframe で表示する Zenn 独自の埋め込み記法の部品から参照され、CSP
+ * (`frame-src`) 生成時にも origin 一覧として参照される。値の追加・変更は必ず本モジュールを起点に行い、設計 v4 の
  * 「iframe sandbox ホスト別ポリシー」表と整合させること。
  *
  * 各ポリシーは以下を厳格に宣言する:

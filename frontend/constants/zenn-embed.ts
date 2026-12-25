@@ -1,6 +1,5 @@
 /**
- * Zenn 独自記法の埋め込み (YouTube / CodePen / CodeSandbox / StackBlitz / card)
- * に関する定数を集約するモジュール。
+ * Zenn 独自記法の埋め込みに関する定数を集約するモジュール。
  *
  * 埋め込み ID のバリデーション正規表現、iframe 埋め込み時の origin (ホスト)、
  * iframe の共通属性値などをすべてここに named export としてまとめ、マジック

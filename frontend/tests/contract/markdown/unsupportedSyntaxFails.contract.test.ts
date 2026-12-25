@@ -134,6 +134,22 @@ describe('phase 3 zenn syntax build status', () => {
     })
   })
 
+  describe('embeds written in a heading', () => {
+    it.each([
+      ['slideshare', 'EP6Yf9I2idPXCb'],
+      ['speakerdeck', '4f926da9cb4cd0001f00a1ff'],
+      ['docswell', 'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell'],
+      ['jsfiddle', 'https://jsfiddle.net/9wkngdue/'],
+      ['figma', 'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4'],
+      ['blueprintue', 'https://blueprintue.com/render/xmdvzpam/'],
+    ])('throws build error for @[%s] in a heading', (service, value) => {
+      const error = tryRunPipeline(`## @[${service}](${value})`)
+
+      expect(error?.message).toContain(UNSUPPORTED_ZENN_SYNTAX_ERROR_PREFIX)
+      expect(error?.message).toContain(`@[${service}]`)
+    })
+  })
+
   describe('error prefix surface (for still-unsupported directives)', () => {
     it('uses the known error prefix from either remark-zenn-embed or rehype-assert', () => {
       // 本プラグイン郡では 2 種類の build fail 経路がある:
