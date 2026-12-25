@@ -388,6 +388,15 @@ describe('zoom dialog contract', () => {
       expect(dialog()).toBeNull()
     })
 
+    it('returns to the original size when the screen is rotated', async () => {
+      await openImage()
+      await spreadFingers()
+      window.dispatchEvent(new Event('resize'))
+      await nextTick()
+
+      expect(shownTransform()).toEqual({ scale: 1, x: 0, y: 0 })
+    })
+
     it('returns to the original size when opened again', async () => {
       await openImage()
       await spreadFingers()

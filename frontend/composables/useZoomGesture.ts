@@ -1,4 +1,4 @@
-import { computed, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { TAP_TOLERANCE_PX } from '~/constants/zoom'
 import {
   distanceBetween,
@@ -115,6 +115,10 @@ export function useZoomGesture(
       restart()
     }
   }
+
+  // 端末を回転させると、前の向きで決めた位置では画像が画面の外に出ることがある。
+  onMounted(() => window.addEventListener('resize', reset))
+  onBeforeUnmount(() => window.removeEventListener('resize', reset))
 
   return {
     transformStyle,
