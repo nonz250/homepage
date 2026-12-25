@@ -48,7 +48,8 @@ describe('ZennHtmlEmbed markup contract', () => {
 describe('ZennHtmlEmbed height contract', () => {
   let app: App | undefined
   let host: HTMLElement
-  let notifyResize: () => void
+  let notifyResize: (element?: unknown) => void
+  const panel = {}
   const disconnect = vi.fn()
   const embedded = {
     URL: 'about:srcdoc',
@@ -63,7 +64,9 @@ describe('ZennHtmlEmbed height contract', () => {
   function createEmbeddedDocument() {
     const ownerDocument = {
       body: {
-        scrollHeight: embedded.bodyScrollHeight,
+        get scrollHeight() {
+          return embedded.bodyScrollHeight
+        },
         getBoundingClientRect: () => ({ top: embedded.bodyMargin }),
       },
       defaultView: { innerHeight: embedded.viewportHeight },
@@ -72,6 +75,7 @@ describe('ZennHtmlEmbed height contract', () => {
       URL: embedded.URL,
       documentElement: {
         ownerDocument,
+        querySelectorAll: () => [panel],
         clientHeight: embedded.viewportHeight - embedded.scrollbarHeight,
         getBoundingClientRect: () => ({ top: 0, height: embedded.contentHeight }),
       },
@@ -93,10 +97,19 @@ describe('ZennHtmlEmbed height contract', () => {
       'ResizeObserver',
       class {
         constructor(callback: () => void) {
-          notifyResize = callback
+          const { observed } = this
+          notifyResize = (element) => {
+            if (element === undefined || observed.has(element)) {
+              callback()
+            }
+          }
         }
 
-        observe() {}
+        observed = new Set<unknown>()
+        observe(element: unknown) {
+          this.observed.add(element)
+        }
+
         disconnect = disconnect
       },
     )
@@ -146,6 +159,21 @@ describe('ZennHtmlEmbed height contract', () => {
     app?.mount(host)
 
     expect(await resizeTo(LOW_HEIGHT)).toBe(String(HIGH_HEIGHT + BODY_MARGIN))
+  })
+
+  it('follows a panel that opens and closes without resizing the html element', async () => {
+    app?.mount(host)
+    await resizeTo(LOW_HEIGHT)
+
+    embedded.bodyScrollHeight = HIGH_HEIGHT
+    notifyResize(panel)
+    await nextTick()
+    expect(frameOf().getAttribute('height')).toBe(String(HIGH_HEIGHT))
+
+    embedded.bodyScrollHeight = 0
+    notifyResize(panel)
+    await nextTick()
+    expect(frameOf().getAttribute('height')).toBe(String(LOW_HEIGHT))
   })
 
   it('includes the horizontal scrollbar', async () => {

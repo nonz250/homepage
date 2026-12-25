@@ -38,7 +38,10 @@ function startMeasuring(): void {
   }
   const root = embedded.documentElement
   observer = new ResizeObserver(() => fitHeight(root))
-  observer.observe(root)
+  // html だけを監視しない。絶対配置のパネルなどは、開閉しても html の大きさが変わらない。
+  for (const element of [root, ...root.querySelectorAll('*')]) {
+    observer.observe(element)
+  }
 }
 
 function fitHeight(root: HTMLElement): void {
