@@ -123,6 +123,8 @@ describe('remarkZennBareUrl contract', () => {
       'HTTPS://example.com/',
       'https://example.com/a_b_c?x=1&y=2#z',
       'https://example.com/*a*/$b$',
+      "https://example.com/a_(b)/!'c",
+      'https://example.com/日本',
       'https://github.com/octocat/Spoon-Knife/blob/main/README.md#L1-L3',
       'https://gist.github.com/user/0123456789abcdef0123',
       LONGEST_CARD_URL,
@@ -203,6 +205,13 @@ describe('remarkZennBareUrl contract', () => {
   describe('URLs that must stay links', () => {
     it.each([
       ['in a sentence', `詳しくは ${PAGE_URL} を読む`],
+      [
+        'before a sentence without a space',
+        `${PAGE_URL}を参照してください。`,
+      ],
+      ['before a full-width period', `${PAGE_URL}。`],
+      ['before full-width parentheses', `${PAGE_URL}（公式）`],
+      ['before another URL and a comma', `${PAGE_URL}、${PAGE_URL}`],
       ['on a line after a sentence', `あ\n${PAGE_URL}`],
       ['on a line before a sentence', `${PAGE_URL}\nあ`],
       ['on two consecutive lines', `${PAGE_URL}\n${PAGE_URL}`],

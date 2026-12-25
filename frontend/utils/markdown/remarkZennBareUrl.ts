@@ -12,6 +12,7 @@ import { isYouTubeVideoUrl } from './remarkZennEmbed'
 import { validateCardUrl, validateTweetUrl } from './validateEmbedId'
 
 const URL_SCHEME_PATTERN = /^https?:\/\//i
+const NON_ASCII_PUNCTUATION_PATTERN = /(?![!-~])\p{P}/u
 
 type EmbedName = 'tweet' | 'youtube' | 'card'
 
@@ -59,6 +60,11 @@ function isBareUrl(link: Link, source: string): boolean {
 }
 
 function selectEmbedName(url: string): EmbedName | null {
+  // GFM の自動リンクは「、」や「。」で終わらず、後ろに続く文まで URL に含める。
+  // カードにすると文が読めなくなるため、Zenn と同じくリンクのまま残す。
+  if (NON_ASCII_PUNCTUATION_PATTERN.test(url)) {
+    return null
+  }
   if (validateTweetUrl(url).valid) {
     return 'tweet'
   }
