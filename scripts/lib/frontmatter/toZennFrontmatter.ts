@@ -1,3 +1,4 @@
+import { toJstDateTime } from '../clock'
 import type { ArticleFrontmatter } from '../schema/article'
 
 /**
@@ -13,7 +14,7 @@ import type { ArticleFrontmatter } from '../schema/article'
  *
  * 原典 (ArticleFrontmatter) からの差分:
  *   - site / zenn / qiita / zennSlug / qiitaSlug / qiitaPayload を削除
- *   - 値そのものは原典を byte で保持する (published_at 文字列の正規化禁止)
+ *   - published_at は日本時間の `YYYY-MM-DD HH:mm` に直す。ほかの値は変えない
  */
 export interface ZennFrontmatter {
   readonly title: string
@@ -27,8 +28,8 @@ export interface ZennFrontmatter {
 /**
  * 原典 ArticleFrontmatter から Zenn 向け ZennFrontmatter を生成する純関数。
  *
- * 配信フラグや slug などの原典専用フィールドを除去する責務のみ。文字列値の
- * 正規化 (大文字化・trim 等) は行わない (byte 一致方針)。
+ * 配信フラグや slug などの原典専用フィールドを除去し、published_at を Zenn が
+ * 受け付ける形式に直す。ほかの文字列値の正規化 (大文字化・trim 等) は行わない。
  */
 export function toZennFrontmatter(
   source: ArticleFrontmatter,
@@ -40,7 +41,7 @@ export function toZennFrontmatter(
     type: source.type,
     topics: source.topics,
     published: source.published,
-    published_at: source.published_at,
+    published_at: toJstDateTime(source.published_at),
   }
   if (source.emoji !== undefined) {
     return { ...base, emoji: source.emoji }

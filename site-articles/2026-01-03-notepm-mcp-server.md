@@ -4,8 +4,8 @@ emoji: "🤖"
 type: "tech"
 topics: ["ai", "mcp", "claudecode", "typescript", "npm"]
 published: true
-published_at: '2026-01-03T01:23:08+09:00'
-updated_at: '2026-02-12T19:23:00+09:00'
+published_at: '2026-01-03 01:23'
+updated_at: '2026-02-12 19:23'
 site: true
 zenn: false
 qiita: false

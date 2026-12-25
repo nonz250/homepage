@@ -39,7 +39,7 @@ emoji: "🤖"
 type: "tech"
 topics: ["ai", "typescript"]
 published: true
-published_at: '2026-01-01T00:00:00Z'
+published_at: '2026-01-01 09:00'
 ---
 
 本文
@@ -1325,19 +1325,34 @@ describe('Qiita 用の本文の URL', () => {
 })
 
 describe('原稿の公開日時', () => {
-  for (const publishedAt of [
-    '2024-02-29 21:00',
-    '2024-02-29T21:00:00+09:00',
-    '2024-02-29T12:00:00Z',
+  for (const { publishedAt, zennPublishedAt } of [
+    { publishedAt: '2024-02-29 21:00', zennPublishedAt: '2024-02-29 21:00' },
+    {
+      publishedAt: '2024-02-29T21:00:00+09:00',
+      zennPublishedAt: '2024-02-29 21:00',
+    },
+    { publishedAt: '2024-02-29T12:00:00Z', zennPublishedAt: '2024-02-29 21:00' },
+    { publishedAt: '2024-02-28T15:00:00Z', zennPublishedAt: '2024-02-29 00:00' },
+    {
+      publishedAt: '2024-12-31T10:00:00-05:00',
+      zennPublishedAt: '2025-01-01 00:00',
+    },
+    {
+      publishedAt: '2024-02-29T21:00:59+09:00',
+      zennPublishedAt: '2024-02-29 21:00',
+    },
   ]) {
-    it(`うるう日の ${publishedAt} は、書いたとおりに Zenn の記事に入る`, () => {
+    it(`${publishedAt} は、日本時間の ${zennPublishedAt} として Zenn の記事に入る`, () => {
       const repo = createRepo()
       writeSource(repo, { topics: ['ai'], images: [], publishedAt })
       commitAll(repo)
 
       generate(repo)
 
-      assert.equal(matter(read(repo, ZENN_PATH)).data.published_at, publishedAt)
+      assert.equal(
+        matter(read(repo, ZENN_PATH)).data.published_at,
+        zennPublishedAt,
+      )
     })
   }
 
@@ -1479,6 +1494,47 @@ describe('コードブロックの言語指定', () => {
 
     assert.ok(read(repo, QIITA_PATH).includes(example))
   })
+})
+
+describe('原稿の更新日時', () => {
+  function writeSourceUpdatedAt(repo: string, line: string): void {
+    writeSource(repo, { topics: ['ai'], images: [] })
+    write(
+      repo,
+      SOURCE_PATH,
+      read(repo, SOURCE_PATH).replace(/^(published_at: .*\n)/m, `$1${line}`),
+    )
+    commitAll(repo)
+  }
+
+  for (const updatedAt of [
+    '2024-02-29 21:00',
+    '2024-02-29T21:00:00+09:00',
+    '2024-02-29T12:00:00Z',
+  ]) {
+    it(`公開日時と同じ形式の ${updatedAt} で書ける`, () => {
+      const repo = createRepo()
+      writeSourceUpdatedAt(repo, `updated_at: '${updatedAt}'\n`)
+
+      assert.doesNotThrow(() => generate(repo))
+    })
+  }
+
+  for (const line of [
+    "updated_at: '2025-02-29 21:00'\n",
+    "updated_at: '2025-01-01 21:00:00+09:00'\n",
+    'updated_at:\n',
+  ]) {
+    it(`${JSON.stringify(line)} は、updated_at の形式を示すエラーになる`, () => {
+      const repo = createRepo()
+      writeSourceUpdatedAt(repo, line)
+
+      assert.throws(
+        () => generate(repo),
+        /updated_at は実在する日時を.*YYYY-MM-DD HH:mm/,
+      )
+    })
+  }
 })
 
 describe('PR に出る Qiita の記事の一覧', () => {
