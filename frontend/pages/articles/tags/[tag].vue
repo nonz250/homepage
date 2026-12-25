@@ -77,7 +77,7 @@ useHead({
 </script>
 
 <template>
-  <main>
+  <div>
     <div class="slant-bg slant-bg--first">
       <section class="content tag-header">
         <h1 class="page-title">
@@ -97,7 +97,7 @@ useHead({
         </ul>
       </section>
     </div>
-  </main>
+  </div>
 </template>
 
 <style scoped lang="scss">
