@@ -9,6 +9,7 @@
  *   - `@[codesandbox](...)`  → `zenn-embed-code-sandbox`
  *   - `@[stackblitz](...)`   → `zenn-embed-stack-blitz`
  *   - `@[slideshare](...)`   → `zenn-embed-slide-share`
+ *   - `@[speakerdeck](...)`  → `zenn-embed-speaker-deck`
  *
  * 設計上の選択:
  *   - remark-parse 段階で `@[name](url)` は text(`@`) + link(text=`name`, url)
@@ -26,6 +27,7 @@ import {
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
   SLIDESHARE_EMBED_BASE_URL,
+  SPEAKERDECK_EMBED_BASE_URL,
   STACKBLITZ_EMBED_ORIGIN,
   YOUTUBE_WATCH_ORIGIN,
 } from '../../constants/zenn-embed'
@@ -33,6 +35,7 @@ import {
   ZENN_EMBED_CODEPEN_TAG,
   ZENN_EMBED_CODESANDBOX_TAG,
   ZENN_EMBED_SLIDESHARE_TAG,
+  ZENN_EMBED_SPEAKERDECK_TAG,
   ZENN_EMBED_STACKBLITZ_TAG,
   ZENN_EMBED_YOUTUBE_TAG,
 } from '../../constants/zenn-mdc'
@@ -40,6 +43,7 @@ import {
   validateCodePenPath,
   validateCodeSandboxId,
   validateSlideShareKey,
+  validateSpeakerDeckId,
   validateStackBlitzPath,
   validateYouTubeVideoId,
 } from './validateEmbedId'
@@ -82,6 +86,7 @@ const ZENN_EMBED_SERVICE_NAMES = {
   codesandbox: 'codesandbox',
   stackblitz: 'stackblitz',
   slideshare: 'slideshare',
+  speakerdeck: 'speakerdeck',
 } as const
 
 type EmbedService =
@@ -96,6 +101,7 @@ const SERVICE_TAG_MAP: Readonly<Record<EmbedService, string>> = {
   codesandbox: ZENN_EMBED_CODESANDBOX_TAG,
   stackblitz: ZENN_EMBED_STACKBLITZ_TAG,
   slideshare: ZENN_EMBED_SLIDESHARE_TAG,
+  speakerdeck: ZENN_EMBED_SPEAKERDECK_TAG,
 }
 
 /**
@@ -149,6 +155,11 @@ const SERVICE_RESOLVERS: Readonly<Record<
     normalize: trimRaw,
     validate: validateSlideShareKey,
     buildUrl: (key) => `${SLIDESHARE_EMBED_BASE_URL}/${key}`,
+  },
+  speakerdeck: {
+    normalize: trimRaw,
+    validate: validateSpeakerDeckId,
+    buildUrl: (id) => `${SPEAKERDECK_EMBED_BASE_URL}/${id}`,
   },
 }
 

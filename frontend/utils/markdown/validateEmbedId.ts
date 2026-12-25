@@ -22,6 +22,7 @@ import {
   GIST_URL_HOST,
   GIST_USER_PATTERN,
   SLIDESHARE_KEY_PATTERN,
+  SPEAKERDECK_ID_PATTERN,
   STACKBLITZ_EMBED_PATH_PATTERN,
   TWEET_ID_PATTERN,
   TWEET_URL_HOSTS,
@@ -171,6 +172,22 @@ export function validateSlideShareKey(raw: string): EmbedIdValidationResult {
       label,
       raw,
       'the key of the embed code, [A-Za-z0-9_-]+ (page URLs are not supported)',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateSpeakerDeckId(raw: string): EmbedIdValidationResult {
+  const label = 'SpeakerDeck ID'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!SPEAKERDECK_ID_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'the data-id of the embed code, [A-Za-z0-9_-]+, optionally followed by ?slide=<number from 1> (page URLs are not supported)',
     )
   }
   return { valid: true }

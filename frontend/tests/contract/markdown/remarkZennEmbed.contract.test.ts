@@ -156,3 +156,42 @@ describe('remarkZennEmbed contract of @[slideshare]', () => {
     expectBuildError('slideshare', raw)
   })
 })
+
+describe('remarkZennEmbed contract of @[speakerdeck]', () => {
+  it.each([
+    [
+      '4f926da9cb4cd0001f00a1ff',
+      '4f926da9cb4cd0001f00a1ff',
+      'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff',
+    ],
+    [
+      '4f926da9cb4cd0001f00a1ff?slide=1',
+      '4f926da9cb4cd0001f00a1ff?slide=1',
+      'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff?slide=1',
+    ],
+    [
+      '4f926da9cb4cd0001f00a1ff?slide=24',
+      '4f926da9cb4cd0001f00a1ff?slide=24',
+      'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff?slide=24',
+    ],
+  ])('converts "%s"', (raw, id, url) => {
+    expect(readEmbed(`@[speakerdeck](${raw})`)).toEqual({ id, url })
+  })
+
+  it.each([
+    '',
+    '?slide=1',
+    '4f926da9cb4cd0001f00a1ff?slide=0',
+    '4f926da9cb4cd0001f00a1ff?slide=-1',
+    '4f926da9cb4cd0001f00a1ff?slide=1.5',
+    '4f926da9cb4cd0001f00a1ff?slide=',
+    '4f926da9cb4cd0001f00a1ff?slide=abc',
+    '4f926da9cb4cd0001f00a1ff?page=2',
+    '4f926da9cb4cd0001f00a1ff?slide=2&page=2',
+    'https://speakerdeck.com/user/sample',
+    'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff',
+    'https://www.slideshare.net/user/sample',
+  ])('fails the build for "%s"', (raw) => {
+    expectBuildError('speakerdeck', raw)
+  })
+})

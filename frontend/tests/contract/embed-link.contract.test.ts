@@ -6,6 +6,7 @@ import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedGist from '../../components/content/ZennEmbedGist.vue'
 import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
+import ZennEmbedSpeakerDeck from '../../components/content/ZennEmbedSpeakerDeck.vue'
 import ZennEmbedStackBlitz from '../../components/content/ZennEmbedStackBlitz.vue'
 import ZennEmbedYouTube from '../../components/content/ZennEmbedYouTube.vue'
 
@@ -59,6 +60,14 @@ describe('links to the original page of an embed', () => {
       {
         id: 'EP6Yf9I2idPXCb',
         url: 'https://www.slideshare.net/slideshow/embed_code/key/EP6Yf9I2idPXCb',
+      },
+    ],
+    [
+      'SpeakerDeck',
+      ZennEmbedSpeakerDeck,
+      {
+        id: '4f926da9cb4cd0001f00a1ff?slide=24',
+        url: 'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff?slide=24',
       },
     ],
   ])('%s has a single link that opens in a new tab', async (name, component, props) => {

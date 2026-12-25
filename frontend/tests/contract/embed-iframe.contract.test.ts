@@ -5,6 +5,7 @@ import { renderToString } from 'vue/server-renderer'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
+import ZennEmbedSpeakerDeck from '../../components/content/ZennEmbedSpeakerDeck.vue'
 import ZennEmbedStackBlitz from '../../components/content/ZennEmbedStackBlitz.vue'
 import ZennEmbedYouTube from '../../components/content/ZennEmbedYouTube.vue'
 
@@ -64,6 +65,15 @@ const CASES: readonly IframeCase[] = [
     invalidId: 'EP6Yf9I2idPXCb/',
     src: 'https://www.slideshare.net/slideshow/embed_code/key/EP6Yf9I2idPXCb',
     sandbox: 'allow-scripts allow-same-origin allow-popups',
+    allow: 'fullscreen',
+  },
+  {
+    name: 'SpeakerDeck',
+    component: ZennEmbedSpeakerDeck,
+    id: '4f926da9cb4cd0001f00a1ff?slide=24',
+    invalidId: '4f926da9cb4cd0001f00a1ff?slide=0',
+    src: 'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff?slide=24',
+    sandbox: 'allow-scripts allow-same-origin',
     allow: 'fullscreen',
   },
 ]

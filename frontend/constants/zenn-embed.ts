@@ -86,6 +86,16 @@ export const SLIDESHARE_EMBED_BASE_URL = `${SLIDESHARE_EMBED_ORIGIN}/slideshow/e
 
 export const SLIDESHARE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/
 
+export const SPEAKERDECK_EMBED_ORIGIN = 'https://speakerdeck.com'
+
+export const SPEAKERDECK_EMBED_BASE_URL = `${SPEAKERDECK_EMBED_ORIGIN}/player`
+
+/**
+ * Zenn が受け付ける `?slide=0` は通さない。1 枚目が表示され、番号の間違いに
+ * 気付けないため。
+ */
+export const SPEAKERDECK_ID_PATTERN = /^[A-Za-z0-9_-]+(?:\?slide=[1-9]\d*)?$/
+
 /**
  * `@[card](URL)` に渡す URL の最小長 (空文字拒否用)。
  *

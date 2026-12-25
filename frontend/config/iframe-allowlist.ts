@@ -21,6 +21,7 @@ import {
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
   SLIDESHARE_EMBED_ORIGIN,
+  SPEAKERDECK_EMBED_ORIGIN,
   STACKBLITZ_EMBED_ORIGIN,
   YOUTUBE_EMBED_ORIGIN,
 } from '../constants/zenn-embed'
@@ -35,6 +36,7 @@ export type IframeService =
   | 'codesandbox'
   | 'stackblitz'
   | 'slideshare'
+  | 'speakerdeck'
 
 /**
  * iframe 1 件分のホストポリシー。`readonly` を徹底し、ポリシーテーブルが
@@ -87,6 +89,14 @@ const FULLSCREEN_ALLOW = 'fullscreen'
 const SLIDESHARE_SANDBOX = 'allow-scripts allow-same-origin allow-popups'
 
 /**
+ * `allow-same-origin` が無いと、ボタンのアイコンが消える。
+ *
+ * `allow-top-navigation` は渡さない。埋め込みの中のリンクは記事のページ自体を
+ * 移動させる作りで、押すと記事が読めなくなるため。
+ */
+const SPEAKERDECK_SANDBOX = 'allow-scripts allow-same-origin'
+
+/**
  * ポリシーテーブル本体。`Record<IframeService, ...>` にしていないのは、
  * `as const` で immutable な構造化リテラルを保ちつつ `getIframePolicy`
  * 側で型安全な lookup を行うため。
@@ -122,6 +132,12 @@ const IFRAME_HOST_POLICIES: Readonly<Record<IframeService, IframeHostPolicy>> = 
     sandbox: SLIDESHARE_SANDBOX,
     allow: FULLSCREEN_ALLOW,
   },
+  speakerdeck: {
+    service: 'speakerdeck',
+    origin: SPEAKERDECK_EMBED_ORIGIN,
+    sandbox: SPEAKERDECK_SANDBOX,
+    allow: FULLSCREEN_ALLOW,
+  },
 } as const
 
 /**
@@ -133,6 +149,7 @@ const REGISTERED_SERVICES: readonly IframeService[] = Object.freeze([
   'codesandbox',
   'stackblitz',
   'slideshare',
+  'speakerdeck',
 ])
 
 /**
