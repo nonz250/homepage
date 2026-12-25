@@ -4,7 +4,7 @@ import type {
   PhrasingContent,
   Root,
 } from 'mdast'
-import type { Handle } from 'mdast-util-to-markdown'
+import type { Handle, Map } from 'mdast-util-to-markdown'
 import { SKIP, visit } from 'unist-util-visit'
 import {
   createFootnoteNamer,
@@ -22,6 +22,7 @@ export interface TransformInlineFootnoteOptions {
 }
 
 const COLON = ':'
+const BLOCK_INDENT = '    '
 /** 3 つ以上並ぶ `~` は、そのまま出すとコードブロックの始まりと読まれる。 */
 const LEADING_STRIKETHROUGH_PATTERN = /^~{1,2}(?!~)/
 
@@ -95,10 +96,11 @@ function createDefinition(
 const stringifyFootnoteReference: Handle = (
   reference: FootnoteReference,
   _parent,
-  _state,
+  state,
   { after },
 ) => {
-  const label = `[^${reference.identifier}]`
+  // identifier は小文字に変わっているので使わない。
+  const label = `[^${state.associationId(reference)}]`
   // 行の先頭にあると、後ろに `:` が続く番号は、脚注の内容の行として読まれる。
   return after === COLON ? `${label}\\` : label
 }
@@ -117,7 +119,22 @@ const stringifyFootnoteDefinition: Handle = (
   _parent,
   state,
   info,
-) => `[^${definition.identifier}]: ${state.containerFlow(definition, info)}`
+) => {
+  const content = state.containerFlow(definition, info)
+  // 1 段落の内容まで字下げすると、`:::message` の最後に書いた脚注に続く `:::` も
+  // 字下げされ、メッセージが閉じない。
+  const body = isSingleParagraph(definition)
+    ? content
+    : state.indentLines(content, indentContinuationLine)
+  return `[^${state.associationId(definition)}]: ${body}`
+}
+
+function isSingleParagraph({ children }: FootnoteDefinition): boolean {
+  return children.length === 1 && children[0]?.type === 'paragraph'
+}
+
+const indentContinuationLine: Map = (line, index, blank) =>
+  index === 0 || blank ? line : `${BLOCK_INDENT}${line}`
 
 export const footnoteHandlers = {
   footnoteDefinition: stringifyFootnoteDefinition,
