@@ -20,6 +20,7 @@
 import {
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
+  SLIDESHARE_EMBED_ORIGIN,
   STACKBLITZ_EMBED_ORIGIN,
   YOUTUBE_EMBED_ORIGIN,
 } from '../constants/zenn-embed'
@@ -33,6 +34,7 @@ export type IframeService =
   | 'codepen'
   | 'codesandbox'
   | 'stackblitz'
+  | 'slideshare'
 
 /**
  * iframe 1 件分のホストポリシー。`readonly` を徹底し、ポリシーテーブルが
@@ -76,6 +78,14 @@ const YOUTUBE_ALLOW =
 const CODE_SANDBOX_FLAGS =
   'allow-scripts allow-same-origin allow-forms allow-popups'
 
+const FULLSCREEN_ALLOW = 'fullscreen'
+
+/**
+ * `allow-same-origin` が無いと、ページ送りのボタンが出ない。`allow-popups` は、
+ * 元のページを開ける唯一のリンク「View on Slideshare」に要る。
+ */
+const SLIDESHARE_SANDBOX = 'allow-scripts allow-same-origin allow-popups'
+
 /**
  * ポリシーテーブル本体。`Record<IframeService, ...>` にしていないのは、
  * `as const` で immutable な構造化リテラルを保ちつつ `getIframePolicy`
@@ -106,6 +116,12 @@ const IFRAME_HOST_POLICIES: Readonly<Record<IframeService, IframeHostPolicy>> = 
     sandbox: CODE_SANDBOX_FLAGS,
     allow: '',
   },
+  slideshare: {
+    service: 'slideshare',
+    origin: SLIDESHARE_EMBED_ORIGIN,
+    sandbox: SLIDESHARE_SANDBOX,
+    allow: FULLSCREEN_ALLOW,
+  },
 } as const
 
 /**
@@ -116,6 +132,7 @@ const REGISTERED_SERVICES: readonly IframeService[] = Object.freeze([
   'codepen',
   'codesandbox',
   'stackblitz',
+  'slideshare',
 ])
 
 /**

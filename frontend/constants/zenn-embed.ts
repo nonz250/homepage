@@ -80,6 +80,12 @@ export const STACKBLITZ_EMBED_PATH_PATTERN =
  */
 export const STACKBLITZ_EMBED_ORIGIN = 'https://stackblitz.com'
 
+export const SLIDESHARE_EMBED_ORIGIN = 'https://www.slideshare.net'
+
+export const SLIDESHARE_EMBED_BASE_URL = `${SLIDESHARE_EMBED_ORIGIN}/slideshow/embed_code/key`
+
+export const SLIDESHARE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/
+
 /**
  * `@[card](URL)` に渡す URL の最小長 (空文字拒否用)。
  *

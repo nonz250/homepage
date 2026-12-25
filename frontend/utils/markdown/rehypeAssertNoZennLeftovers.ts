@@ -58,6 +58,7 @@ const KNOWN_MDC_RESULT_TAGS: ReadonlySet<string> = new Set([
   'zenn-embed-code-pen',
   'zenn-embed-code-sandbox',
   'zenn-embed-stack-blitz',
+  'zenn-embed-slide-share',
   'zenn-embed-card',
   'zenn-mermaid',
   'zenn-embed-tweet',

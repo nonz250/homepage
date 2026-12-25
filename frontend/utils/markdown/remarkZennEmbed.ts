@@ -8,6 +8,7 @@
  *   - `@[codepen](...)`      → `zenn-embed-code-pen`
  *   - `@[codesandbox](...)`  → `zenn-embed-code-sandbox`
  *   - `@[stackblitz](...)`   → `zenn-embed-stack-blitz`
+ *   - `@[slideshare](...)`   → `zenn-embed-slide-share`
  *
  * 設計上の選択:
  *   - remark-parse 段階で `@[name](url)` は text(`@`) + link(text=`name`, url)
@@ -24,18 +25,21 @@ import type { Link, Paragraph, Parent, PhrasingContent, Root, RootContent, Text 
 import {
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
+  SLIDESHARE_EMBED_BASE_URL,
   STACKBLITZ_EMBED_ORIGIN,
   YOUTUBE_WATCH_ORIGIN,
 } from '../../constants/zenn-embed'
 import {
   ZENN_EMBED_CODEPEN_TAG,
   ZENN_EMBED_CODESANDBOX_TAG,
+  ZENN_EMBED_SLIDESHARE_TAG,
   ZENN_EMBED_STACKBLITZ_TAG,
   ZENN_EMBED_YOUTUBE_TAG,
 } from '../../constants/zenn-mdc'
 import {
   validateCodePenPath,
   validateCodeSandboxId,
+  validateSlideShareKey,
   validateStackBlitzPath,
   validateYouTubeVideoId,
 } from './validateEmbedId'
@@ -77,6 +81,7 @@ const ZENN_EMBED_SERVICE_NAMES = {
   codepen: 'codepen',
   codesandbox: 'codesandbox',
   stackblitz: 'stackblitz',
+  slideshare: 'slideshare',
 } as const
 
 type EmbedService =
@@ -90,6 +95,7 @@ const SERVICE_TAG_MAP: Readonly<Record<EmbedService, string>> = {
   codepen: ZENN_EMBED_CODEPEN_TAG,
   codesandbox: ZENN_EMBED_CODESANDBOX_TAG,
   stackblitz: ZENN_EMBED_STACKBLITZ_TAG,
+  slideshare: ZENN_EMBED_SLIDESHARE_TAG,
 }
 
 /**
@@ -138,6 +144,11 @@ const SERVICE_RESOLVERS: Readonly<Record<
     normalize: normalizeStackBlitzPath,
     validate: validateStackBlitzPath,
     buildUrl: (path) => `${STACKBLITZ_EMBED_ORIGIN}/${path}`,
+  },
+  slideshare: {
+    normalize: trimRaw,
+    validate: validateSlideShareKey,
+    buildUrl: (key) => `${SLIDESHARE_EMBED_BASE_URL}/${key}`,
   },
 }
 
@@ -307,6 +318,10 @@ function normalizeStackBlitzPath(raw: string): string {
     return trimmed
   }
   return parsed.pathname.replace(/^\//, '').replace(/\/$/, '')
+}
+
+function trimRaw(raw: string): string {
+  return raw.trim()
 }
 
 /**

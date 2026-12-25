@@ -5,6 +5,7 @@ import { renderToString } from 'vue/server-renderer'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedGist from '../../components/content/ZennEmbedGist.vue'
+import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
 import ZennEmbedStackBlitz from '../../components/content/ZennEmbedStackBlitz.vue'
 import ZennEmbedYouTube from '../../components/content/ZennEmbedYouTube.vue'
 
@@ -50,6 +51,14 @@ describe('links to the original page of an embed', () => {
         user: 'user',
         id: '0123456789abcdef0123',
         url: 'https://gist.github.com/user/0123456789abcdef0123',
+      },
+    ],
+    [
+      'SlideShare',
+      ZennEmbedSlideShare,
+      {
+        id: 'EP6Yf9I2idPXCb',
+        url: 'https://www.slideshare.net/slideshow/embed_code/key/EP6Yf9I2idPXCb',
       },
     ],
   ])('%s has a single link that opens in a new tab', async (name, component, props) => {

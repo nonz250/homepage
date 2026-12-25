@@ -1,0 +1,110 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { createSSRApp, h, type Component } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
+import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
+import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
+import ZennEmbedStackBlitz from '../../components/content/ZennEmbedStackBlitz.vue'
+import ZennEmbedYouTube from '../../components/content/ZennEmbedYouTube.vue'
+
+const PAGE_URL = 'https://example.com/'
+
+interface IframeCase {
+  readonly name: string
+  readonly component: Component
+  readonly id: string
+  readonly invalidId: string
+  readonly src: string
+  readonly sandbox: string
+  readonly allow: string
+}
+
+const CASES: readonly IframeCase[] = [
+  {
+    name: 'YouTube',
+    component: ZennEmbedYouTube,
+    id: 'dQw4w9WgXcQ',
+    invalidId: 'dQw4w9WgXc',
+    src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    sandbox: 'allow-scripts allow-same-origin allow-presentation',
+    allow: 'encrypted-media; picture-in-picture; fullscreen',
+  },
+  {
+    name: 'CodePen',
+    component: ZennEmbedCodePen,
+    id: 'user/pen/abc123',
+    invalidId: 'user/abc123',
+    src: 'https://codepen.io/user/pen/abc123',
+    sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups',
+    allow: '',
+  },
+  {
+    name: 'CodeSandbox',
+    component: ZennEmbedCodeSandbox,
+    id: 'abc-123',
+    invalidId: 's/',
+    src: 'https://codesandbox.io/embed/abc-123',
+    sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups',
+    allow: '',
+  },
+  {
+    name: 'StackBlitz',
+    component: ZennEmbedStackBlitz,
+    id: 'edit/vue',
+    invalidId: 'vue',
+    src: 'https://stackblitz.com/edit/vue?embed=1',
+    sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups',
+    allow: '',
+  },
+  {
+    name: 'SlideShare',
+    component: ZennEmbedSlideShare,
+    id: 'EP6Yf9I2idPXCb',
+    invalidId: 'EP6Yf9I2idPXCb/',
+    src: 'https://www.slideshare.net/slideshow/embed_code/key/EP6Yf9I2idPXCb',
+    sandbox: 'allow-scripts allow-same-origin allow-popups',
+    allow: 'fullscreen',
+  },
+]
+
+async function renderIframe(
+  component: Component,
+  id: string,
+): Promise<HTMLElement | null> {
+  const app = createSSRApp({
+    render: () => h(component, { id, url: PAGE_URL }),
+  })
+  const host = document.createElement('div')
+  // happy-dom に iframe を作らせると、埋め込み先のページを読み込もうとする。
+  host.innerHTML = (await renderToString(app)).replaceAll('<iframe', '<i')
+  return host.querySelector('i')
+}
+
+describe('iframe of an embed', () => {
+  it.each(CASES)(
+    '$name gets only the permissions it needs',
+    async ({ component, id, src, sandbox, allow }) => {
+      const iframe = await renderIframe(component, id)
+
+      expect({
+        src: iframe?.getAttribute('src'),
+        sandbox: iframe?.getAttribute('sandbox'),
+        allow: iframe?.getAttribute('allow'),
+        referrerpolicy: iframe?.getAttribute('referrerpolicy'),
+      }).toEqual({
+        src,
+        sandbox,
+        allow,
+        referrerpolicy: 'strict-origin-when-cross-origin',
+      })
+    },
+  )
+
+  it.each(CASES)(
+    '$name has no iframe for the invalid ID "$invalidId"',
+    async ({ component, invalidId }) => {
+      expect(await renderIframe(component, invalidId)).toBeNull()
+    },
+  )
+})

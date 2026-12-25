@@ -21,6 +21,7 @@ import {
   GIST_ID_PATTERN,
   GIST_URL_HOST,
   GIST_USER_PATTERN,
+  SLIDESHARE_KEY_PATTERN,
   STACKBLITZ_EMBED_PATH_PATTERN,
   TWEET_ID_PATTERN,
   TWEET_URL_HOSTS,
@@ -154,6 +155,22 @@ export function validateStackBlitzPath(raw: string): EmbedIdValidationResult {
       label,
       raw,
       'edit/<project> (<=60 chars of [A-Za-z0-9_-]) or github/<owner>/<repo>',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateSlideShareKey(raw: string): EmbedIdValidationResult {
+  const label = 'SlideShare key'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!SLIDESHARE_KEY_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'the key of the embed code, [A-Za-z0-9_-]+ (page URLs are not supported)',
     )
   }
   return { valid: true }

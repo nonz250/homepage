@@ -18,6 +18,12 @@ function readEmbed(markdown: string) {
   return embed?.attributes
 }
 
+function expectBuildError(service: string, raw: string): void {
+  expect(() => transform(`@[${service}](${raw})`)).toThrow(
+    `${INVALID_ZENN_EMBED_ERROR_PREFIX} @[${service}](${raw}) - `,
+  )
+}
+
 describe('remarkZennEmbed contract', () => {
   it.each([
     ['youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
@@ -115,5 +121,38 @@ describe('remarkZennEmbed contract', () => {
     expect(() => transform(`@[${service}](${raw})`)).toThrow(
       INVALID_ZENN_EMBED_ERROR_PREFIX,
     )
+  })
+})
+
+describe('remarkZennEmbed contract of @[slideshare]', () => {
+  it.each([
+    [
+      'EP6Yf9I2idPXCb',
+      'EP6Yf9I2idPXCb',
+      'https://www.slideshare.net/slideshow/embed_code/key/EP6Yf9I2idPXCb',
+    ],
+    [
+      'a',
+      'a',
+      'https://www.slideshare.net/slideshow/embed_code/key/a',
+    ],
+    [
+      'a_b-C',
+      'a_b-C',
+      'https://www.slideshare.net/slideshow/embed_code/key/a_b-C',
+    ],
+  ])('converts "%s"', (raw, id, url) => {
+    expect(readEmbed(`@[slideshare](${raw})`)).toEqual({ id, url })
+  })
+
+  it.each([
+    '',
+    'EP6Yf9I2idPXCb?startSlide=5',
+    'EP6Yf9I2idPXCb/',
+    'https://www.slideshare.net/user/sample-slide',
+    'https://www.slideshare.net/slideshow/embed_code/key/EP6Yf9I2idPXCb',
+    'https://speakerdeck.com/user/sample',
+  ])('fails the build for "%s"', (raw) => {
+    expectBuildError('slideshare', raw)
   })
 })
