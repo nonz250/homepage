@@ -273,7 +273,7 @@ ai-rotom では、まずプログラム側が必要な条件を整理し、ダ�
 
 ***
 
-![開発中のスクリーンショット3](https://raw.githubusercontent.com/nonz250/homepage/b8a3b3123b21e57526c602fbe666df6a4647d4f9/images/ai-rotom/sample3.png)
+![開発中のスクリーンショット3](https://raw.githubusercontent.com/nonz250/homepage/503228d02071a1f184f438b9ca2604c99e5307ae/images/ai-rotom/sample3.png)
 
 開発中のスクリーンショットです。開発当初すぎて、この `ai-rotom` の出力が本当に正しいのかはまだ怪しい……
 
@@ -381,7 +381,7 @@ claude mcp add ai-rotom -- npx -y @nonz250/ai-rotom
 
 **私の主観ですが、おすすめは codex です。**
 
-![試しに使ってみたスクリーンショット](https://raw.githubusercontent.com/nonz250/homepage/b8a3b3123b21e57526c602fbe666df6a4647d4f9/images/ai-rotom/sample4.png)
+![試しに使ってみたスクリーンショット](https://raw.githubusercontent.com/nonz250/homepage/503228d02071a1f184f438b9ca2604c99e5307ae/images/ai-rotom/sample4.png)
 
 試しに現環境に対するメタパーティを構築させてみました。\
 まだ 1 つしかプロンプトを撃っていないので、これから色々詰める必要はありますが、ちょっと試してみようかな。プテラか…… 🤔
