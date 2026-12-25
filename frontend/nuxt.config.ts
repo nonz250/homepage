@@ -25,6 +25,7 @@ import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import remarkZennImage from './utils/markdown/remarkZennImage'
 import remarkZennContainer from './utils/markdown/remarkZennContainer'
+import remarkZennBareUrl from './utils/markdown/remarkZennBareUrl'
 import remarkZennEmbed from './utils/markdown/remarkZennEmbed'
 import remarkZennCard from './utils/markdown/remarkZennCard'
 import remarkZennTweet from './utils/markdown/remarkZennTweet'
@@ -123,6 +124,11 @@ const REMARK_ZENN_IMAGE_PATH = resolve(
 const REMARK_ZENN_CONTAINER_PATH = resolve(
   __dirname,
   './utils/markdown/remarkZennContainer.ts',
+)
+
+const REMARK_ZENN_BARE_URL_PATH = resolve(
+  __dirname,
+  './utils/markdown/remarkZennBareUrl.ts',
 )
 
 /**
@@ -323,27 +329,30 @@ export default defineNuxtConfig({
         // remark の適用順序 (`Object.entries` 挿入順で `processor.use`):
         //   1. `remark-zenn-container`: `:::message` / `:::details` を
         //      `zenn-*` MDC コンテナに昇格 / リネーム
-        //   2. `remark-zenn-embed`:     `@[service](url)` を
+        //   2. `remark-zenn-bare-url`:  URL だけの段落を `@[service](url)` と
+        //      同じ形に書き換える。`:::details` の中の段落を見つけるために
+        //      1 より後、書き換えた段落を渡すために `@[ ]` の処理より前に置く
+        //   3. `remark-zenn-embed`:     `@[service](url)` を
         //      `zenn-embed-*` MDC コンテナに昇格 (URL 正規化 + バリデーション)
-        //   3. `remark-zenn-card`:      `@[card](url)` を `zenn-embed-card` に
+        //   4. `remark-zenn-card`:      `@[card](url)` を `zenn-embed-card` に
         //      昇格し、build 時に OGP を取得して props を埋め込む
         //      (NO_NETWORK_FETCH=1 時は failure stub で fallback)
-        //   4. `remark-zenn-tweet`:     `@[tweet](url)` を `zenn-embed-tweet` に
+        //   5. `remark-zenn-tweet`:     `@[tweet](url)` を `zenn-embed-tweet` に
         //      昇格 (Twitter/X URL から Tweet ID 抽出 + バリデーション)
-        //   5. `remark-zenn-gist`:      `@[gist](url)` を `zenn-embed-gist` に
+        //   6. `remark-zenn-gist`:      `@[gist](url)` を `zenn-embed-gist` に
         //      昇格 (Gist URL から user/id 抽出 + バリデーション)
-        //   6. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
+        //   7. `remark-zenn-mermaid`:   ` ```mermaid ` コードフェンスを
         //      `<zenn-mermaid>` MDC コンポーネントに昇格 (クライアント側で
         //      動的 import して描画)
-        //   7. `remark-zenn-code-block`: コードブロックの言語指定から
+        //   8. `remark-zenn-code-block`: コードブロックの言語指定から
         //      ファイル名と差分の指定を取り出し、ファイル名があれば
         //      `<zenn-code-block>` で包む。`mermaid` の図を対象にしないよう、
         //      `remark-zenn-mermaid` の後に置く
-        //   8. `remark-zenn-image`:     Zenn の `/images/...` を
+        //   9. `remark-zenn-image`:     Zenn の `/images/...` を
         //      `/articles-images/...` に書き換え
-        //   9. `remark-math`:           `$...$` / `$$...$$` を math ノードに
+        //  10. `remark-math`:           `$...$` / `$$...$$` を math ノードに
         //                               昇格 (後段 rehype-katex が HTML 化)
-        //  10. `remark-line-break`:     段落の中の改行を `<br>` に変換。
+        //  11. `remark-line-break`:     段落の中の改行を `<br>` に変換。
         //      先に変換すると `:::message alert` と `:::details` の本文の
         //      前後に余分な `<br>` が付くため、最後に置く
         //
@@ -357,6 +366,11 @@ export default defineNuxtConfig({
           'remark-zenn-container': {
             instance: remarkZennContainer,
             src: REMARK_ZENN_CONTAINER_PATH,
+            options: {},
+          },
+          'remark-zenn-bare-url': {
+            instance: remarkZennBareUrl,
+            src: REMARK_ZENN_BARE_URL_PATH,
             options: {},
           },
           'remark-zenn-embed': {

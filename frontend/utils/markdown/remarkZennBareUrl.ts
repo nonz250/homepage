@@ -1,0 +1,70 @@
+/**
+ * URL だけの段落を、`@[tweet](URL)`・`@[youtube](URL)`・`@[card](URL)` と
+ * 書いたときと同じ構文木に書き換える remark プラグイン。
+ *
+ * 部品への変換は行わない。URL の検査と OGP の取得を `@[ ]` のプラグインに
+ * 任せ、`@[ ]` で書いたときと表示が違わないようにするため。
+ */
+import type { Link, Paragraph, Parent, Root, RootContent } from 'mdast'
+import type { VFile } from 'vfile'
+import { ZENN_DETAILS_TAG } from '../../constants/zenn-mdc'
+import { isYouTubeVideoUrl } from './remarkZennEmbed'
+import { validateCardUrl, validateTweetUrl } from './validateEmbedId'
+
+const URL_SCHEME_PATTERN = /^https?:\/\//i
+
+type EmbedName = 'tweet' | 'youtube' | 'card'
+
+export default function remarkZennBareUrl() {
+  return (tree: Root, file: VFile): void => {
+    rewriteBareUrls(tree, String(file.value))
+  }
+}
+
+function rewriteBareUrls(parent: Parent, source: string): void {
+  for (const child of parent.children as RootContent[]) {
+    if (child.type === 'paragraph') {
+      rewriteBareUrl(child, source)
+      continue
+    }
+    // 引用と `:::message` の中はたどらない。Zenn でもカードにならないため。
+    if (child.type === 'containerComponent' && child.name === ZENN_DETAILS_TAG) {
+      rewriteBareUrls(child, source)
+    }
+  }
+}
+
+function rewriteBareUrl(paragraph: Paragraph, source: string): void {
+  const [link, ...rest] = paragraph.children
+  if (link?.type !== 'link' || rest.length > 0 || !isBareUrl(link, source)) {
+    return
+  }
+  const name = selectEmbedName(link.url)
+  if (name === null) {
+    return
+  }
+  paragraph.children = [
+    { type: 'text', value: '@' },
+    { ...link, children: [{ type: 'text', value: name }] },
+  ]
+}
+
+/**
+ * 構文木の形だけでは判定しない。`<https://…>` と `[URL](URL)` だけの段落も、
+ * URL だけの段落と同じ形になるため。
+ */
+function isBareUrl(link: Link, source: string): boolean {
+  const start = link.position?.start.offset
+  return start !== undefined && URL_SCHEME_PATTERN.test(source.slice(start))
+}
+
+function selectEmbedName(url: string): EmbedName | null {
+  if (validateTweetUrl(url).valid) {
+    return 'tweet'
+  }
+  if (isYouTubeVideoUrl(url)) {
+    return 'youtube'
+  }
+  // カードで使えない URL は、今までどおりビルドが成功するようにリンクのまま残す。
+  return validateCardUrl(url).valid ? 'card' : null
+}
