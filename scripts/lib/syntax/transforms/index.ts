@@ -4,7 +4,7 @@ import { transformCard } from './transformCard'
 import { transformDetails } from './transformDetails'
 import { transformDiffCode } from './transformDiffCode'
 import { transformImage, type TransformImageOptions } from './transformImage'
-import { transformImagePathForQiita } from './transformImagePathForQiita'
+import { transformImageSize } from './transformImageSize'
 import { transformInlineFootnote } from './transformInlineFootnote'
 import { transformMath } from './transformMath'
 import { transformMessage } from './transformMessage'
@@ -24,16 +24,18 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *      これより後の transforms が link / text を前提に走るため、embed を
  *      先に potrait-free 化しておく。
  *   4. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
- *   5. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
+ *   5. transformImageSize — `![](/images/... =250x)` の text を image ノードに
+ *      変える。transformDetails より後に置くと、トグルの中の幅の指定が文字の
+ *      まま投稿される。前に置けば、トグルの中の普通の画像と同じく、公開前の
+ *      検査 `scripts/grep-forbidden-patterns.sh` で失敗する。
+ *   6. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
  *      transformMessage より後に置くのは message 系の重複 text を残さない
  *      ためだが、現段階では両者独立なので依存は弱い。
- *   6. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。
+ *   7. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。
  *      transformCard と transformDetails が作った段落も対象にするため両者の
  *      後、URL の中の `$` を書き換えられないように transformMath の前に置く。
- *   7. transformImage — image ノードの URL を raw.githubusercontent 化。
+ *   8. transformImage — image ノードの URL を raw.githubusercontent 化。
  *      画像ごとの commit SHA が必要なため options を取るバリアント。
- *   8. transformImagePathForQiita — transformImage 後に残ったサイズ指定
- *      (image.title = "=250x" 等) を剥がす。順序依存: transformImage 後。
  *   9. transformInlineFootnote — `^[内容]` を `[^名前]` と `[^名前]: 内容` の組に
  *      する。脚注の内容にある数式も変換するため、transformMath より前に置く。
  *  10. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
@@ -58,10 +60,10 @@ export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'rejectUnconvertibleInlineFootnote',
   'transformCard',
   'transformMessage',
+  'transformImageSize',
   'transformDetails',
   'transformBareUrl',
   'transformImage',
-  'transformImagePathForQiita',
   'transformInlineFootnote',
   'transformMath',
   'transformDiffCode',
@@ -100,10 +102,10 @@ export function buildTransformRegistry(
       rejectUnconvertibleInlineFootnote(tree, options),
     transformCard,
     transformMessage,
+    transformImageSize,
     transformDetails,
     transformBareUrl: (tree) => transformBareUrl(tree, options.source),
     transformImage: (tree) => transformImage(tree, options.image),
-    transformImagePathForQiita,
     transformInlineFootnote: (tree) => transformInlineFootnote(tree, options),
     transformMath,
     transformDiffCode,

@@ -35,6 +35,7 @@ import {
   type PipelineOptions,
 } from './syntax/transforms'
 import { footnoteHandlers } from './syntax/transforms/transformInlineFootnote'
+import { stringifyImage } from './syntax/stringifyImage'
 import { detectSlugCollisions, type SlugEntry } from './slug'
 
 /**
@@ -123,7 +124,7 @@ function applyQiitaPipeline(
       listItemIndent: 'one',
       emphasis: '_',
       strong: '*',
-      handlers: footnoteHandlers,
+      handlers: { ...footnoteHandlers, image: stringifyImage },
     })
     .processSync(body)
   return String(processed)

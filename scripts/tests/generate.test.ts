@@ -1342,6 +1342,138 @@ describe('Qiita 用の本文の URL', () => {
   }
 })
 
+describe('Qiita 用の記事の、幅を指定した画像', () => {
+  const FORBIDDEN_PATTERNS_CHECK = [
+    'bash',
+    'scripts/grep-forbidden-patterns.sh',
+    'public',
+  ] as const
+
+  function createImageRepo(body: string): { repo: string; head: string } {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, { topics: ['ai'], images: [], body })
+    return { repo, head: commitAll(repo) }
+  }
+
+  function sizedImage(sha: string, { alt = '', image = FIRST_IMAGE } = {}): string {
+    return `<span><img src="${rawUrl(sha, image)}" alt="${alt}" width="250"></span>`
+  }
+
+  function qiitaBody(repo: string): string {
+    return matter(read(repo, QIITA_PATH)).content.trim()
+  }
+
+  for (const { label, body, expected } of [
+    {
+      label: '幅だけを指定した画像は、代替テキストと幅の付いた img 要素になる',
+      body: `![写真](${FIRST_IMAGE} =250x)`,
+      expected: (sha: string) => sizedImage(sha, { alt: '写真' }),
+    },
+    {
+      label: 'キャプションは、画像の次の行の斜体になる',
+      body: `![](${FIRST_IMAGE} =250x)\n*説明*`,
+      expected: (sha: string) => `${sizedImage(sha)}\n_説明_`,
+    },
+    {
+      label: 'リンクを付けた画像は、リンクの中の img 要素になる',
+      body: `[![](${FIRST_IMAGE} =250x)](https://example.com/)`,
+      expected: (sha: string) => `[${sizedImage(sha)}](https://example.com/)`,
+    },
+    {
+      label: 'メッセージの中の画像は、メッセージの開始行と別の行に出る',
+      body: `:::message\n![](${FIRST_IMAGE} =250x)\n:::`,
+      expected: (sha: string) => `:::note info\n${sizedImage(sha)}\n:::`,
+    },
+    {
+      label: '代替テキストの記号は、文字参照になる',
+      body: `![a "b" < c & d](${FIRST_IMAGE} =250x)`,
+      expected: (sha: string) =>
+        sizedImage(sha, { alt: 'a &quot;b&quot; &lt; c &amp; d' }),
+    },
+    {
+      label: '幅を指定していない画像とキャプションは、Markdown のまま出る',
+      body: `![写真](${FIRST_IMAGE})\n*説明*`,
+      expected: (sha: string) => `![写真](${rawUrl(sha, FIRST_IMAGE)})\n_説明_`,
+    },
+    {
+      label: 'コードの中の幅の指定は、書いたとおりに残る',
+      body: `\`![](${FIRST_IMAGE} =0x)\``,
+      expected: () => `\`![](${FIRST_IMAGE} =0x)\``,
+    },
+  ]) {
+    it(label, () => {
+      const { repo, head } = createImageRepo(body)
+
+      generate(repo)
+
+      assert.equal(qiitaBody(repo), expected(head))
+      assert.equal(runInRepo(repo, FORBIDDEN_PATTERNS_CHECK).exitCode, EXIT_SUCCESS)
+    })
+  }
+
+  for (const size of ['=0x', '=abcx', '=250x100']) {
+    it(`正しくない幅の ${size} は、書いた文字を含むエラーになり、public/ に出ない`, () => {
+      const image = `![](${FIRST_IMAGE} ${size})`
+      const { repo } = createImageRepo(image)
+
+      assert.throws(
+        () => generate(repo),
+        (error: Error) => error.message.includes(image),
+      )
+      assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+    })
+  }
+
+  it('幅を指定した画像のパスに _ で挟んだ名前があれば、エラーになる', () => {
+    const { repo } = createImageRepo('![](/images/_sample_/a.png =250x)')
+
+    assert.throws(() => generate(repo), { message: /invalid image width/ })
+  })
+
+  it('アコーディオンの中の画像は、投稿前の検査が失敗する', () => {
+    const { repo } = createImageRepo(
+      `:::details 題名\n![](${FIRST_IMAGE} =250x)\n:::`,
+    )
+
+    generate(repo)
+
+    assert.notEqual(
+      runInRepo(repo, FORBIDDEN_PATTERNS_CHECK).exitCode,
+      EXIT_SUCCESS,
+    )
+  })
+
+  it('原稿も画像も変えていなければ、次のコミットで生成しても 1 バイトも変わらない', () => {
+    const { repo } = createImageRepo(`![](${FIRST_IMAGE} =250x)\n*説明*`)
+    generate(repo)
+    commitAll(repo)
+    const before = readGeneratedFiles(repo)
+
+    generate(repo)
+
+    assert.deepEqual(readGeneratedFiles(repo), before)
+  })
+
+  it('変えた画像の URL だけが最新のコミットを指す', () => {
+    const { repo } = createImageRepo(
+      `![](${FIRST_IMAGE} =250x)\n\n![](${SECOND_IMAGE} =250x)`,
+    )
+    write(repo, SECOND_IMAGE, 'second')
+    const published = commitAll(repo)
+    generate(repo)
+    write(repo, FIRST_IMAGE, 'first (updated)')
+    const head = commitAll(repo)
+
+    generate(repo)
+
+    assert.equal(
+      qiitaBody(repo),
+      `${sizedImage(head)}\n\n${sizedImage(published, { image: SECOND_IMAGE })}`,
+    )
+  })
+})
+
 describe('原稿の公開日時', () => {
   for (const { publishedAt, zennPublishedAt } of [
     { publishedAt: '2024-02-29 21:00', zennPublishedAt: '2024-02-29 21:00' },

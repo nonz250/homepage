@@ -28,9 +28,7 @@ import { assertSafeImagePath } from '../../image-path-validator'
  *   - commit SHA は、画像のパスから SHA を返す関数として受け取る。画像ごとに
  *     違うコミットを指せるようにするため、全画像で共通の値にはしない。
  *   - 既に絶対 URL や相対パス (`./`, `../`) の画像は素通し。
- *   - `data:` / `//protocol-relative` / `http:` 混入時は他 transform
- *     (`transformImagePathForQiita` や PR-B 以降) で検査するため、
- *     本 transform ではそれらを素通しする (責務分離)。
+ *   - `data:` / `//protocol-relative` / `http:` の画像も素通しする。
  */
 
 /**
