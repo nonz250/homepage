@@ -56,10 +56,10 @@
 
           <div>
             <anchor link="https://github.com/nonz250" :shine="false">
-              <font-awesome-icon :icon="['fab', 'github']" class="sns-icon github" />
+              <font-awesome-icon :icon="faGithub" class="sns-icon github" />
             </anchor>
             <anchor link="https://twitter.com/nonz250" :shine="false">
-              <font-awesome-icon :icon="['fab', 'x-twitter']" class="sns-icon twitter" />
+              <font-awesome-icon :icon="faXTwitter" class="sns-icon twitter" />
             </anchor>
           </div>
         </div>
@@ -207,7 +207,7 @@
           </p>
 
           <anchor link="https://twitter.com/nonz250" :shine="false">
-            <font-awesome-icon icon="fa-brands fa-x-twitter" class="sns-icon twitter" />
+            <font-awesome-icon :icon="faXTwitter" class="sns-icon twitter" />
           </anchor>
 
           <anchor link="mailto:hosaka.non.work@gmail.com">
@@ -226,6 +226,7 @@ import ProfileImages from '~/components/parts/ProfileImages.vue'
 import Service from '~/components/parts/Service.vue'
 import Work from '~/components/parts/Work.vue'
 import {FontAwesomeIcon} from "@fortawesome/vue-fontawesome";
+import { faGithub, faXTwitter } from "@fortawesome/free-brands-svg-icons";
 import { useArticles } from "~/composables/useArticles";
 import { useContentPreview } from "~/composables/useContentPreview";
 import { INDEX_LATEST_ARTICLES_LIMIT } from "~/constants/article";
