@@ -9,7 +9,7 @@ import { dirname, resolve } from 'node:path'
  * `@nuxt/content` は `components/content/` 配下に配置された Vue SFC を
  * 自動で MDC コンポーネントとして解決する。そのため本契約テストは:
  *
- *   1. 期待される Zenn 系コンポーネントが `components/content/` に存在する
+ *   1. 期待されるコンポーネントが `components/content/` に存在する
  *   2. PascalCase の `.vue` ファイルとして配置されている
  *   3. 各ファイルが default export を持つ (dynamic import で確認)
  *
@@ -19,13 +19,13 @@ import { dirname, resolve } from 'node:path'
  */
 
 /**
- * 契約として存在を要求する Zenn 系 MDC コンポーネントのファイル名。
+ * 契約として存在を要求する MDC コンポーネントのファイル名。
  *
  * PascalCase を徹底し、`components/content/<FileName>.vue` で参照される。
  * MDC 記法上の要素名は kebab-case (`zenn-message` 等) で、Nuxt の解決で
  * 自動変換される。
  */
-const EXPECTED_ZENN_COMPONENTS: readonly string[] = [
+const EXPECTED_COMPONENTS: readonly string[] = [
   'ZennMessage.vue',
   'ZennDetails.vue',
   'ZennEmbedYouTube.vue',
@@ -41,6 +41,8 @@ const EXPECTED_ZENN_COMPONENTS: readonly string[] = [
   'ZennCodeBlock.vue',
   'ZennHtmlEmbed.vue',
   'ZennEmbedGitHub.vue',
+  // `@nuxtjs/mdc` の同じ名前の部品を置き換える。
+  'ProseImg.vue',
 ] as const
 
 /**
@@ -74,8 +76,8 @@ const contentFiles = readdirSync(CONTENT_COMPONENTS_DIR).filter((name) =>
 )
 
 describe('MDC component registration contract', () => {
-  describe('expected Zenn components exist', () => {
-    it.each(EXPECTED_ZENN_COMPONENTS)(
+  describe('expected components exist', () => {
+    it.each(EXPECTED_COMPONENTS)(
       '%s is placed under components/content/',
       (fileName) => {
         expect(contentFiles).toContain(fileName)
@@ -84,7 +86,7 @@ describe('MDC component registration contract', () => {
   })
 
   describe('file naming convention', () => {
-    it.each(EXPECTED_ZENN_COMPONENTS)(
+    it.each(EXPECTED_COMPONENTS)(
       '%s uses PascalCase before the .vue extension',
       (fileName) => {
         const stem = fileName.replace(ALLOWED_EXTENSION, '')
@@ -94,11 +96,11 @@ describe('MDC component registration contract', () => {
   })
 
   describe('no unexpected files in components/content/', () => {
-    it('directory contains only the expected Zenn components', () => {
-      // 将来 Zenn 系以外の MDC コンポーネント (例: Message.vue 等) を
-      // 追加した場合、このテストは意図的に fail してレビュー時に気付けるようにする。
+    it('directory contains only the expected components', () => {
+      // 将来 MDC コンポーネントを追加した場合、このテストは意図的に fail して
+      // レビュー時に気付けるようにする。
       const unexpected = contentFiles.filter(
-        (name) => !EXPECTED_ZENN_COMPONENTS.includes(name),
+        (name) => !EXPECTED_COMPONENTS.includes(name),
       )
       expect(unexpected).toEqual([])
     })
@@ -111,7 +113,7 @@ describe('MDC component registration contract', () => {
   })
 
   describe('each component has a default export', () => {
-    it.each(EXPECTED_ZENN_COMPONENTS)(
+    it.each(EXPECTED_COMPONENTS)(
       '%s exports a Vue component as default',
       async (fileName) => {
         // dynamic import で default export 存在を確認する。

@@ -1,0 +1,303 @@
+<template>
+  <dialog
+    v-if="item"
+    ref="dialog"
+    aria-label="拡大表示"
+    class="v-ZoomDialog"
+    @click="closeUnlessLink"
+    @close="finish"
+  >
+    <figure ref="figure" tabindex="-1" class="figure">
+      <div class="stage" :style="stageStyle">
+        <img :src="item.src" :alt="item.alt" class="media">
+      </div>
+      <figcaption
+        v-if="item.captionHtml"
+        class="caption"
+        v-html="item.captionHtml"
+      />
+    </figure>
+    <button type="button" aria-label="閉じる" class="button close">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
+        <path d="M5 5L19 19M19 5L5 19" />
+      </svg>
+    </button>
+  </dialog>
+</template>
+
+<script setup lang="ts">
+/**
+ * 記事の画像を、画面に収まる大きさまで広げて表示する。
+ *
+ * `data-zoomable` の付いた要素が `container` の中で押されると開く。
+ */
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue'
+import { readZoomItem, type ZoomItem } from '~/utils/zoom/readZoomItem'
+
+const OPEN_CLASS = 'is-zoom-open'
+const SCROLLBAR_CLASS = 'has-scrollbar'
+const OPEN_KEYS: readonly string[] = ['Enter', ' ']
+
+const props = defineProps<{
+  /** 記事の本文の要素 */
+  container: HTMLElement | null
+}>()
+
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const figure = useTemplateRef<HTMLElement>('figure')
+const item = shallowRef<ZoomItem | null>(null)
+let opener: HTMLElement | null = null
+
+const stageStyle = computed(() =>
+  item.value
+    ? {
+        '--natural-width': `${item.value.width}px`,
+        '--ratio': item.value.width / item.value.height,
+      }
+    : {},
+)
+
+const findZoomable = (target: EventTarget | null) =>
+  target instanceof Element
+    ? target.closest<HTMLImageElement>('img[data-zoomable]')
+    : null
+
+const lockPage = () => {
+  const { classList, clientWidth } = document.documentElement
+  classList.toggle(SCROLLBAR_CLASS, window.innerWidth > clientWidth)
+  classList.add(OPEN_CLASS)
+}
+
+const unlockPage = () => {
+  document.documentElement.classList.remove(OPEN_CLASS, SCROLLBAR_CLASS)
+}
+
+const open = async (zoomable: HTMLImageElement) => {
+  opener = zoomable
+  item.value = readZoomItem(zoomable)
+  lockPage()
+  await nextTick()
+  dialog.value?.showModal()
+  figure.value?.focus()
+}
+
+const openByClick = (event: MouseEvent) => {
+  const zoomable = findZoomable(event.target)
+  if (zoomable) {
+    open(zoomable)
+  }
+}
+
+const openByKey = (event: KeyboardEvent) => {
+  const zoomable = findZoomable(event.target)
+  if (!zoomable || !OPEN_KEYS.includes(event.key)) {
+    return
+  }
+  // スペースキーでページがスクロールするのを防ぐ。
+  event.preventDefault()
+  // 「閉じる」の上で Enter を押し続けると、閉じた直後にもう一度開く。
+  if (!event.repeat) {
+    open(zoomable)
+  }
+}
+
+const closeUnlessLink = (event: MouseEvent) => {
+  if (event.target instanceof Element && event.target.closest('a')) {
+    return
+  }
+  dialog.value?.close()
+}
+
+const finish = () => {
+  item.value = null
+  unlockPage()
+  // Safari は、押した要素にフォーカスを移さないことがある。dialog を閉じたときに
+  // ブラウザが戻すフォーカスだけでは、押した画像に戻らない。
+  //
+  // 開いている間はページが動かないので、scrollTo で位置を戻さない。戻すと、サイトの
+  // `scroll-behavior: smooth` で画面が動いて見える。
+  opener?.focus({ preventScroll: true })
+  opener = null
+}
+
+watch(
+  () => props.container,
+  (container, _, onCleanup) => {
+    container?.addEventListener('click', openByClick)
+    container?.addEventListener('keydown', openByKey)
+    onCleanup(() => {
+      container?.removeEventListener('click', openByClick)
+      container?.removeEventListener('keydown', openByKey)
+    })
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(unlockPage)
+</script>
+
+<style lang="scss">
+.is-zoom-open {
+  // スクロールバーが消えた分だけ、本文が横にずれるのを防ぐ。スクロールしないページに
+  // 付けると、逆にスクロールバーの幅だけずれる。
+  &.has-scrollbar {
+    scrollbar-gutter: stable;
+  }
+
+  // html には付けない。付けると body がスクロールの基準になり、右側の目次の
+  // `position: sticky` がずれる。
+  body {
+    overflow: hidden;
+  }
+}
+</style>
+
+<style scoped lang="scss">
+@use "assets/scss/color";
+@use "assets/scss/size";
+@use "assets/scss/typography";
+
+$background-opacity: 0.92;
+$button-size: 44px;
+$button-border-width: 2px;
+$button-gap: 8px;
+$button-space: $button-size + $button-gap * 2;
+$icon-size: 24px;
+$icon-line-width: 2.5;
+$focus-ring-width: 3px;
+$focus-ring-outer-width: $focus-ring-width + 2px;
+$caption-gap: 12px;
+$caption-max-height: 30%;
+$motion-duration: 0.2s;
+$motion-start-scale: 0.95;
+
+.v-ZoomDialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: $button-gap $button-space;
+  border: 0;
+  overflow: hidden;
+  background-color: rgba(color.$black, $background-opacity);
+  color: color.$white;
+  cursor: zoom-out;
+
+  @media screen and (max-width: size.$breakpoint-mobile) {
+    padding: $button-space $button-gap;
+  }
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  outline: none;
+}
+
+// キャプションの長さで変わる残りの高さに画像を収めるため、画像の大きさは
+// コンテナの大きさから決める。
+.stage {
+  display: grid;
+  place-items: center;
+  width: min(var(--natural-width), 100%);
+  min-height: 0;
+  aspect-ratio: var(--ratio);
+  container-type: size;
+}
+
+.media {
+  display: block;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  // 透過の画像が、暗い背景で読めなくなるのを防ぐ。
+  background-color: color.$white;
+}
+
+.caption {
+  flex: none;
+  max-width: size.$paper-text-width;
+  max-height: $caption-max-height;
+  margin-top: $caption-gap;
+  overflow-y: auto;
+  font-size: typography.$article-figcaption-font-size;
+  line-height: typography.$article-figcaption-line-height;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  :deep(a) {
+    color: inherit;
+  }
+}
+
+.button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: $button-size;
+  height: $button-size;
+  padding: 0;
+  border: $button-border-width solid color.$black;
+  background-color: color.$white;
+  color: color.$black;
+  cursor: pointer;
+
+  &:hover {
+    background-color: color.$surface;
+  }
+
+  // 白いボタン、暗い背景、広げた画像のどれと重なっても見えるように、2 色で描く。
+  &:focus-visible {
+    outline: $focus-ring-width solid color.$lab-blue;
+    box-shadow: 0 0 0 $focus-ring-outer-width color.$white;
+  }
+}
+
+.close {
+  top: $button-gap;
+  right: $button-gap;
+}
+
+.icon {
+  width: $icon-size;
+  height: $icon-size;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: $icon-line-width;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .v-ZoomDialog {
+    animation: fade-in $motion-duration;
+  }
+
+  .stage {
+    animation: expand $motion-duration;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes expand {
+  from {
+    transform: scale($motion-start-scale);
+  }
+}
+</style>
