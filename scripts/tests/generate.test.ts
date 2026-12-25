@@ -1412,6 +1412,60 @@ describe('Qiita 用の記事の、幅を指定した画像', () => {
     })
   }
 
+  const IMAGE_SOURCE = `![](${FIRST_IMAGE} =250x)`
+
+  for (const { label, body, expected } of [
+    {
+      label: '打ち消し線の後ろに画像がある内容は、打ち消し線のまま出る',
+      body: `あ^[~~打ち消し~~ ${IMAGE_SOURCE}]`,
+      expected: (image: string) => `~~打ち消し~~ ${image}`,
+    },
+    {
+      label: '本文が ~ で始まっても、画像の前の文は変わらない',
+      body: `~~本文~~ あ^[文 ${IMAGE_SOURCE}]`,
+      expected: (image: string) => `文 ${image}`,
+    },
+    {
+      label: '\\ を付けた ~ の後ろに画像がある内容は、打ち消し線にならない',
+      body: `あ^[\\~~文~~ ${IMAGE_SOURCE}]`,
+      expected: (image: string) => `\\~~文~~ ${image}`,
+    },
+    {
+      label: '改行と打ち消し線の後ろに画像がある内容は、打ち消し線のまま出る',
+      body: `あ^[\n~~打ち消し~~ ${IMAGE_SOURCE}]`,
+      expected: (image: string) => `~~打ち消し~~ ${image}`,
+    },
+    {
+      label: '画像で始まる内容は、画像の後ろの文が変わらない',
+      body: `~~本文~~ あ^[${IMAGE_SOURCE} 文]`,
+      expected: (image: string) => `${image} 文`,
+    },
+    {
+      label: '画像が 2 枚ある内容は、画像の前と間と後ろの文が変わらない',
+      body: `~~本文~~ あ^[一 ${IMAGE_SOURCE} 二 ${IMAGE_SOURCE} 三]`,
+      expected: (image: string) => `一 ${image} 二 ${image} 三`,
+    },
+  ]) {
+    it(`脚注の中で、${label}`, () => {
+      const { repo, head } = createImageRepo(body)
+
+      generate(repo)
+
+      assert.equal(
+        qiitaBody(repo).split('\n\n').at(-1),
+        `[^1-inline]: ${expected(sizedImage(head))}`,
+      )
+    })
+  }
+
+  it('URL の直後に続く画像も、img 要素になる', () => {
+    const { repo, head } = createImageRepo(`https://example.com/${IMAGE_SOURCE}`)
+
+    generate(repo)
+
+    assert.equal(qiitaBody(repo), `https://example.com/${sizedImage(head)}`)
+  })
+
   for (const size of ['=0x', '=abcx', '=250x100']) {
     it(`正しくない幅の ${size} は、書いた文字を含むエラーになり、public/ に出ない`, () => {
       const image = `![](${FIRST_IMAGE} ${size})`

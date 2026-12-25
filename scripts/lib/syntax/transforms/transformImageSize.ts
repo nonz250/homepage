@@ -20,6 +20,13 @@ export function transformImageSize(tree: Root): void {
     if (replacement.every(({ type }) => type === 'text')) {
       return
     }
+    // transformInlineFootnote が、脚注の先頭の text の開始位置から原稿を読む。
+    // 終わりは画像の後ろまで含むが、終わりを使う transformBareUrl は、画像の
+    // ある段落を対象にしない。
+    const [first] = replacement
+    if (first?.type === 'text') {
+      first.position = node.position
+    }
     parent.children.splice(index, REPLACED_NODE_COUNT, ...replacement)
     return [SKIP, index + replacement.length]
   })
