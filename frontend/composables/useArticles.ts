@@ -9,8 +9,7 @@
 import { queryCollection } from '#imports'
 import { useContentPreview } from './useContentPreview'
 import {
-  isArticleSiteVisible,
-  isArticleVisibleNow,
+  isArticlePublishedOnSite,
   toArticle,
   type Article,
 } from '../utils/article/articleVisibility'
@@ -45,9 +44,7 @@ export async function useArticles(
   const now = Date.now()
   const filtered = preview
     ? items
-    : items
-        .filter((item) => isArticleVisibleNow(item, now))
-        .filter((item) => isArticleSiteVisible(item))
+    : items.filter((item) => isArticlePublishedOnSite(item, now))
 
   const sorted = filtered
     .map((item) => toArticle(item))

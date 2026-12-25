@@ -3,7 +3,7 @@
  *
  * 責務は以下の 3 つ:
  *   1. ファイルシステムから記事一覧を読み込み (`loadArticlesFromFs`)
- *   2. 公開判定 (`isArticleVisibleNow`) と `published_at` 降順ソートを行う
+ *   2. 公開判定 (`isArticlePublishedOnSite`) と `published_at` 降順ソートを行う
  *   3. `buildRssFeed` 純関数で RSS 2.0 XML を生成して返す
  *
  * 本 handler は副作用 (FS I/O, HTTP ヘッダー設定) を担当し、純粋計算は
@@ -19,10 +19,7 @@ import { createError, defineEventHandler, setResponseHeader } from 'h3'
 import { useRuntimeConfig } from 'nitropack/runtime'
 import { statSync } from 'node:fs'
 import { loadArticlesFromFs } from '../../utils/prerender/loadArticlesFromFs'
-import {
-  isArticleSiteVisible,
-  isArticleVisibleNow,
-} from '../../utils/article/articleVisibility'
+import { isArticlePublishedOnSite } from '../../utils/article/articleVisibility'
 import { comparePublishedAtDesc } from '../../utils/article/comparePublishedAt'
 import {
   buildRssFeed,
@@ -67,12 +64,10 @@ export default defineEventHandler((event) => {
   const now = Date.now()
   const articles = loadArticlesFromFs(articlesSourceDir)
 
-  // 公開判定 → サイト配信フラグ判定 → タイトル/日時の健全性チェック →
-  // `published_at` 降順ソート。
+  // 公開判定 → タイトル/日時の健全性チェック → `published_at` 降順ソート。
   // `buildRssFeed` は入力順を保持する純関数なので、ソート責務はここに置く。
   const visibleItems: RssFeedItem[] = articles
-    .filter((article) => isArticleVisibleNow(article, now))
-    .filter((article) => isArticleSiteVisible(article))
+    .filter((article) => isArticlePublishedOnSite(article, now))
     .filter((article) => article.title !== '' && article.published_at !== undefined)
     .sort(comparePublishedAtDesc)
     .map((article) => ({

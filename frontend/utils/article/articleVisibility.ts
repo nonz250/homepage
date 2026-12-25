@@ -1,8 +1,8 @@
 /**
  * 記事に関する型定義 + 公開状態判定の純関数群。
  *
- * composable (`useArticles` / `useArticle`) の双方から同一ロジックで
- * 判定することで、本番 / preview の境界に関する仕様の齟齬を防ぐ。
+ * 記事をサイトに出すかどうかを、画面と RSS で同じ関数を使って判定し、
+ * 仕様の齟齬を防ぐ。
  * 純関数として単体テストも可能にしている。
  */
 import type { ArticleFrontmatter } from '../../content/schema/article'
@@ -29,6 +29,11 @@ export interface Article extends ArticleFrontmatter {
 interface VisibilityInput {
   published?: boolean
   published_at?: string
+}
+
+/** サイトに出すかどうかの判定に必要な最小フィールド */
+interface SiteVisibilityInput extends VisibilityInput {
+  readonly site?: unknown
 }
 
 /**
@@ -125,15 +130,21 @@ export function isArticleVisibleNow(
  * - `site` フィールドが真偽値で存在する場合はその値
  * - 未指定 (undefined) / 壊れた値 (string 等) の場合は
  *   {@link DEFAULT_SITE_VISIBILITY} に倒す
- *
- * `isArticleVisibleNow` と組み合わせて使う:
- *   - 記事一覧 (`useArticles`) や RSS (`/feed.xml`) は両方を満たすものだけ出す
- *   - preview モード時は本判定をスキップする呼び出し側の責務
  */
-export function isArticleSiteVisible(item: {
-  readonly site?: unknown
-}): boolean {
+function isArticleSiteVisible(item: SiteVisibilityInput): boolean {
   return coerceSiteVisibility(item.site)
+}
+
+/**
+ * 現在時刻 (ミリ秒) において、記事をサイトに出すかどうかを判定する。
+ *
+ * preview モードのときに本判定をスキップするのは、呼び出し側の責務。
+ */
+export function isArticlePublishedOnSite(
+  item: SiteVisibilityInput,
+  nowMs: number,
+): boolean {
+  return isArticleVisibleNow(item, nowMs) && isArticleSiteVisible(item)
 }
 
 /**
