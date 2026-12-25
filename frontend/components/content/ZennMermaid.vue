@@ -115,7 +115,6 @@ watch(() => props.code, renderDiagram)
   max-width: 100%;
   padding: 0.75rem 1rem;
   background-color: rgba(0, 0, 0, 0.05);
-  border-radius: 0.4rem;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;

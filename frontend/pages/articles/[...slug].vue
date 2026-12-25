@@ -383,7 +383,6 @@ useHead({
     padding: 1rem;
     overflow-x: auto;
     background-color: rgba(0, 0, 0, 0.05);
-    border-radius: 0.25rem;
     font-size: 0.9rem;
     // モバイル端末で長い行の折返しを許容し、
     // どうしても 1 行に収まらないコードだけ横スクロールさせる。
