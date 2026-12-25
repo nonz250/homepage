@@ -1,18 +1,10 @@
 <template>
-  <ClientOnly>
-    <blockquote
-      class="twitter-tweet"
-      :data-tweet-id="id"
-    >
-      <a
-        v-if="isSafe"
-        :href="url"
-        target="_blank"
-        rel="noopener noreferrer"
-      >View tweet on Twitter</a>
-    </blockquote>
-    <template #fallback>
-      <blockquote class="twitter-tweet-fallback">
+  <div class="tweet">
+    <ClientOnly>
+      <blockquote
+        class="twitter-tweet"
+        :data-tweet-id="id"
+      >
         <a
           v-if="isSafe"
           :href="url"
@@ -20,8 +12,18 @@
           rel="noopener noreferrer"
         >View tweet on Twitter</a>
       </blockquote>
-    </template>
-  </ClientOnly>
+      <template #fallback>
+        <blockquote class="twitter-tweet-fallback">
+          <a
+            v-if="isSafe"
+            :href="url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >View tweet on Twitter</a>
+        </blockquote>
+      </template>
+    </ClientOnly>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -127,9 +129,19 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+@use "assets/scss/color";
+
+$tweet-max-width: 550px;
+
+// 幅と中央寄せは blockquote に指定しない。X のスクリプトが blockquote を別の要素に置き換えるため。
+.tweet {
+  max-width: $tweet-max-width;
+  margin: 1rem auto;
+}
+
 .twitter-tweet,
 .twitter-tweet-fallback {
-  margin: 1rem 0;
+  margin: 0;
   padding: 0.75rem 1rem;
   border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: 0.4rem;
@@ -138,7 +150,7 @@ onMounted(() => {
   line-height: 1.5;
 
   a {
-    color: #1d9bf0;
+    color: color.$lab-blue;
     text-decoration: none;
 
     &:hover {

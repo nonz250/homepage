@@ -28,6 +28,8 @@ export const YOUTUBE_VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/
  */
 export const YOUTUBE_EMBED_ORIGIN = 'https://www.youtube-nocookie.com'
 
+export const YOUTUBE_WATCH_ORIGIN = 'https://www.youtube.com'
+
 /**
  * CodePen 埋め込み URL のパス部フォーマット。
  *

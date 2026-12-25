@@ -119,21 +119,30 @@ void props
 </script>
 
 <style scoped lang="scss">
+@use "assets/scss/color";
+@use "assets/scss/fold";
+@use "assets/scss/size";
+
+$card-outline: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));
+
 .card {
   display: flex;
   align-items: stretch;
   gap: 1rem;
   margin: 1.25rem 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 0.4rem;
-  background-color: #fff;
+  padding: 1rem calc(#{size.$card-fold} + 0.5rem) 1rem 1rem;
   color: inherit;
   text-decoration: none;
-  transition: box-shadow 0.15s ease-in-out;
+  @include fold.folded-corner(size.$card-fold, color.$white);
 
-  &:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  // 折った角に沿わせるため、枠線も影で描く。
+  &::before {
+    filter: $card-outline;
+    transition: filter 0.15s ease-in-out;
+  }
+
+  &:hover::before {
+    filter: $card-outline drop-shadow(0 2px 5px rgba(0, 0, 0, 0.18));
   }
 
   &--disabled {
@@ -147,8 +156,7 @@ void props
   width: 6rem;
   height: 4rem;
   overflow: hidden;
-  border-radius: 0.25rem;
-  background-color: #f2f2f2;
+  background-color: color.$surface;
 
   img {
     width: 100%;

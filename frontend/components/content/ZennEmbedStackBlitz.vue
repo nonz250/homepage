@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isValid" class="embed embed--stackblitz">
+  <embed-frame v-if="isValid" service-name="StackBlitz" :url="url">
     <iframe
       class="frame"
       :src="src"
@@ -9,7 +9,7 @@
       :loading="loadingStrategy"
       :referrerpolicy="referrerPolicy"
     />
-  </div>
+  </embed-frame>
 </template>
 
 <script setup lang="ts">
@@ -21,6 +21,7 @@
  * `${origin}/${id}?embed=1` で、StackBlitz 公式の埋め込みクエリを付与する。
  */
 import { computed } from 'vue'
+import EmbedFrame from '~/components/parts/EmbedFrame.vue'
 import {
   IFRAME_LOADING_LAZY,
   IFRAME_REFERRER_POLICY,
@@ -44,6 +45,7 @@ const IFRAME_TITLE_PREFIX = 'StackBlitz embed'
 
 const props = defineProps<{
   id: string
+  url: string
 }>()
 
 const isValid = computed<boolean>(() => validateStackBlitzPath(props.id).valid)
@@ -61,22 +63,8 @@ const referrerPolicy = IFRAME_REFERRER_POLICY
 </script>
 
 <style scoped lang="scss">
-.embed {
-  margin: 1.25rem 0;
-  width: 100%;
-}
-
-.embed--stackblitz {
+.frame {
   aspect-ratio: 16 / 9;
   background-color: #1b1b1b;
-  border-radius: 0.4rem;
-  overflow: hidden;
-}
-
-.frame {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
 }
 </style>
