@@ -13,7 +13,7 @@ const BARE_URL_PATTERN = /^https?:\/\/[!-;=-~]+$/i
 
 export function transformBareUrl(tree: Root, source: string): void {
   tree.children = tree.children.map((child) => {
-    if (child.type !== 'paragraph' || hasImage(child)) {
+    if (child.type !== 'paragraph' || hasConvertibleNode(child)) {
       return child
     }
     const text = readParagraphText(child, source).trim()
@@ -21,10 +21,13 @@ export function transformBareUrl(tree: Root, source: string): void {
   })
 }
 
-/** `https://example.com/![](/images/a.png)` も、文字だけでは URL と区別できない。 */
-function hasImage(paragraph: Paragraph): boolean {
+/**
+ * `https://example.com/![](/images/a.png)` と `https://example.com/^[note]` も、
+ * 文字だけでは URL と区別できない。
+ */
+function hasConvertibleNode(paragraph: Paragraph): boolean {
   let found = false
-  visit(paragraph, 'image', () => {
+  visit(paragraph, ['image', 'inlineFootnote'], () => {
     found = true
     return EXIT
   })

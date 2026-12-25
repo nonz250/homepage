@@ -892,6 +892,11 @@ describe('文の中に書く脚注', () => {
   for (const { label, body } of [
     { label: '文の中のコード', body: '`^[x]`' },
     { label: 'コードブロック', body: '```md\n^[x]\n```' },
+    {
+      label: 'ファイル名の付いたコードブロック',
+      body: '```js:a^[x].js\n^[x]\n^[]\n```',
+    },
+    { label: '差分のコードブロック', body: '```diff\n+ ^[x]\n- ^[]\n```' },
     { label: '[^1] の脚注の内容のコード', body: '本文[^1]\n\n[^1]: `^[x]`' },
   ]) {
     it(`${label}に書いた ^[ ] は変わらない`, () => {
@@ -959,6 +964,39 @@ describe('文の中に書く脚注', () => {
         convertBody(body),
         `${body.replace('^[注]', '[^1-inline]')}\n\n[^1-inline]: 注`,
       )
+    })
+  }
+
+  for (const { label, body, expected } of [
+    {
+      label: 'URL だけを内容に書いた脚注',
+      body: 'あ^[https://example.com/]',
+      expected: 'あ[^1-inline]\n\n[^1-inline]: https://example.com/',
+    },
+    {
+      label: 'URL だけを内容に書いた脚注だけの段落',
+      body: '^[https://example.com/]',
+      expected: '[^1-inline]\n\n[^1-inline]: https://example.com/',
+    },
+    {
+      label: 'URL だけの段落の次の段落に書いた脚注',
+      body: 'https://example.com/a_b\n\n^[note]',
+      expected:
+        'https://example.com/a_b\n\n[^1-inline]\n\n[^1-inline]: note',
+    },
+    {
+      label: 'URL の後ろに空白を入れて書いた脚注',
+      body: 'https://example.com/ ^[note]',
+      expected: 'https://example.com/ [^1-inline]\n\n[^1-inline]: note',
+    },
+    {
+      label: 'URL の後ろに空白なしで書いた脚注',
+      body: 'https://example.com/^[note]',
+      expected: 'https://example.com/[^1-inline]\n\n[^1-inline]: note',
+    },
+  ]) {
+    it(`${label}が、Qiita の脚注の形になる`, () => {
+      assert.equal(convertBody(body), expected)
     })
   }
 
