@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 const KATEX_CLASS = 'katex'
 const KATEX_ERROR_CLASS = 'katex-error'
+const KATEX_ERROR_COLOR = '#cc0000'
 
 function readKatexVersion(require: NodeJS.Require): string {
   return require('katex/package.json').version
@@ -31,6 +32,17 @@ function findByClass(root: Root, className: string): Element[] {
   visit(root, 'element', (node) => {
     const classNames = node.properties.className
     if (Array.isArray(classNames) && classNames.includes(className)) {
+      found.push(node)
+    }
+  })
+  return found
+}
+
+function findByColor(root: Root, color: string): Element[] {
+  const found: Element[] = []
+  visit(root, 'element', (node) => {
+    const declarations = String(node.properties.style ?? '').split(';')
+    if (declarations.includes(`color:${color}`)) {
       found.push(node)
     }
   })
@@ -71,10 +83,12 @@ describe('書き方を間違えた数式', () => {
   it.each([
     ['文中', '$\\nosuch{x}$'],
     ['独立した行', '$$\n\\nosuch{x}\n$$'],
-  ])('%sの無い命令は、式全体をエラーにせず数式として表示する', (_placement, markdown) => {
+  ])('%sの無い命令は、命令の名前だけをエラーの色にして数式として表示する', (_placement, markdown) => {
     const root = renderMath(markdown)
 
     expect(findByClass(root, KATEX_CLASS)).not.toEqual([])
     expect(findByClass(root, KATEX_ERROR_CLASS)).toEqual([])
+    const coloredTexts = findByColor(root, KATEX_ERROR_COLOR).map(textOf)
+    expect(new Set(coloredTexts)).toEqual(new Set(['\\nosuch']))
   })
 })
