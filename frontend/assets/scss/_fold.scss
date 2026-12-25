@@ -37,7 +37,6 @@ $surface-overlap: 1px;
   }
 }
 
-// 見出しやメニューの下に引く、両端が斜めの線。
 @mixin slanted-line($height) {
   content: "";
   position: absolute;
