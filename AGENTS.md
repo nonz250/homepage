@@ -23,3 +23,4 @@
 - サイトをビルドして確かめるときは `NO_NETWORK_FETCH=1` を付ける。`@[card]` のリンク先への通信が無くなる。
 - サイトをビルドしたあとに、`bash scripts/assert-no-drafts.sh` で下書きの混入を、`bash scripts/assert-no-external-images.sh` で外部画像の混入を確かめる。
 - 検査が失敗しても、`scripts/assert-*.sh` を外したり緩めたりしない。下書きや限定共有の記事の公開を防いでいる。
+- `bash scripts/assert-icons-rendered.sh` で、GitHub と X のアイコンが HTML に入っていることを確かめる。スクリプトの個数の定数は、ヘッダーかトップのアイコンを意図して増減したときだけ変える。

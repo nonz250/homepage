@@ -122,6 +122,9 @@ jobs:
       - name: Assert no external images in build output
         working-directory: ${{ github.workspace }}
         run: bash scripts/assert-no-external-images.sh
+      - name: Assert icons are rendered in build output
+        working-directory: ${{ github.workspace }}
+        run: bash scripts/assert-icons-rendered.sh
 
   generate-articles:
     runs-on: ubuntu-latest
