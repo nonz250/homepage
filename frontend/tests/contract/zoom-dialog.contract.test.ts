@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import mermaid from 'mermaid'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue'
 import ZoomDialog from '../../components/parts/ZoomDialog.vue'
@@ -12,6 +13,12 @@ const IMAGE_SRC = '/images/sample/a.png'
 const IMAGE = `![${IMAGE_ALT}](${IMAGE_SRC})`
 const CAPTIONED_IMAGE = `${IMAGE}\n***太字**と[リンク](https://example.com/)*`
 const LINKED_IMAGE = `[${IMAGE}](https://example.com/)`
+const FLOWCHART = 'graph TD\nA --> B'
+const BROKEN_DIAGRAM = 'graph TD\nA[start --> B'
+const DIAGRAM_SIZE = { width: 300, height: 100 }
+const DIAGRAM_LINK_URL = 'https://example.com/diagram'
+const DIAGRAM_BUTTON_LABEL = '図を拡大する'
+const diagram = (code: string) => ['```mermaid', code, '```'].join('\n')
 const CLOSE_LABEL = '閉じる'
 
 describe('zoom dialog contract', () => {
@@ -34,11 +41,43 @@ describe('zoom dialog contract', () => {
     await loadImages(host, IMAGE_SIZE)
   }
 
+  const drawDiagram = (id: string) => ({
+    svg: [
+      `<svg id="${id}" viewBox="0 0 ${DIAGRAM_SIZE.width} ${DIAGRAM_SIZE.height}" style="max-width: ${DIAGRAM_SIZE.width}px;">`,
+      `<marker id="${id}_arrow"></marker>`,
+      `<path marker-end="url(#${id}_arrow)"></path>`,
+      `<a href="${DIAGRAM_LINK_URL}"><text>リンク</text></a>`,
+      '</svg>',
+    ].join(''),
+    diagramType: 'stub',
+    width: 0,
+    height: 0,
+    warnings: [],
+  })
+
+  async function openArticleWithDiagram(code: string): Promise<void> {
+    await openArticle(diagram(code))
+    await vi.dynamicImportSettled()
+    await nextTick()
+  }
+
+  const diagramButton = () =>
+    host.querySelector(`button[aria-label="${DIAGRAM_BUTTON_LABEL}"]`)
+  const diagramInArticle = () =>
+    host.querySelector<SVGSVGElement>('.mermaid-wrapper svg')!
+
   const dialog = () => host.querySelector<HTMLDialogElement>('dialog[open]')
   const inDialog = (selector: string) =>
     dialog()?.querySelector<HTMLElement>(selector) ?? null
   const buttonNamed = (label: string) =>
     inDialog(`button[aria-label="${label}"]`)
+  const stageSize = () => {
+    const { style } = inDialog('.stage')!
+    return {
+      maxWidth: style.getPropertyValue('--natural-width'),
+      ratio: Number(style.getPropertyValue('--ratio')),
+    }
+  }
   const imageInArticle = () =>
     host.querySelector<HTMLImageElement>('img[role="button"]')!
   const isPageLocked = () => document.documentElement.classList.length > 0
@@ -71,6 +110,12 @@ describe('zoom dialog contract', () => {
     document.body.append(host)
     vi.spyOn(console, 'warn')
     vi.spyOn(console, 'error')
+    vi.spyOn(mermaid, 'render').mockImplementation(async (id, code) => {
+      if (code === BROKEN_DIAGRAM) {
+        throw new Error('Parse error')
+      }
+      return drawDiagram(id)
+    })
   })
 
   afterEach(() => {
@@ -93,6 +138,16 @@ describe('zoom dialog contract', () => {
       expect(shown.src).toBe(imageInArticle().src)
       expect(shown.alt).toBe(IMAGE_ALT)
       expect(isPageLocked()).toBe(true)
+    })
+
+    it('limits an image to its own size', async () => {
+      await openArticle(IMAGE)
+      await press(imageInArticle())
+
+      expect(stageSize()).toEqual({
+        maxWidth: `${IMAGE_SIZE.width}px`,
+        ratio: IMAGE_SIZE.width / IMAGE_SIZE.height,
+      })
     })
 
     it.each([
@@ -188,7 +243,89 @@ describe('zoom dialog contract', () => {
     })
   })
 
-  it('does nothing in an article without images', async () => {
+  describe('diagrams', () => {
+    it.each([
+      ['the diagram', () => diagramInArticle()],
+      ['a shape in the diagram', () => host.querySelector('svg path')],
+      ['the button for keyboards', () => diagramButton()],
+    ])('opens when %s is pressed', async (_, target) => {
+      await openArticleWithDiagram(FLOWCHART)
+      await press(target())
+
+      expect(inDialog('.media svg')).not.toBeNull()
+    })
+
+    it('shows a copy that refers only to its own parts', async () => {
+      await openArticleWithDiagram(FLOWCHART)
+      await press(diagramInArticle())
+
+      const original = diagramInArticle()
+      const copy = inDialog('.media svg')!
+      expect(copy.id).not.toBe(original.id)
+      expect(copy.outerHTML.replaceAll(copy.id, '')).not.toContain(original.id)
+      expect(copy.querySelector('marker')?.id).toBe(`${copy.id}_arrow`)
+      expect(copy.querySelector('path')?.getAttribute('marker-end')).toBe(
+        `url(#${copy.id}_arrow)`,
+      )
+    })
+
+    it('is not limited to the size in the article', async () => {
+      await openArticleWithDiagram(FLOWCHART)
+      await press(diagramInArticle())
+
+      expect(inDialog('.media svg')?.style.maxWidth).toBe('none')
+      expect(diagramInArticle().style.maxWidth).toBe(
+        `${DIAGRAM_SIZE.width}px`,
+      )
+      expect(stageSize()).toEqual({
+        maxWidth: '',
+        ratio: DIAGRAM_SIZE.width / DIAGRAM_SIZE.height,
+      })
+    })
+
+    it('returns to the button of the diagram when closed', async () => {
+      await openArticleWithDiagram(FLOWCHART)
+      await press(diagramInArticle())
+      await press(dialog())
+
+      expect(dialog()).toBeNull()
+      expect(document.activeElement).toBe(diagramButton())
+    })
+
+    it('follows a link in the diagram instead of opening', async () => {
+      await openArticleWithDiagram(FLOWCHART)
+      const event = await press(host.querySelector('svg a text'))
+
+      expect(dialog()).toBeNull()
+      expect(event.defaultPrevented).toBe(false)
+    })
+
+    it('stays closed when the space beside the diagram is pressed', async () => {
+      await openArticleWithDiagram(FLOWCHART)
+      await press(host.querySelector('.mermaid-rendered'))
+
+      expect(dialog()).toBeNull()
+    })
+
+    it('stays closed while the diagram is being drawn', async () => {
+      vi.mocked(mermaid.render).mockReturnValue(new Promise(() => {}))
+      await openArticleWithDiagram(FLOWCHART)
+      await press(host.querySelector('.mermaid-wrapper pre'))
+
+      expect(diagramButton()).toBeNull()
+      expect(dialog()).toBeNull()
+    })
+
+    it('stays closed when the diagram cannot be drawn', async () => {
+      await openArticleWithDiagram(BROKEN_DIAGRAM)
+      await press(host.querySelector('.mermaid-wrapper pre'))
+
+      expect(diagramButton()).toBeNull()
+      expect(dialog()).toBeNull()
+    })
+  })
+
+  it('does nothing in an article without images or diagrams', async () => {
     await openArticle('本文')
     await press(host.querySelector('p'))
 

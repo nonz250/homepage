@@ -9,7 +9,13 @@
   >
     <figure ref="figure" tabindex="-1" class="figure">
       <div class="stage" :style="stageStyle">
-        <img :src="item.src" :alt="item.alt" class="media">
+        <img
+          v-if="item.type === 'image'"
+          :src="item.src"
+          :alt="item.alt"
+          class="media"
+        >
+        <div v-else class="media" v-html="item.svgHtml" />
       </div>
       <figcaption
         v-if="item.captionHtml"
@@ -27,7 +33,7 @@
 
 <script setup lang="ts">
 /**
- * 記事の画像を、画面に収まる大きさまで広げて表示する。
+ * 記事の画像と図を、画面に収まる大きさまで広げて表示する。
  *
  * `data-zoomable` の付いた要素が `container` の中で押されると開く。
  */
@@ -43,6 +49,7 @@ import { readZoomItem, type ZoomItem } from '~/utils/zoom/readZoomItem'
 
 const OPEN_CLASS = 'is-zoom-open'
 const SCROLLBAR_CLASS = 'has-scrollbar'
+const PRESSABLE_SELECTOR = 'img, svg, button'
 const OPEN_KEYS: readonly string[] = ['Enter', ' ']
 
 const props = defineProps<{
@@ -58,16 +65,23 @@ let opener: HTMLElement | null = null
 const stageStyle = computed(() =>
   item.value
     ? {
-        '--natural-width': `${item.value.width}px`,
-        '--ratio': item.value.width / item.value.height,
+        '--natural-width':
+          item.value.type === 'image'
+            ? `${item.value.naturalWidth}px`
+            : undefined,
+        '--ratio': item.value.aspectRatio,
       }
     : {},
 )
 
-const findZoomable = (target: EventTarget | null) =>
-  target instanceof Element
-    ? target.closest<HTMLImageElement>('img[data-zoomable]')
+const findZoomable = (target: EventTarget | null) => {
+  if (!(target instanceof Element) || target.closest('a')) {
+    return null
+  }
+  return target.closest(PRESSABLE_SELECTOR)
+    ? target.closest<HTMLElement>('[data-zoomable]')
     : null
+}
 
 const lockPage = () => {
   const { classList, clientWidth } = document.documentElement
@@ -79,8 +93,8 @@ const unlockPage = () => {
   document.documentElement.classList.remove(OPEN_CLASS, SCROLLBAR_CLASS)
 }
 
-const open = async (zoomable: HTMLImageElement) => {
-  opener = zoomable
+const open = async (zoomable: HTMLElement) => {
+  opener = zoomable.querySelector('button') ?? zoomable
   item.value = readZoomItem(zoomable)
   lockPage()
   await nextTick()
@@ -96,7 +110,9 @@ const openByClick = (event: MouseEvent) => {
 }
 
 const openByKey = (event: KeyboardEvent) => {
-  const zoomable = findZoomable(event.target)
+  // 図のボタンは、ブラウザがキーの操作をクリックに変える。
+  const zoomable =
+    event.target instanceof HTMLImageElement ? findZoomable(event.target) : null
   if (!zoomable || !OPEN_KEYS.includes(event.key)) {
     return
   }
@@ -119,7 +135,7 @@ const finish = () => {
   item.value = null
   unlockPage()
   // Safari は、押した要素にフォーカスを移さないことがある。dialog を閉じたときに
-  // ブラウザが戻すフォーカスだけでは、押した画像に戻らない。
+  // ブラウザが戻すフォーカスだけでは、押した画像か図に戻らない。
   //
   // 開いている間はページが動かないので、scrollTo で位置を戻さない。戻すと、サイトの
   // `scroll-behavior: smooth` で画面が動いて見える。
@@ -213,7 +229,7 @@ $motion-start-scale: 0.95;
 .stage {
   display: grid;
   place-items: center;
-  width: min(var(--natural-width), 100%);
+  width: min(var(--natural-width, 100%), 100%);
   min-height: 0;
   aspect-ratio: var(--ratio);
   container-type: size;
@@ -223,8 +239,14 @@ $motion-start-scale: 0.95;
   display: block;
   width: min(100cqw, 100cqh * var(--ratio));
   aspect-ratio: var(--ratio);
-  // 透過の画像が、暗い背景で読めなくなるのを防ぐ。
+  // 透過の画像と黒い文字の図が、暗い背景で読めなくなるのを防ぐ。
   background-color: color.$white;
+
+  :deep(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .caption {
