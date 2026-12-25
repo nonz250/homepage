@@ -33,6 +33,9 @@ const PAPER_SHADOW = { offsetY: 2, blur: 6, opacity: 0.2 } as const
  *
  * Satori の CSS で描かないのは、要素とグラデーションの指定が増え、対応して
  * いない CSS に左右されるため。題名など原稿の文字列は SVG に入れない。
+ *
+ * サイト共通の `public/images/homepage-ogp.png` は、この背景を焼き込んだ画像で
+ * ある。ビルドでは作り直さないので、背景を変えても自動では変わらない。
  */
 export function buildOgpBackgroundSvg(): string {
   const left = OGP_PAPER_MARGIN
