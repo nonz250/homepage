@@ -21,7 +21,7 @@
  *   と `buildTime` を注入し、返り値は `Record<tag, slug[]>`。
  */
 import { PREVIEW_IN_PRODUCTION_ERROR_MESSAGE } from './buildPrerenderRoutes'
-import { parsePublishedAtMs } from '../article/parsePublishedAt'
+import { isArticlePublishedOnSite } from '../article/articleVisibility'
 
 /** production ビルドを識別する NODE_ENV の値 */
 const NODE_ENV_PRODUCTION = 'production'
@@ -37,6 +37,7 @@ export interface TagIndexArticle {
   readonly topics: readonly string[]
   readonly published: boolean
   readonly published_at?: string
+  readonly site: boolean
 }
 
 /**
@@ -57,13 +58,11 @@ export interface BuildTagsIndexOpts {
  *   1. `nodeEnv === 'production'` かつ `preview === true` の場合は例外送出
  *      (本番ビルドで preview を有効にするのは禁止 / fail-closed)
  *   2. `preview === true` なら全 articles を集計対象にする
- *   3. `preview === false` なら `buildPrerenderRoutes` と同じ可視性条件
- *      (published === true かつ published_at が未指定または buildTime 以下) を
- *      満たす記事のみを集計
- *   4. `parsePublishedAtMs` が NaN を返す不正な日時文字列は除外
- *   5. 各記事の topics を展開し、同じ tag に属する slug を配列として集約
- *   6. 1 記事内で同じ tag が重複していても slug は 1 回だけ含める
- *   7. タグごとの slug 配列は出現順を維持 (記事列の順序 × topics の順序)
+ *   3. `preview === false` なら、`buildTime` の時点で
+ *      `isArticlePublishedOnSite` が true を返す記事のみを集計
+ *   4. 各記事の topics を展開し、同じ tag に属する slug を配列として集約
+ *   5. 1 記事内で同じ tag が重複していても slug は 1 回だけ含める
+ *   6. タグごとの slug 配列は出現順を維持 (記事列の順序 × topics の順序)
  *
  * @param articles 評価対象の記事リスト (readonly)
  * @param buildTime ビルド実行時刻。予約投稿判定の基準に利用
@@ -83,7 +82,7 @@ export function buildTagsIndex(
   const buildTimeMs = buildTime.getTime()
   const visible = opts.preview
     ? articles
-    : articles.filter((article) => isVisibleAtBuildTime(article, buildTimeMs))
+    : articles.filter((article) => isArticlePublishedOnSite(article, buildTimeMs))
 
   const index: Record<string, string[]> = {}
   for (const article of visible) {
@@ -97,33 +96,4 @@ export function buildTagsIndex(
     }
   }
   return index
-}
-
-/**
- * 記事がビルド時点で公開対象かを判定する。
- *
- * `buildPrerenderRoutes` と完全に同じロジックを採用する (両者で判定が
- * 食い違うと「prerender はされるのにタグ index に載らない」 / 「タグ index
- * には載るのに個別ページが 404」等の歪みが生じるため)。
- *
- * - `published === false` の下書きは常に false
- * - `published_at` 未指定は「公開扱い・予約なし」とみなす
- * - `published_at` が valid な日時で `buildTime` 以下なら true
- * - `parsePublishedAtMs` が NaN (不正な文字列) なら false (fail-closed)
- */
-function isVisibleAtBuildTime(
-  article: TagIndexArticle,
-  buildTimeMs: number,
-): boolean {
-  if (!article.published) {
-    return false
-  }
-  if (article.published_at === undefined) {
-    return true
-  }
-  const publishedAtMs = parsePublishedAtMs(article.published_at)
-  if (Number.isNaN(publishedAtMs)) {
-    return false
-  }
-  return publishedAtMs <= buildTimeMs
 }
