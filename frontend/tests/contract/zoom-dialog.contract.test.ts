@@ -6,6 +6,7 @@ import ZoomDialog from '../../components/parts/ZoomDialog.vue'
 import {
   DOUBLE_TAP_DISTANCE_PX,
   DOUBLE_TAP_INTERVAL_MS,
+  SNAP_ZOOM_SCALE,
   SWIPE_DISTANCE_PX,
   TAP_TOLERANCE_PX,
 } from '../../constants/zoom'
@@ -664,6 +665,23 @@ describe('zoom dialog contract', () => {
         await press(dialog())
 
         expect(dialog()).toBeNull()
+      })
+
+      it('works after the image is pinched back to nearly its size', async () => {
+        await openMiddleImage()
+        touch('pointerdown', 1, CENTER.x)
+        touch('pointerdown', 2, CENTER.x + FINGER_DISTANCE)
+        touch('pointermove', 2, CENTER.x + FINGER_DISTANCE * SNAP_ZOOM_SCALE)
+        await nextTick()
+        expect(shownTransform().scale).toBeCloseTo(SNAP_ZOOM_SCALE)
+
+        touch('pointerup', 2, CENTER.x + FINGER_DISTANCE * SNAP_ZOOM_SCALE)
+        touch('pointerup', 1, CENTER.x)
+        await nextTick()
+        expect(shownTransform().scale).toBe(1)
+
+        await drag(-SWIPE)
+        expect(shownName()).toBe('3枚目')
       })
 
       it('stays open on the click after a swipe', async () => {

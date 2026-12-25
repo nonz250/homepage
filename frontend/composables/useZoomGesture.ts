@@ -1,5 +1,9 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { MIN_ZOOM_SCALE, TAP_TOLERANCE_PX } from '~/constants/zoom'
+import {
+  MIN_ZOOM_SCALE,
+  SNAP_ZOOM_SCALE,
+  TAP_TOLERANCE_PX,
+} from '~/constants/zoom'
 import {
   distanceBetween,
   INITIAL_TRANSFORM,
@@ -130,9 +134,14 @@ export function useZoomGesture(
   }
 
   const onPointerCancel = (event: PointerEvent) => {
-    if (fingers.delete(event.pointerId)) {
-      restart()
+    if (!fingers.delete(event.pointerId)) {
+      return
     }
+    // わずかに広がったまま残ると、元の大きさに見えるのにスワイプで移れない。
+    if (fingers.size === 0 && transform.value.scale <= SNAP_ZOOM_SCALE) {
+      transform.value = INITIAL_TRANSFORM
+    }
+    restart()
   }
 
   const onPointerUp = (event: PointerEvent) => {

@@ -6,6 +6,9 @@ export const MIN_ZOOM_SCALE = 1
 /** 指で広げられる最大の倍率 */
 export const MAX_ZOOM_SCALE = 5
 
+/** 指を離したときに、この倍率以下なら元の大きさに戻す */
+export const SNAP_ZOOM_SCALE = 1.05
+
 /** 指を離すまでの動きが、この距離（px）までなら押したとみなす */
 export const TAP_TOLERANCE_PX = 10
 
