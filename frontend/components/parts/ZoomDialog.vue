@@ -130,9 +130,15 @@ const open = async (zoomable: HTMLElement) => {
   figure.value?.focus()
 }
 
+const isTextSelectedIn = (element: Element) => {
+  const selection = window.getSelection()
+  return selection?.isCollapsed === false && element.contains(selection.anchorNode)
+}
+
 const openByClick = (event: MouseEvent) => {
   const zoomable = findZoomable(event.target)
-  if (zoomable) {
+  // 図の中の文字をなぞって選んだときも、離した所で click が発生する。
+  if (zoomable && !isTextSelectedIn(zoomable)) {
     open(zoomable)
   }
 }

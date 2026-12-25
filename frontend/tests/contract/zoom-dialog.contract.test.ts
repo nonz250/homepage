@@ -446,6 +446,14 @@ describe('zoom dialog contract', () => {
       expect(event.defaultPrevented).toBe(false)
     })
 
+    it('stays closed when text in the diagram is selected by dragging', async () => {
+      await openArticleWithDiagram(FLOWCHART)
+      window.getSelection()?.selectAllChildren(host.querySelector('svg text')!)
+      await press(diagramInArticle())
+
+      expect(dialog()).toBeNull()
+    })
+
     it('stays closed when the space beside the diagram is pressed', async () => {
       await openArticleWithDiagram(FLOWCHART)
       await press(host.querySelector('.mermaid-rendered'))
