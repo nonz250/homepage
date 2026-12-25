@@ -821,7 +821,35 @@ describe('Qiita 用の本文の URL', () => {
     assert.equal(generateQiitaBody(`@[card](${url})`), url)
   })
 
+  it('URL の直後に続く画像の URL は、生成で書き換わる', () => {
+    const repo = createRepo()
+    write(repo, FIRST_IMAGE, 'first')
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [],
+      body: `https://example.com/![](${FIRST_IMAGE})`,
+    })
+    const head = commitAll(repo)
+
+    generate(repo)
+
+    assert.equal(
+      matter(read(repo, QIITA_PATH)).content.trim(),
+      `https://example.com/![](${rawUrl(head, FIRST_IMAGE)})`,
+    )
+  })
+
   for (const { place, body, expected } of [
+    {
+      place: '直後に文と数式が続く段落',
+      body: 'https://example.com/を開くと$x$になる',
+      expected: 'https://example.com/を開くと$`x`$になる',
+    },
+    {
+      place: '日本語をそのまま含む段落',
+      body: 'https://example.com/日本_a',
+      expected: 'https://example.com/日本\\_a',
+    },
     {
       place: '文の途中',
       body: '詳しくは https://example.com/a_b?x=1&y=2 を読む',

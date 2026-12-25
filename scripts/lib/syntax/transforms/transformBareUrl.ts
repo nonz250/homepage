@@ -7,16 +7,22 @@ import type { Paragraph, Root } from 'mdast'
  * Qiita がカードや埋め込みにする URL が原稿と違うものになる。
  */
 
-const BARE_URL_PATTERN = /^https?:\/\/[^\s<]+$/i
+// 日本語を含めると、URL の直後に続く文も一致し、文の中の数式が変換されない。
+const BARE_URL_PATTERN = /^https?:\/\/[!-;=-~]+$/i
 
 export function transformBareUrl(tree: Root, source: string): void {
   tree.children = tree.children.map((child) => {
-    if (child.type !== 'paragraph') {
+    if (child.type !== 'paragraph' || hasImage(child)) {
       return child
     }
     const text = readParagraphText(child, source).trim()
     return BARE_URL_PATTERN.test(text) ? { type: 'html', value: text } : child
   })
+}
+
+/** `https://example.com/![](/images/a.png)` も、文字だけでは URL と区別できない。 */
+function hasImage(paragraph: Paragraph): boolean {
+  return paragraph.children.some((child) => child.type === 'image')
 }
 
 /**
