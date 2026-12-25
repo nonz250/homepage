@@ -6,7 +6,7 @@ import {
   ARTICLE_TOPIC_PATTERN,
   ZENN_SLUG_PATTERN,
 } from '../constants'
-import { publishedAtSchema } from './publishedAt'
+import { publishedAtSchema, updatedAtSchema } from './publishedAt'
 
 /**
  * `type` フィールドで許容する値。Zenn 互換: `tech` または `idea`。
@@ -57,13 +57,6 @@ const qiitaPayloadSchema = z
   .optional()
 
 /**
- * updated_at は Zenn / Qiita に出力しないため、published_at のような Zenn 旧形式の
- * 受理は不要。frontend 側 schema は形式を検査しないため、形式の誤りはここで止める。
- */
-const UPDATED_AT_FORMAT_ERROR_MESSAGE =
-  'updated_at は "YYYY-MM-DDTHH:mm:ss±HH:mm" (例: 2026-04-19T21:00:00+09:00) の形式で指定してください'
-
-/**
  * 記事 frontmatter の v4 スキーマ (site-articles/*.md の原典を規定する).
  *
  * 構造:
@@ -90,10 +83,7 @@ export const articleFrontmatterSchema = z
     topics: articleTopicsSchema,
     published: z.boolean(),
     published_at: publishedAtSchema,
-    updated_at: z
-      .string()
-      .datetime({ offset: true, message: UPDATED_AT_FORMAT_ERROR_MESSAGE })
-      .optional(),
+    updated_at: updatedAtSchema.optional(),
     site: z.boolean().default(true),
     zenn: z.boolean().default(false),
     qiita: z.boolean().default(false),

@@ -1148,6 +1148,47 @@ describe('コードブロックの言語指定', () => {
   })
 })
 
+describe('原稿の更新日時', () => {
+  function writeSourceUpdatedAt(repo: string, line: string): void {
+    writeSource(repo, { topics: ['ai'], images: [] })
+    write(
+      repo,
+      SOURCE_PATH,
+      read(repo, SOURCE_PATH).replace(/^(published_at: .*\n)/m, `$1${line}`),
+    )
+    commitAll(repo)
+  }
+
+  for (const updatedAt of [
+    '2024-02-29 21:00',
+    '2024-02-29T21:00:00+09:00',
+    '2024-02-29T12:00:00Z',
+  ]) {
+    it(`公開日時と同じ形式の ${updatedAt} で書ける`, () => {
+      const repo = createRepo()
+      writeSourceUpdatedAt(repo, `updated_at: '${updatedAt}'\n`)
+
+      assert.doesNotThrow(() => generate(repo))
+    })
+  }
+
+  for (const line of [
+    "updated_at: '2025-02-29 21:00'\n",
+    "updated_at: '2025-01-01 21:00:00+09:00'\n",
+    'updated_at:\n',
+  ]) {
+    it(`${JSON.stringify(line)} は、updated_at の形式を示すエラーになる`, () => {
+      const repo = createRepo()
+      writeSourceUpdatedAt(repo, line)
+
+      assert.throws(
+        () => generate(repo),
+        /updated_at は実在する日時を.*YYYY-MM-DD HH:mm/,
+      )
+    })
+  }
+})
+
 describe('PR に出る Qiita の記事の一覧', () => {
   const ARTICLE = { topics: ['ai'], images: [] }
 
