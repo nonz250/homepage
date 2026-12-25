@@ -153,7 +153,8 @@ useHead({
   color: color.$black;
 
   // Markdown ヘディング (h1〜h6) の共通設定。
-  // ID アンカーで遷移した際、固定ヘッダの下に隠れないよう scroll-margin-top を確保する。
+  // scroll-margin-top は、ヘッダーの高さだけでは足りない。スクロールすると
+  // ヘッダーの代わりに出る折り目のほうが、縦に長い。
   :deep(h1),
   :deep(h2),
   :deep(h3),
@@ -164,7 +165,7 @@ useHead({
     line-height: typography.$article-heading-line-height;
     font-weight: bold;
     color: color.$black;
-    scroll-margin-top: var(--header-height);
+    scroll-margin-top: max(var(--header-height), #{size.$scrolling-fold});
   }
 
   // MDC (`@nuxt/content` v3) は h2〜h6 内側に `<a href="#id">` を自動挿入し、
