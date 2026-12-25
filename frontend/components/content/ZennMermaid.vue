@@ -80,17 +80,14 @@ onMounted(async () => {
 <style scoped lang="scss">
 .mermaid-wrapper {
   margin: 1rem 0;
-  display: flex;
-  justify-content: center;
 }
 
 .mermaid-rendered {
-  max-width: 100%;
-  overflow-x: auto;
-
   :deep(svg) {
+    display: block;
     max-width: 100%;
     height: auto;
+    margin: 0 auto;
   }
 }
 
