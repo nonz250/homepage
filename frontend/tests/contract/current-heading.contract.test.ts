@@ -8,6 +8,9 @@ const MIDDLE_SCROLL_TOP = MAX_SCROLL_TOP / 2
 const JUST_ABOVE_LINE = LINE_OFFSET - 1
 const JUST_BELOW_LINE = LINE_OFFSET + 1
 const SUBPIXEL = 0.5
+// 拡大率が 50% のとき、画面の 1 画素は 2px になる。
+const SCROLL_STEP_AT_HALF_ZOOM = 2
+const DISTANCES_NEAR_END = [0, 1, 2, 3, 4]
 
 const UPPER_TOP = 200
 const MIDDLE_TOP = 500
@@ -22,6 +25,7 @@ const UNREACHABLE_TOPS = [
   UNREACHABLE_TOP + SHORT_SECTION_HEIGHT * 2,
 ]
 
+const MANY_HEADINGS = 10
 const LONG_SECTION_HEIGHT = 350
 const TOP_AFTER_LONG_SECTION = UNREACHABLE_TOP + LONG_SECTION_HEIGHT
 const UNREACHABLE_TOPS_WITH_LONG_SECTION = [
@@ -47,10 +51,13 @@ describe('current heading contract', () => {
       lineOffset: LINE_OFFSET,
     })
 
-  function shownWhileScrolling(tops: number[]) {
+  function shownWhileScrolling(
+    tops: number[],
+    { maxScrollTop = MAX_SCROLL_TOP, step = 1 } = {},
+  ) {
     const shown: (string | null)[] = []
-    for (let scrollTop = 0; scrollTop <= MAX_SCROLL_TOP; scrollTop++) {
-      const current = currentAt(tops, scrollTop)
+    for (let scrollTop = 0; scrollTop <= maxScrollTop; scrollTop += step) {
+      const current = currentAt(tops, scrollTop, maxScrollTop)
       if (shown.length === 0 || shown.at(-1) !== current) {
         shown.push(current)
       }
@@ -108,6 +115,39 @@ describe('current heading contract', () => {
     { article: 'the only heading does not reach the line', tops: [UNREACHABLE_TOP] },
   ])('shows every heading in order when $article', ({ tops }) => {
     expect(shownWhileScrolling(tops)).toEqual([
+      null,
+      ...headingsAt(...tops).map(({ id }) => id),
+    ])
+  })
+
+  it.each(
+    DISTANCES_NEAR_END.flatMap((distance) =>
+      [1, SCROLL_STEP_AT_HALF_ZOOM].map((step) => ({ distance, step })),
+    ),
+  )(
+    'shows every heading in order when the last heading to reach the line does so $distance px before the end and the reader scrolls by $step px',
+    ({ distance, step }) => {
+      const tops = [
+        UPPER_TOP,
+        LOWEST_REACHABLE_TOP - distance,
+        ...UNREACHABLE_TOPS,
+      ]
+
+      expect(shownWhileScrolling(tops, { step })).toEqual([
+        null,
+        ...headingsAt(...tops).map(({ id }) => id),
+      ])
+    },
+  )
+
+  it('shows every heading in order when the article scrolls only a few pixels per heading', () => {
+    const tops = Array.from(
+      { length: MANY_HEADINGS },
+      (_, index) => UPPER_TOP + SHORT_SECTION_HEIGHT * index,
+    )
+    const maxScrollTop = tops.length * SCROLL_STEP_AT_HALF_ZOOM
+
+    expect(shownWhileScrolling(tops, { maxScrollTop })).toEqual([
       null,
       ...headingsAt(...tops).map(({ id }) => id),
     ])
