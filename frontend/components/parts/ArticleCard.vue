@@ -12,9 +12,7 @@
           <span v-if="isDraft" class="draft-badge">Draft</span>
         </header>
         <div class="meta">
-          <time v-if="publishedDate" :datetime="article.published_at" class="published-at">
-            {{ publishedDate }}
-          </time>
+          <ArticleDates :published-at="article.published_at" :updated-at="article.updated_at" />
           <ul v-if="article.topics.length > 0" class="topics">
             <li v-for="topic in article.topics" :key="topic" class="topic">
               {{ topic }}
@@ -34,11 +32,10 @@
  * `isDraft` は親 (一覧ページや index.vue) が preview 状態と `published`
  * フラグから導出して渡す。
  */
-import { computed } from 'vue'
 import type { Article } from '~/utils/article/articleVisibility'
-import { formatPublishedDate } from '~/utils/article/formatArticleDate'
+import ArticleDates from '~/components/parts/ArticleDates.vue'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     article: Article
     isDraft?: boolean
@@ -46,10 +43,6 @@ const props = withDefaults(
   {
     isDraft: false,
   },
-)
-
-const publishedDate = computed<string>(() =>
-  formatPublishedDate(props.article.published_at),
 )
 </script>
 
@@ -150,11 +143,6 @@ const publishedDate = computed<string>(() =>
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-}
-
-.published-at {
-  font-size: 0.85rem;
-  color: color.$lnk-black;
 }
 
 .topics {

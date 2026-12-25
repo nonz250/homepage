@@ -8,12 +8,7 @@
       <span v-if="isDraft" class="draft-badge">Draft</span>
     </div>
     <div class="meta">
-      <time v-if="publishedDate" :datetime="article.published_at" class="published-at">
-        {{ publishedDate }}
-      </time>
-      <span v-if="updatedDate" class="updated-at">
-        更新 <time :datetime="article.updated_at">{{ updatedDate }}</time>
-      </span>
+      <ArticleDates :published-at="article.published_at" :updated-at="article.updated_at" />
       <ul v-if="article.topics.length > 0" class="topics">
         <li v-for="topic in article.topics" :key="topic" class="topic">
           {{ topic }}
@@ -27,15 +22,14 @@
 /**
  * 記事詳細ページ上部に配置するヘッダ。
  *
- * タイトル / 公開日 / 更新日 / topics / Draft バッジのみを表示する presentational
+ * タイトル / 作成日時 / 更新日時 / topics / Draft バッジのみを表示する presentational
  * コンポーネント。判定ロジックは持たず、`isDraft` は親 (詳細ページ) から
  * preview 状態と `published` フラグで導出して渡す。
  */
-import { computed } from 'vue'
 import type { Article } from '~/utils/article/articleVisibility'
-import { formatPublishedDate } from '~/utils/article/formatArticleDate'
+import ArticleDates from '~/components/parts/ArticleDates.vue'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     article: Article
     isDraft?: boolean
@@ -43,14 +37,6 @@ const props = withDefaults(
   {
     isDraft: false,
   },
-)
-
-const publishedDate = computed<string>(() =>
-  formatPublishedDate(props.article.published_at),
-)
-
-const updatedDate = computed<string>(() =>
-  formatPublishedDate(props.article.updated_at),
 )
 </script>
 
@@ -113,12 +99,6 @@ const updatedDate = computed<string>(() =>
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-}
-
-.published-at,
-.updated-at {
-  font-size: 0.9rem;
-  color: color.$lnk-black;
 }
 
 .topics {
