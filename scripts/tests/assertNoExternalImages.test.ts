@@ -21,6 +21,7 @@ const EXIT_LEAKED = 1
 const EXTERNAL_HOST = 'external.example'
 const EXTERNAL_IMAGE = `https://${EXTERNAL_HOST}/a.png`
 const DATA_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+const SVG_NAMESPACE_RULE = '@namespace svg url(http://www.w3.org/2000/svg);'
 
 const tempDirs: string[] = []
 
@@ -83,6 +84,12 @@ describe('ビルドした HTML の外部画像の検査', () => {
       body: embed(`<p style="background: url(&quot;${EXTERNAL_IMAGE}&quot;)">図</p>`),
     },
     {
+      place: '埋め込みの <style> の、@namespace のあとの url()',
+      body: embed(
+        `<style>${SVG_NAMESPACE_RULE} p { background: url(${EXTERNAL_IMAGE}) }</style>`,
+      ),
+    },
+    {
       place: '2 つ目の埋め込みの <img>',
       body: embed('<p>図</p>') + embed(`<img src="${EXTERNAL_IMAGE}">`),
     },
@@ -120,6 +127,10 @@ describe('ビルドした HTML の外部画像の検査', () => {
       body: embed(
         `<style>/* url(${EXTERNAL_IMAGE}) */\np::before { content: "url(${EXTERNAL_IMAGE})" }</style>`,
       ),
+    },
+    {
+      content: '埋め込みの CSS の @namespace に書いた url()',
+      body: embed(`<style>${SVG_NAMESPACE_RULE}</style>`),
     },
     {
       content: 'コードブロックに書いた <img> と url() の例',
