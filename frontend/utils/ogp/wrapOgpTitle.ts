@@ -25,7 +25,7 @@
  *   - CJK 連続 (約物以外) は 1 atom
  *   - 開き括弧と直後の文字 (開き括弧だけが行末に残るのを防ぐ)
  *
- * 行頭禁則: 「`」』）]、。！？・…ー`」 が行頭に来るサイズは採用せず、次に
+ * 行頭禁則: 「`」』）]】、。！？・…ー)!?`」 が行頭に来るサイズは採用せず、次に
  * 小さいサイズを試す。最小サイズでは行頭に来ることを許す。前の行末に
  * ぶら下げないのは、利用可能幅を超えて紙からはみ出すため。
  */
@@ -64,7 +64,7 @@ const FULLWIDTH_WIDTH_RATIO = 1.0
 const ELLIPSIS_CHAR = '…'
 
 /** 行頭禁則対象 */
-const FORBIDDEN_LINE_START_CHARS = '」』）]、。！？・…ー'
+const FORBIDDEN_LINE_START_CHARS = '」』）]】、。！？・…ー)!?'
 
 /** atom 分割の break-after 集合 (この文字の直後で切れる) */
 const BREAK_AFTER_CHARS = '。、！？'

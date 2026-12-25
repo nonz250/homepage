@@ -162,6 +162,19 @@ describe('ogp image contract', () => {
   })
 
   it.each([
+    { mark: '】', title: '個人開発の裏話【完全な版】', emoji: EMOJI },
+    { mark: '】', title: '個人サイトを作る方法【Nuxt】', emoji: undefined },
+    { mark: '!', title: 'TypeScriptで型安全に書く!', emoji: undefined },
+    { mark: '?', title: 'TypeScriptで型安全に書く?', emoji: undefined },
+    { mark: ')', title: '個人サイトを作った方法(前編)', emoji: undefined },
+  ])('does not start a line with $mark in $title', async ({ mark, title, emoji }) => {
+    const { texts } = await layOut(toInput(title, emoji))
+
+    expect(texts.join('')).toBe(title)
+    expect(texts.filter((text) => text.startsWith(mark))).toEqual([])
+  })
+
+  it.each([
     { name: 'full-width characters', title: FULLWIDTH_TITLE },
     { name: 'a word of wide letters', title: WIDE_WORD_TITLE },
   ])('draws all characters of $name at the maximum length', async ({ title }) => {
