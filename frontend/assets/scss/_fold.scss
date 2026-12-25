@@ -1,0 +1,42 @@
+@use "color";
+
+$crease-start: 46%;
+$crease-center: 50%;
+// 塗りの端をなめらかに見せるため、折り目から少しだけぼかす。
+$crease-end: 50.5%;
+
+// 折り目の線を境に、手前の三角だけを塗る。角度は、塗る側の角から折り目へ向かう向き。
+@function crease($angle) {
+  @return linear-gradient(
+    $angle,
+    color.$fold 0 $crease-start,
+    color.$fold-crease $crease-center,
+    transparent $crease-end
+  );
+}
+
+// 右上の角を折った紙を、::before に背景として描く。
+// 要素そのものを clip-path で切ると、中のフォーカスの枠と影まで欠ける。
+@mixin folded-corner($size, $surface) {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      crease(45deg) top right / #{$size} #{$size} no-repeat,
+      linear-gradient(225deg, transparent calc(#{$size} / sqrt(2)), #{$surface} 0);
+  }
+}
+
+// 見出しやメニューの下に引く、両端が斜めの線。
+@mixin slanted-line($height) {
+  content: "";
+  position: absolute;
+  height: $height;
+  background-color: color.$black;
+  transform: skewX(-45deg);
+}

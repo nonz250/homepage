@@ -1,5 +1,26 @@
 $item-size: 350px;
-$header-height: 50px;
+$header-height: 64px;
+$header-height-mobile: 48px;
+$header-fold: 64px;
+$header-fold-mobile: 40px;
+$scrolling-fold: 5rem;
+
+// グレーの面と方眼紙の境目を斜めに切る高さ。
+$slant-height: 36px;
+$slant-height-mobile: 20px;
+
+$card-fold: 24px;
+$paper-fold: 44px;
+$paper-fold-mobile: 32px;
+$message-fold: 20px;
+
+// 記事や規約の本文の幅の上限。
+$paper-text-width: 800px;
+
+// 見出しやメニューの下に引く斜めの線の太さ。
+$slanted-line-height: 5px;
+
+$toc-line-width: 5px;
 
 // モバイル表示の上限幅。Tailwind/Bootstrap の "sm" breakpoint と同じ
 // 感覚で使える値にそろえ、スマートフォン縦向きを境界に PC 向けレイアウト

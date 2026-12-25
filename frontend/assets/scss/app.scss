@@ -6,6 +6,10 @@
 
 :root {
   --header-height: #{size.$header-height};
+
+  @media screen and (max-width: size.$breakpoint-mobile) {
+    --header-height: #{size.$header-height-mobile};
+  }
 }
 
 html {
@@ -14,9 +18,7 @@ html {
 }
 
 // width: 100% + padding で親要素を超過する古典的な overflow 原因を
-// 一度で遮断するためのグローバル border-box 化。既存スタイルに明示的な
-// box-sizing 指定は 2 箇所 (TheHeader / TheFooter) のみで、そちらは
-// border-box なので変更による回帰はない。
+// 一度で遮断するためのグローバル border-box 化。
 *,
 *::before,
 *::after {
