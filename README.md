@@ -124,7 +124,41 @@ GitHub のファイルは、`https://github.com/<所有者>/<リポジトリ>/bl
 | `diff js:fooBar.js` | ファイル名と差分の色が両方付く |
 
 - 差分では、変えない行の先頭に空白を 1 つ入れます。入れないと、`<` か `>` で始まる行にも Zenn で差分の色が付きます。
-- サイトで色分けできる言語は、`js`、`jsx`、`ts`、`tsx`、`json`、`vue`、`html`、`css`、`scss`、`bash`、`yaml`、`yml`、`md`、`mdc` です。ほかの言語では、ファイル名と差分の色だけが付きます。
+- サイトで色分けできる言語は、次の表のとおりです。ほかの言語では、ファイル名と差分の色だけが付きます。
+- `env` と `golang` は、Zenn では色が付きません。Zenn に出す記事では、`dotenv` と `go` を使います。
+- HTML と PHP が混ざったコードは、`blade` と書きます。`php` と書くと、HTML のタグが PHP のコードとして色分けされます。
+
+| 分類 | 言語名 |
+| --- | --- |
+| Web | `js`、`jsx`、`ts`、`tsx`、`vue`、`html`、`css`、`scss` |
+| PHP とテンプレート | `php`、`blade`、`twig` |
+| ほかのプログラミング言語 | `python`、`ruby`、`go`、`rust`、`java`、`kotlin`、`swift`、`dart`、`c`、`cpp`、`csharp` |
+| シェルとデータの操作 | `bash`、`powershell`、`sql`、`graphql` |
+| 設定とデータ | `json`、`yaml`、`yml`、`toml`、`xml`、`ini`、`dotenv`、`apache`、`nginx`、`docker`、`terraform`、`make` |
+| 文書 | `md`、`mdc` |
+
+次の別の名前でも、同じ色が付きます。
+
+| 言語名 | 別の名前 |
+| --- | --- |
+| `js` | `javascript`、`mjs`、`cjs` |
+| `ts` | `typescript`、`mts`、`cts` |
+| `bash` | `sh`、`shell`、`zsh`、`shellscript` |
+| `md` | `markdown` |
+| `python` | `py` |
+| `ruby` | `rb` |
+| `go` | `golang` |
+| `rust` | `rs` |
+| `kotlin` | `kt`、`kts` |
+| `cpp` | `c++` |
+| `csharp` | `cs`、`c#` |
+| `powershell` | `ps`、`ps1`、`pwsh` |
+| `graphql` | `gql` |
+| `ini` | `properties` |
+| `dotenv` | `env` |
+| `docker` | `dockerfile` |
+| `terraform` | `tf`、`tfvars` |
+| `make` | `makefile` |
 
 `html-embed` には、サイトと Zenn に共通の制限があります。
 
