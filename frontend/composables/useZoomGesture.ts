@@ -80,6 +80,10 @@ export function useZoomGesture(
     isMoved = false
   }
 
+  const forgetMove = () => {
+    isMoved = false
+  }
+
   const onPointerDown = (event: PointerEvent) => {
     // 画面の外で離した指は、pointerup が届かずに残ることがある。
     if (event.isPrimary) {
@@ -124,6 +128,7 @@ export function useZoomGesture(
     transformStyle,
     /** 直前の操作で、指かマウスが動いたか */
     wasMoved: () => isMoved,
+    forgetMove,
     reset,
     pointerListeners: {
       pointerdown: onPointerDown,

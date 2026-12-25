@@ -476,7 +476,8 @@ describe('zoom dialog contract', () => {
       await press(imageInArticle())
       layOutDialog()
       await drag(TAP_TOLERANCE_PX + 1)
-      await press(inDialog('figcaption a'), KEYBOARD_CLICK_DETAIL)
+      await pressKey(inDialog('figcaption a')!, 'Enter')
+      await press(inDialog('figcaption a'))
 
       expect(dialog()).toBeNull()
     })

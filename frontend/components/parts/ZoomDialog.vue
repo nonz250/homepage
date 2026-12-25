@@ -73,7 +73,6 @@ const OPEN_CLASS = 'is-zoom-open'
 const SCROLLBAR_CLASS = 'has-scrollbar'
 const PRESSABLE_SELECTOR = 'img, svg, button'
 const OPEN_KEYS: readonly string[] = ['Enter', ' ']
-const KEYBOARD_CLICK_DETAIL = 0
 
 const props = defineProps<{
   /** 記事の本文の要素 */
@@ -90,6 +89,7 @@ let lastToggle: MouseEvent | null = null
 const {
   transformStyle,
   wasMoved,
+  forgetMove,
   reset: resetGesture,
   pointerListeners,
 } = useZoomGesture(
@@ -163,9 +163,11 @@ const ignoreRepeated = (event: MouseEvent) => {
   }
 }
 
-// キーボードで押したときも click が発生する。2 回目のクリックとみなさない。
+// キーボードで押したときも click が発生する。2 回目のクリックや、ドラッグの終わりの
+// クリックとみなさない。
 const forgetPointer = () => {
   lastToggle = null
+  forgetMove()
 }
 
 const openByClick = (event: MouseEvent) => {
@@ -208,9 +210,7 @@ const isLeavingLink = (target: EventTarget | null) => {
 }
 
 const closeUnlessLinkOrMove = (event: MouseEvent) => {
-  // キーボードで押したときの click は、前の指の操作とは関係が無い。
-  const isAfterGesture = event.detail !== KEYBOARD_CLICK_DETAIL && wasMoved()
-  if (!isAfterGesture && !isLeavingLink(event.target)) {
+  if (!isLeavingLink(event.target) && !wasMoved()) {
     lastToggle = event
     close()
   }
