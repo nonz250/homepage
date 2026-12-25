@@ -4,6 +4,8 @@
 #
 # ビルド成果物 (frontend/.output/public/) の HTML を走査し、外部ホストから
 # 読み込んでいる <img> / og:image が含まれていないことを検証する。
+# html-embed の埋め込みの中 (<iframe srcdoc="...">) は、<img> と CSS の url() を
+# 検証する。
 #
 # 許可ホスト:
 #   - nozomi.bike (production URL)
@@ -78,6 +80,34 @@ readonly IMG_SRC_RE='<img[^>]+src=["'"'"']'"${URL_PATTERN}"
 readonly OG_IMAGE_CONTENT_FIRST_RE='<meta[^>]+(property|name)=["'"'"']og:image["'"'"'][^>]+content=["'"'"']'"${URL_PATTERN}"
 readonly OG_IMAGE_CONTENT_LAST_RE='<meta[^>]+content=["'"'"']'"${URL_PATTERN}"'["'"'"'][^>]+(property|name)=["'"'"']og:image["'"'"']'
 
+# style 属性に書いた url("...") の引用符は、srcdoc の文字参照を戻しても &quot; のまま残る。
+readonly CSS_URL_RE='url\([[:space:]]*(["'"'"']|&quot;)?(https?:)?//[^"'"'"' >)&]+'
+
+# srcdoc の値だけを取り出し、文字参照を戻す。HTML 全体を戻すと、記事のコードブロックに
+# 書いた <img> の例まで本物の画像として見つかる。
+# タグと <style> の中身だけを 1 行ずつ出す。文章、CSS のコメントと文字列に書いた URL は
+# 通信しないため、調べると正しい記事の公開まで止まる。
+extract_embedded_markup() {
+  perl -0777 -ne '
+    while (/\ssrcdoc="([^"]*)"/g) {
+      my $html = $1;
+      $html =~ s/&#39;/\x27/g;
+      $html =~ s/&quot;/"/g;
+      $html =~ s/&lt;/</g;
+      $html =~ s/&gt;/>/g;
+      $html =~ s/&amp;/&/g;
+      while ($html =~ m{<style[^>]*>(.*?)</style>|(<[^>]+>)}gis) {
+        my $markup = $2 // $1;
+        if (defined $1) {
+          $markup =~ s{/\*.*?\*/|(url\(\s*)?("[^"]*"|\x27[^\x27]*\x27)}{defined $1 ? "$1$2" : ""}gies;
+        }
+        $markup =~ s/\n/ /g;
+        print "$markup\n";
+      }
+    }
+  ' "$1"
+}
+
 leaked=0
 
 # それぞれのファイルに対してパターンマッチを走らせる。
@@ -88,6 +118,8 @@ while IFS= read -r file; do
   # 抽出対象: <img> の src と og:image の content URL。
   # 3 つの ERE を合成し、grep -o でヒット文字列のみ取得する。
   hits="$(grep -E -o -- "${IMG_SRC_RE}|${OG_IMAGE_CONTENT_FIRST_RE}|${OG_IMAGE_CONTENT_LAST_RE}" "${file}" 2>/dev/null || true)"
+  embedded_hits="$(extract_embedded_markup "${file}" | grep -E -i -o -- "${IMG_SRC_RE}|${CSS_URL_RE}" || true)"
+  hits="${hits}${embedded_hits:+$'\n'}${embedded_hits}"
   [[ -z "${hits}" ]] && continue
 
   while IFS= read -r hit; do
