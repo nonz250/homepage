@@ -15,9 +15,6 @@
  * 提供する。折りたたみ状態はブラウザ側で管理するため、Vue レベルでは
  * 状態を持たずステートレスに保つ (SRP)。本文となる slot 内容は `<summary>`
  * の外側・`<details>` の直下に配置し、開いたときだけ表示される。
- *
- * i18n や icon 差し替えは本 Phase のスコープ外。SCSS で開閉マーカー
- * (disclosure triangle) の外観を軽く整えるのみに留める。
  */
 defineProps<{
   title: string
@@ -26,43 +23,76 @@ defineProps<{
 
 <style scoped lang="scss">
 @use "assets/scss/color";
+@use "assets/scss/size";
+
+$marker-width: 9px;
+$marker-half-height: 6px;
+$marker-open-angle: 90deg;
+$marker-turn-duration: 0.15s;
 
 .details {
   margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 0.4rem;
+  border: size.$rule-width solid color.$rule;
+  border-left: size.$accent-line-width solid color.$footer;
   background-color: color.$white;
 }
 
 .summary {
-  cursor: pointer;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1rem;
+  background-color: color.$surface;
   color: color.$black;
-  outline: none;
-  list-style: revert;
+  font-weight: 600;
+  line-height: 1.6;
+  cursor: pointer;
+
+  // Safari は display を変えても標準の三角を表示する。
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    border: $marker-half-height solid transparent;
+    border-right: 0;
+    border-left: $marker-width solid color.$black;
+    transition: transform $marker-turn-duration;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
 
   &:hover {
     color: color.$lab-blue;
   }
 
   &:focus-visible {
-    outline: 2px solid color.$lab-blue;
-    outline-offset: 2px;
-    border-radius: 0.2rem;
+    outline: size.$focus-outline-width solid color.$lab-blue;
+    outline-offset: size.$focus-outline-offset;
   }
 }
 
+.details[open] > .summary::before {
+  transform: rotate($marker-open-angle);
+}
+
 .body {
-  margin-top: 0.75rem;
+  padding: 1rem;
   line-height: 1.6;
   color: color.$black;
+}
 
-  :deep(p:first-child) {
+// .details から書かないと、記事ページが引用に付ける余白のほうが優先される。
+.details > .body {
+  > :deep(:first-child) {
     margin-top: 0;
   }
 
-  :deep(p:last-child) {
+  > :deep(:last-child) {
     margin-bottom: 0;
   }
 }

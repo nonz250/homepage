@@ -38,15 +38,15 @@ type ZennMessageType = (typeof ZENN_MESSAGE_TYPES)[number]
 const DEFAULT_MESSAGE_TYPE: ZennMessageType = 'info'
 
 /**
- * type 別に先頭に表示するプレフィックス絵文字。
+ * type 別に先頭の丸の中へ表示する文字。
  *
- * アイコンライブラリを新規に導入せず、テキスト (emoji) のみで表現する。
+ * 絵文字は使わない。端末によって絵柄と色が変わるため。
  * 視覚的装飾のみでの情報伝達を避けるため、`aria-label` でも type を
- * 伝達する (下記 ariaLabelFor 参照)。
+ * 伝達する。
  */
 const ICON_BY_TYPE: Readonly<Record<ZennMessageType, string>> = {
-  info: 'ℹ️',
-  alert: '⚠️',
+  info: 'i',
+  alert: '!',
 }
 
 /**
@@ -91,6 +91,7 @@ const ariaLabel = computed<string>(() => ARIA_LABEL_BY_TYPE[resolvedType.value])
 @use "assets/scss/size";
 
 $surface-tint: 8%;
+$icon-size: 1.35rem;
 
 .msg {
   display: flex;
@@ -98,7 +99,7 @@ $surface-tint: 8%;
   gap: 0.6rem;
   padding: 0.9rem calc(#{size.$message-fold} + 0.5rem) 0.9rem 1rem;
   margin: 1rem 0;
-  border-left: 4px solid;
+  border-left: size.$accent-line-width solid;
   line-height: 1.6;
 }
 
@@ -106,30 +107,48 @@ $surface-tint: 8%;
   @include fold.folded-corner(size.$message-fold, sass-color.mix(color.$lab-blue, color.$white, $surface-tint));
   border-left-color: color.$lab-blue;
   color: color.$black;
+
+  > .icon {
+    background-color: color.$lab-blue;
+  }
 }
 
 .msg--alert {
   @include fold.folded-corner(size.$message-fold, sass-color.mix(color.$red, color.$white, $surface-tint));
   border-left-color: color.$red;
   color: color.$black;
+
+  > .icon {
+    background-color: color.$red;
+  }
 }
 
 .icon {
   flex-shrink: 0;
-  font-size: 1.1rem;
-  line-height: 1.5;
+  width: $icon-size;
+  height: $icon-size;
+  margin-top: 0.15rem;
+  border-radius: 50%;
+  color: color.$white;
+  font-size: 0.85rem;
+  font-weight: bold;
+  line-height: $icon-size;
+  text-align: center;
 }
 
 .body {
   flex: 1 1 auto;
   min-width: 0;
   word-break: break-word;
+}
 
-  :deep(p:first-child) {
+// .msg から書かないと、記事ページが引用に付ける余白のほうが優先される。
+.msg > .body {
+  > :deep(:first-child) {
     margin-top: 0;
   }
 
-  :deep(p:last-child) {
+  > :deep(:last-child) {
     margin-bottom: 0;
   }
 }
