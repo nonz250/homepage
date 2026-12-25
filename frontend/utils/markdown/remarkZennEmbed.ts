@@ -218,6 +218,14 @@ function normalizeYouTubeId(raw: string): string {
   return trimmed
 }
 
+/** `@[youtube]` と違い、動画 ID だけの文字列は URL ではないので false にする。 */
+export function isYouTubeVideoUrl(raw: string): boolean {
+  return (
+    looksLikeAbsoluteUrl(raw) &&
+    validateYouTubeVideoId(normalizeYouTubeId(raw)).valid
+  )
+}
+
 /**
  * CodePen の生 raw 値から正規化されたパス (`user/pen/id`) を返す。
  */

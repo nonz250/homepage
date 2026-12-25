@@ -102,10 +102,10 @@ export interface GeneratorResult {
  */
 function applyQiitaPipeline(
   body: string,
-  options: PipelineOptions,
+  options: Omit<PipelineOptions, 'source'>,
 ): string {
   const transformPlugin = () => (tree: Root) => {
-    applyZennToQiitaPipeline(tree, options)
+    applyZennToQiitaPipeline(tree, { ...options, source: body })
   }
   const processed = unified()
     .use(remarkParse)

@@ -1,4 +1,5 @@
 import type { Root } from 'mdast'
+import { transformBareUrl } from './transformBareUrl'
 import { transformCard } from './transformCard'
 import { transformDetails } from './transformDetails'
 import { transformDiffCode } from './transformDiffCode'
@@ -21,21 +22,24 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *   4. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
  *      transformMessage より後に置くのは message 系の重複 text を残さない
  *      ためだが、現段階では両者独立なので依存は弱い。
- *   5. transformImage — image ノードの URL を raw.githubusercontent 化。
+ *   5. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。
+ *      transformCard と transformDetails が作った段落も対象にするため両者の
+ *      後、URL の中の `$` を書き換えられないように transformMath の前に置く。
+ *   6. transformImage — image ノードの URL を raw.githubusercontent 化。
  *      画像ごとの commit SHA が必要なため options を取るバリアント。
- *   6. transformImagePathForQiita — transformImage 後に残ったサイズ指定
+ *   7. transformImagePathForQiita — transformImage 後に残ったサイズ指定
  *      (image.title = "=250x" 等) を剥がす。順序依存: transformImage 後。
- *   7. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
+ *   8. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
  *      transformImage 前に走らせると、image 内の $ を誤検知する可能性が
  *      あるため image 系より後ろに置く。
- *   8. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
+ *   9. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
  *      コードブロックは独立なので順序依存は弱いが、list の末尾で一括
  *      処理する。
  *
  * `ZENN_TO_QIITA_TRANSFORMS_NAMES` は順序検証テストで参照する名前配列。
- * 実体の transform は transformImage のみ options を取るため、パイプラインを
- * 実行する generator (PR-B) は name → 実体のマッピングを使って必要な options
- * を注入する。
+ * 実体の transform は transformImage と transformBareUrl が options を取るため、
+ * パイプラインを実行する generator (PR-B) は name → 実体のマッピングを使って
+ * 必要な options を注入する。
  */
 
 /**
@@ -48,6 +52,7 @@ export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'transformCard',
   'transformMessage',
   'transformDetails',
+  'transformBareUrl',
   'transformImage',
   'transformImagePathForQiita',
   'transformMath',
@@ -63,18 +68,21 @@ export type ZennToQiitaTransformName =
 /**
  * 各 transform を適用できる共通シグネチャ (option あり / なし両対応)。
  *
- * transformImage のみ options (resolveCommitSha) を要求する。generator は画像
- * ごとの commit SHA を返す関数を、このレコードに入れてパイプラインを駆動する。
+ * transformImage は resolveCommitSha を、transformBareUrl は原稿の文字列を
+ * 要求する。generator は両方をこのレコードに入れてパイプラインを駆動する。
  */
 export interface PipelineOptions {
   readonly image: TransformImageOptions
+  /** 構文木の元になった原稿。ノードの位置から原稿の文字を取り出すのに使う。 */
+  readonly source: string
 }
 
 /**
  * 名前 → 実体の transform 関数のマッピング。
  *
- * 各関数は Root を mutate する純関数 (I/O なし)。transformImage のみ
- * options を必要とするため、クロージャで options を受け取る関数を返す。
+ * 各関数は Root を mutate する純関数 (I/O なし)。transformImage と
+ * transformBareUrl は options を必要とするため、クロージャで options を受け取る
+ * 関数を返す。
  */
 export function buildTransformRegistry(
   options: PipelineOptions,
@@ -84,6 +92,7 @@ export function buildTransformRegistry(
     transformCard,
     transformMessage,
     transformDetails,
+    transformBareUrl: (tree) => transformBareUrl(tree, options.source),
     transformImage: (tree) => transformImage(tree, options.image),
     transformImagePathForQiita,
     transformMath,

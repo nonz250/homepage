@@ -775,6 +775,134 @@ describe('投稿済みの記事の画像 URL', () => {
   })
 })
 
+describe('Qiita 用の本文の URL', () => {
+  function generateQiitaBody(body: string): string {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], body })
+    commitAll(repo)
+    generate(repo)
+    return matter(read(repo, QIITA_PATH)).content.trim()
+  }
+
+  const URLS_WITH_SYMBOLS = [
+    'https://example.com/a_b_c?x=1&y=2',
+    'https://example.com/_a_/*b*/**c**',
+    'https://example.com/$a$/~~b~~?c[]=1',
+    'https://github.com/octocat/Spoon-Knife/blob/main/my_file.md#L1-L3',
+    'https://www.youtube.com/watch?v=a_b-c_d-e_f&t=30s',
+  ]
+
+  for (const url of URLS_WITH_SYMBOLS) {
+    it(`URL だけの段落の ${url} は、原稿と同じ文字列で出る`, () => {
+      const body = `あ\n\n${url}\n\nい`
+
+      assert.equal(generateQiitaBody(body), body)
+    })
+  }
+
+  it('URL の前後に空白があっても、URL だけが原稿と同じ文字列で出る', () => {
+    const url = 'https://example.com/a_b_c?x=1&y=2'
+
+    assert.equal(generateQiitaBody(`あ\n\n  ${url}  \n\nい`), `あ\n\n${url}\n\nい`)
+  })
+
+  it(':::details の中の URL だけの段落は、原稿と同じ文字列で出る', () => {
+    const url = 'https://example.com/a_b_c?x=1&y=2'
+
+    assert.equal(
+      generateQiitaBody(`:::details タイトル\n${url}\n:::`),
+      `<details><summary>タイトル</summary>\n\n${url}\n\n</details>`,
+    )
+  })
+
+  it('@[card] に書いた URL は、原稿と同じ文字列で出る', () => {
+    const url = 'https://example.com/a_b_c?x=1&y=2'
+
+    assert.equal(generateQiitaBody(`@[card](${url})`), url)
+  })
+
+  for (const { image, toBody } of [
+    { image: '画像', toBody: (url: string) => `![](${url})` },
+    {
+      image: 'リンクで囲んだ画像',
+      toBody: (url: string) => `[![](${url})](https://example.org)`,
+    },
+    {
+      image: '太字で囲んだ画像',
+      toBody: (url: string) => `**![](${url})**`,
+    },
+    {
+      image: '太字とリンクで囲んだ画像',
+      toBody: (url: string) => `**[![](${url})](https://example.org)**`,
+    },
+  ]) {
+    it(`URL の直後に続く${image}の URL は、生成で書き換わる`, () => {
+      const repo = createRepo()
+      write(repo, FIRST_IMAGE, 'first')
+      writeSource(repo, {
+        topics: ['ai'],
+        images: [],
+        body: `https://example.com/${toBody(FIRST_IMAGE)}`,
+      })
+      const head = commitAll(repo)
+
+      generate(repo)
+
+      assert.equal(
+        matter(read(repo, QIITA_PATH)).content.trim(),
+        `https://example.com/${toBody(rawUrl(head, FIRST_IMAGE))}`,
+      )
+    })
+  }
+
+  for (const { place, body, expected } of [
+    {
+      place: '直後に文と数式が続く段落',
+      body: 'https://example.com/を開くと$x$になる',
+      expected: 'https://example.com/を開くと$`x`$になる',
+    },
+    {
+      place: '日本語をそのまま含む段落',
+      body: 'https://example.com/日本_a',
+      expected: 'https://example.com/日本\\_a',
+    },
+    {
+      place: '文の途中',
+      body: '詳しくは https://example.com/a_b?x=1&y=2 を読む',
+      expected: '詳しくは https://example.com/a\\_b?x=1\\&y=2 を読む',
+    },
+    {
+      place: '前の行に文がある行',
+      body: 'あ\nhttps://example.com/a_b',
+      expected: 'あ\nhttps://example.com/a\\_b',
+    },
+    {
+      place: '空行なしで続く 2 行',
+      body: 'https://example.com/a_b\nhttps://example.com/c_d',
+      expected: 'https://example.com/a\\_b\nhttps://example.com/c\\_d',
+    },
+    {
+      place: '箇条書き',
+      body: '- https://example.com/a_b',
+      expected: '- https://example.com/a\\_b',
+    },
+    {
+      place: '引用',
+      body: '> https://example.com/a_b',
+      expected: '> https://example.com/a\\_b',
+    },
+    {
+      place: '< > の中',
+      body: '<https://example.com/a_b>',
+      expected: '<https://example.com/a_b>',
+    },
+  ]) {
+    it(`${place}の URL の出力は変わらない`, () => {
+      assert.equal(generateQiitaBody(body), expected)
+    })
+  }
+})
+
 describe('原稿の公開日時', () => {
   for (const publishedAt of [
     '2024-02-29 21:00',
