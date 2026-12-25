@@ -1,5 +1,6 @@
 import type { Element, ElementContent } from 'hast'
 import { bundledLanguages, codeToHast } from 'shiki'
+import { normalizeCodeLanguage } from '../../constants/codeLanguages'
 import { CODE_THEME } from '../../constants/codeTheme'
 import { GITHUB_FILE_LANGUAGES } from '../../constants/githubFile'
 import type { GitHubFile } from './parseGitHubFileUrl'
@@ -40,7 +41,7 @@ export async function highlightGitHubFile(
 /** `Dockerfile` のように拡張子の無いファイルは、名前全体で言語を探す。 */
 function selectLanguage(filename: string): string {
   const name = filename.slice(filename.lastIndexOf('.') + 1).toLowerCase()
-  const language = GITHUB_FILE_LANGUAGES.get(name) ?? name
+  const language = GITHUB_FILE_LANGUAGES.get(name) ?? normalizeCodeLanguage(name)
   return Object.hasOwn(bundledLanguages, language)
     ? language
     : PLAIN_TEXT_LANGUAGE

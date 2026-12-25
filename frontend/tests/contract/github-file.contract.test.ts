@@ -297,6 +297,9 @@ describe('GitHub file contract', () => {
       ['a.pyi', 'a.py', 'def a() -> int: ...'],
       ['a.patch', 'a.diff', '+a'],
       ['Gemfile', 'a.rb', "gem 'a'"],
+      ['.env', 'a.dotenv', 'A="b" # 注釈'],
+      ['a.py', 'a.python', 'def a(): ...'],
+      ['a.cs', 'a.csharp', 'class A {}'],
     ])('of %s is colored in the same way as %s', async (filename, same, body) => {
       const [code, expected, plain] = await Promise.all([
         loadCode(body, { filename }),
