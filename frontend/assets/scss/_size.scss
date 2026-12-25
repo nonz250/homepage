@@ -17,6 +17,10 @@ $message-fold: 20px;
 // 記事や規約の本文の幅の上限。
 $paper-text-width: 800px;
 
+// 紙の右側に置く中身の幅と、その左右の間隔。
+$paper-side-width: 200px;
+$paper-side-gap: 24px;
+
 // 見出しやメニューの下に引く斜めの線の太さ。
 $slanted-line-height: 5px;
 
@@ -35,3 +39,6 @@ $focus-outline-offset: 2px;
 // 感覚で使える値にそろえ、スマートフォン縦向きを境界に PC 向けレイアウト
 // へ切り替える。既存の `max-width: 600px` media query と揃える。
 $breakpoint-mobile: 600px;
+
+// 紙の右側に中身を置く画面の最小の幅。
+$breakpoint-paper-side: 1200px;
