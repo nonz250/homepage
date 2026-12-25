@@ -409,6 +409,23 @@ useHead({
     height: auto;
   }
 
+  :deep(p img) {
+    display: block;
+    margin: 0 auto;
+  }
+
+  :deep(p a:has(> img)) {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    border: size.$rule-width solid color.$rule;
+
+    &:hover {
+      border-color: color.$lab-blue;
+    }
+  }
+
   // GFM テーブル (`| col | col |`) の見た目。Markdown パイプラインは
   // 変更せず、記事本文内で出力される素の `<table>` に対してスタイルを
   // 当てるだけに留めている。本文幅を超える場合は横スクロールする。
