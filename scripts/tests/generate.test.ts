@@ -1373,6 +1373,17 @@ describe('[^名前] の組で書く脚注', () => {
       assert.equal(body, toBody(imageUrl))
     })
   }
+
+  it('内容に書いた、幅を指定した画像が、Qiita でも幅の付いた画像になる', () => {
+    const { body, imageUrl } = convertBodyWithImage(
+      (url) => `あ[^1]\n\n[^1]: 図 ![a b](${url} =250x) です`,
+    )
+
+    assert.equal(
+      body,
+      `あ[^1]\n\n[^1]: 図 <span><img src="${imageUrl}" alt="a b" width="250"></span> です`,
+    )
+  })
 })
 
 describe('投稿済みの記事の画像 URL', () => {
