@@ -346,6 +346,39 @@ useHead({
     border-top: size.$rule-width solid color.$fold-crease;
   }
 
+  :deep(.footnotes) {
+    margin-top: typography.$article-footnote-margin-top;
+    padding-top: typography.$article-footnote-padding-top;
+    border-top: size.$rule-width solid color.$rule;
+    font-size: typography.$article-footnote-font-size;
+    color: color.$lnk-black;
+
+    > ol {
+      margin: typography.$article-footnote-title-gap 0 0;
+    }
+  }
+
+  :deep(.footnotes-title) {
+    margin: 0;
+    font-weight: bold;
+    color: color.$black;
+  }
+
+  :deep([data-footnote-ref]) {
+    padding: 0 typography.$article-footnote-ref-padding;
+    font-size: typography.$article-footnote-ref-font-size;
+    text-decoration: none;
+
+    // 原稿の文章に書き足すと、本文から作るページの説明文にも括弧が入る。
+    &::before {
+      content: "[";
+    }
+
+    &::after {
+      content: "]";
+    }
+  }
+
   :deep(pre) {
     padding: 1rem;
     overflow-x: auto;

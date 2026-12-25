@@ -31,6 +31,7 @@ import remarkZennTweet from './utils/markdown/remarkZennTweet'
 import remarkZennGist from './utils/markdown/remarkZennGist'
 import remarkZennMermaid from './utils/markdown/remarkZennMermaid'
 import remarkLineBreak from './utils/markdown/remarkLineBreak'
+import rehypeFootnoteLabel from './utils/markdown/rehypeFootnoteLabel'
 import rehypeAssertNoZennLeftovers from './utils/markdown/rehypeAssertNoZennLeftovers'
 import type { FetchOgpFn } from './utils/markdown/remarkZennCard'
 import type { OgpFailure } from './utils/ogp/fetchOgp'
@@ -174,6 +175,11 @@ const REMARK_ZENN_MERMAID_PATH = resolve(
 const REMARK_LINE_BREAK_PATH = resolve(
   __dirname,
   './utils/markdown/remarkLineBreak.ts',
+)
+
+const REHYPE_FOOTNOTE_LABEL_PATH = resolve(
+  __dirname,
+  './utils/markdown/rehypeFootnoteLabel.ts',
 )
 
 /**
@@ -333,7 +339,8 @@ export default defineNuxtConfig({
         //
         // rehype:
         //   1. `rehype-katex`:                     math ノードを KaTeX HTML に変換
-        //   2. `rehype-assert-no-zenn-leftovers`:  末尾に配置。未対応記法が
+        //   2. `rehype-footnote-label`:            脚注の見出しを日本語に変換
+        //   3. `rehype-assert-no-zenn-leftovers`:  末尾に配置。未対応記法が
         //                                          残っていれば throw して
         //                                          build fail させる安全網
         remarkPlugins: {
@@ -387,6 +394,11 @@ export default defineNuxtConfig({
         rehypePlugins: {
           'rehype-katex': {
             instance: rehypeKatex,
+            options: {},
+          },
+          'rehype-footnote-label': {
+            instance: rehypeFootnoteLabel,
+            src: REHYPE_FOOTNOTE_LABEL_PATH,
             options: {},
           },
           'rehype-assert-no-zenn-leftovers': {
