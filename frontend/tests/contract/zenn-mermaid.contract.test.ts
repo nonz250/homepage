@@ -122,6 +122,15 @@ describe('ZennMermaid rendering contract', () => {
     expect(lines).toContain(SHORT_JAPANESE_LABEL)
   })
 
+  it('draws diagrams in the classic theme', async () => {
+    mountDiagrams([FLOWCHART])
+    await settleRendering()
+
+    expect(mermaid.initialize).toHaveBeenCalledWith(
+      expect.objectContaining({ theme: 'classic' }),
+    )
+  })
+
   it('initializes mermaid in strict mode without its own error drawing', async () => {
     mountDiagrams([FLOWCHART])
     await settleRendering()
