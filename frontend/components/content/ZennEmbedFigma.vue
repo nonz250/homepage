@@ -29,9 +29,13 @@ const props = defineProps<{
   url: string
 }>()
 
-const isValid = computed<boolean>(() => validateFigmaUrl(props.id).valid)
-
 const policy = getIframePolicy('figma')
+
+const isValid = computed<boolean>(
+  () =>
+    validateFigmaUrl(props.id).valid &&
+    new URL(props.id).origin === policy.origin,
+)
 
 const iframeTitle = computed<string>(
   () => `${IFRAME_TITLE_PREFIX} ${new URL(props.id).pathname}`,

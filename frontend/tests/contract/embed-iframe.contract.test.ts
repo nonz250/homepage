@@ -160,4 +160,22 @@ describe('iframe of an embed', () => {
       expect(await renderIframe(component, invalidId)).toBeNull()
     },
   )
+
+  it.each([
+    {
+      name: 'Figma',
+      component: ZennEmbedFigma,
+      id: 'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+    },
+    {
+      name: 'JSFiddle',
+      component: ZennEmbedJsFiddle,
+      id: 'http://jsfiddle.net/9wkngdue/embedded/',
+    },
+  ])(
+    '$name has no iframe for "$id", which is outside the allowed origin',
+    async ({ component, id }) => {
+      expect(await renderIframe(component, id)).toBeNull()
+    },
+  )
 })
