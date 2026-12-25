@@ -91,10 +91,16 @@ const CODE_SANDBOX_FLAGS =
 const FULLSCREEN_ALLOW = 'fullscreen'
 
 /**
- * `allow-same-origin` が無いと、ページ送りのボタンが出ない。`allow-popups` は、
+ * `allow-popups` だけにしない。リンクで開いたタブにも iframe の制限が引き継がれ、
+ * 開いたページで Cookie の読み取りやフォームの送信ができなくなるため。
+ */
+const POPUP_FLAGS = 'allow-popups allow-popups-to-escape-sandbox'
+
+/**
+ * `allow-same-origin` が無いと、ページ送りのボタンが出ない。`POPUP_FLAGS` は、
  * 元のページを開ける唯一のリンク「View on Slideshare」に要る。
  */
-const SLIDESHARE_SANDBOX = 'allow-scripts allow-same-origin allow-popups'
+const SLIDESHARE_SANDBOX = `allow-scripts allow-same-origin ${POPUP_FLAGS}`
 
 /**
  * `allow-same-origin` が無いと、ボタンのアイコンが消える。
@@ -104,8 +110,8 @@ const SLIDESHARE_SANDBOX = 'allow-scripts allow-same-origin allow-popups'
  */
 const SPEAKERDECK_SANDBOX = 'allow-scripts allow-same-origin'
 
-/** `allow-popups` は、埋め込みの中にある元のページへのリンクに要る。 */
-const DOCSWELL_SANDBOX = 'allow-scripts allow-popups'
+/** `POPUP_FLAGS` は、埋め込みの中にある元のページへのリンクに要る。 */
+const DOCSWELL_SANDBOX = `allow-scripts ${POPUP_FLAGS}`
 
 /**
  * `allow-same-origin` が無いと、アイコンと色分けが出ない。
@@ -116,10 +122,10 @@ const DOCSWELL_SANDBOX = 'allow-scripts allow-popups'
 const JSFIDDLE_SANDBOX = 'allow-scripts allow-same-origin'
 
 /**
- * `allow-same-origin` が無いと、読み込み中の表示から進まない。`allow-popups` は、
+ * `allow-same-origin` が無いと、読み込み中の表示から進まない。`POPUP_FLAGS` は、
  * 埋め込みの中にある Figma へのリンクに要る。
  */
-const FIGMA_SANDBOX = 'allow-scripts allow-same-origin allow-popups'
+const FIGMA_SANDBOX = `allow-scripts allow-same-origin ${POPUP_FLAGS}`
 
 /**
  * `embed.figma.com` は `www.figma.com` へ転送される。`fullscreen` だけを書くと、

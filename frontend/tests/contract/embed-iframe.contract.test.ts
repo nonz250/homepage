@@ -68,7 +68,8 @@ const CASES: readonly IframeCase[] = [
     id: 'EP6Yf9I2idPXCb',
     invalidId: 'EP6Yf9I2idPXCb/',
     src: 'https://www.slideshare.net/slideshow/embed_code/key/EP6Yf9I2idPXCb',
-    sandbox: 'allow-scripts allow-same-origin allow-popups',
+    sandbox:
+      'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox',
     allow: 'fullscreen',
   },
   {
@@ -86,7 +87,8 @@ const CASES: readonly IframeCase[] = [
     id: 'https://www.docswell.com/slide/LK7J5V/embed#p13',
     invalidId: 'LK7J5V',
     src: 'https://www.docswell.com/slide/LK7J5V/embed#p13',
-    sandbox: 'allow-scripts allow-popups',
+    sandbox:
+      'allow-scripts allow-popups allow-popups-to-escape-sandbox',
     allow: 'fullscreen',
   },
   {
@@ -104,7 +106,8 @@ const CASES: readonly IframeCase[] = [
     id: 'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
     invalidId: 'design/nrPSsILSYjesyc5UHjYYa4',
     src: 'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
-    sandbox: 'allow-scripts allow-same-origin allow-popups',
+    sandbox:
+      'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox',
     allow: 'fullscreen https://embed.figma.com https://www.figma.com',
   },
   {
