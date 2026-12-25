@@ -27,8 +27,12 @@ const NOT_FOUND_MESSAGE = 'Article not found'
 
 const route = useRoute()
 // `[...slug]` は配列で渡る可能性があるため文字列に正規化。
+// 末尾に `/` の付いた URL では、配列の最後に空文字が入る。残すと useAsyncData の
+// キーがビルド時と変わり、ペイロードの本文が使われない。
 const slugParam = route.params.slug
-const slug = Array.isArray(slugParam) ? slugParam.join('/') : String(slugParam)
+const slug = Array.isArray(slugParam)
+  ? slugParam.filter((segment) => segment !== '').join('/')
+  : String(slugParam)
 
 const preview = useContentPreview()
 // 本文 (body) と TOC は queryCollection から直接取得する。

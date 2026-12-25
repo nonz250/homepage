@@ -21,13 +21,18 @@ vi.mock('~/composables/useContentPreview', () => ({
   useContentPreview: () => false,
 }))
 
+const ARTICLE_SLUG = 'sample'
 const ARTICLE_TITLE = '公開中の記事'
 const ARTICLE_BODY = '記事の本文'
 const UNAVAILABLE_MESSAGE =
   'この記事は、公開されていないか削除されたため表示できません。'
 
 const PUBLISHED = {
-  article: toArticle({ stem: 'sample', title: ARTICLE_TITLE, published: true }),
+  article: toArticle({
+    stem: ARTICLE_SLUG,
+    title: ARTICLE_TITLE,
+    published: true,
+  }),
   content: {},
 }
 
@@ -42,6 +47,8 @@ describe('article page contract', () => {
   let app: App
   let host: HTMLElement
   let heads: HeadInput[]
+  let slugParam: string[]
+  let dataKeys: string[]
 
   const pageTitle = () =>
     heads.map(({ title }) => toValue(title)).find((title) => title !== undefined)
@@ -60,22 +67,34 @@ describe('article page contract', () => {
 
   beforeEach(() => {
     heads = []
+    slugParam = [ARTICLE_SLUG]
+    dataKeys = []
     host = document.createElement('div')
     vi.stubGlobal('computed', computed)
-    vi.stubGlobal('useRoute', () => ({ params: { slug: ['sample'] } }))
+    vi.stubGlobal('useRoute', () => ({ params: { slug: slugParam } }))
     vi.stubGlobal('useRuntimeConfig', () => ({
       public: { baseUrl: 'https://example.com' },
     }))
     vi.stubGlobal('useHead', (head: HeadInput) => heads.push(head))
-    vi.stubGlobal('useAsyncData', async () => ({
-      data,
-      error: shallowRef(undefined),
-    }))
+    vi.stubGlobal('useAsyncData', async (key: string) => {
+      dataKeys.push(key)
+      return { data, error: shallowRef(undefined) }
+    })
   })
 
   afterEach(() => {
     app.unmount()
     vi.unstubAllGlobals()
+  })
+
+  it.each([
+    { url: 'without a trailing slash', param: [ARTICLE_SLUG] },
+    { url: 'with a trailing slash', param: [ARTICLE_SLUG, ''] },
+  ])('uses the same data key for a URL $url', async ({ param }) => {
+    slugParam = param
+    await openThenRefresh()
+
+    expect(dataKeys).toEqual([`article:${ARTICLE_SLUG}`])
   })
 
   it('tells that the article is unavailable when it is unpublished or deleted while open', async () => {
