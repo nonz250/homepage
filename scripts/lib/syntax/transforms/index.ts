@@ -28,7 +28,7 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *   7. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
  *      transformImage 前に走らせると、image 内の $ を誤検知する可能性が
  *      あるため image 系より後ろに置く。
- *   8. transformDiffCode — fenced code の lang を diff_js 形式に。
+ *   8. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
  *      コードブロックは独立なので順序依存は弱いが、list の末尾で一括
  *      処理する。
  *

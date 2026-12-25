@@ -200,6 +200,28 @@ describe('code theme contract', () => {
     expect(unreadable).toEqual([])
   })
 
+  it.each(['diff-add', 'diff-remove'])(
+    'keeps code readable on the %s line',
+    (colorName) => {
+      const unreadable = themeColors.filter(
+        (color) =>
+          !COLORS_FOR_DARK_BACKGROUND.includes(color) &&
+          !isReadable(replaceColor(color), readScssColor(colorName)),
+      )
+
+      expect(unreadable).toEqual([])
+    },
+  )
+
+  it('keeps the filename and the @@ line readable', () => {
+    expect(
+      contrastRatio(readScssColor('white'), readScssColor('footer')),
+    ).toBeGreaterThanOrEqual(MIN_CONTRAST_RATIO)
+    expect(
+      contrastRatio(readScssColor('lnk-black'), codeBackgroundOn(PAPER)),
+    ).toBeGreaterThanOrEqual(MIN_CONTRAST_RATIO)
+  })
+
   it('replaces only the colors that were hard to read', () => {
     expect(Object.keys(CODE_COLOR_REPLACEMENTS).sort()).toEqual(
       LOW_CONTRAST_COLORS,

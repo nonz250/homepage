@@ -10,6 +10,7 @@
  * 対応関係:
  *   - `ZennMessage.vue`              ⇄ `zenn-message`
  *   - `ZennDetails.vue`              ⇄ `zenn-details`
+ *   - `ZennCodeBlock.vue`            ⇄ `zenn-code-block`
  *   - `ZennEmbedYouTube.vue`         ⇄ `zenn-embed-you-tube`
  *   - `ZennEmbedCodePen.vue`         ⇄ `zenn-embed-code-pen`
  *   - `ZennEmbedCodeSandbox.vue`     ⇄ `zenn-embed-code-sandbox`
@@ -93,3 +94,8 @@ export const ZENN_EMBED_TWEET_TAG = 'zenn-embed-tweet'
  * fallback として Gist への外部リンクを出す。
  */
 export const ZENN_EMBED_GIST_TAG = 'zenn-embed-gist'
+
+/**
+ * ファイル名の付いたコードブロックを包む MDC コンポーネントのタグ名。
+ */
+export const ZENN_CODE_BLOCK_TAG = 'zenn-code-block'

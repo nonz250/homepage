@@ -836,6 +836,102 @@ describe('原稿の公開日時', () => {
   }
 })
 
+describe('コードブロックの言語指定', () => {
+  const ARTICLE = { topics: ['ai'], images: [] }
+  const codeBlock = (info: string) => `\`\`\`${info}\n+a\n\`\`\``
+  const createRepoWithBody = (body: string) => {
+    const repo = createRepo()
+    writeSource(repo, { ...ARTICLE, body })
+    commitAll(repo)
+    return repo
+  }
+
+  for (const [info, expected] of [
+    ['diff js:fooBar.js', 'diff_js:fooBar.js'],
+    ['js diff:fooBar.js', 'diff_js:fooBar.js'],
+    ['js diff', 'diff_js'],
+    ['diff js', 'diff_js'],
+    ['diff js:foo bar.js', 'diff_js:foo bar.js'],
+    ['diff js:a:b.js', 'diff_js:a:b.js'],
+    ['diff js:src/[slug]/{id}_*.js', 'diff_js:src/[slug]/{id}_*.js'],
+    ['diff js:', 'diff_js'],
+    ['diff c++:main.cpp', 'diff_c++:main.cpp'],
+    ['diff', 'diff'],
+    ['diff:foo.js', 'diff:foo.js'],
+    ['js:fooBar.js', 'js:fooBar.js'],
+    ['js:foo bar.js', 'js:foo bar.js'],
+    ['js:議事録\u30001.js', 'js:議事録\u30001.js'],
+    ['diff js:議事録\u30001.js', 'diff_js:議事録\u30001.js'],
+    ['js:', 'js:'],
+    ['js :foo.js', 'js:foo.js'],
+    ['js: foo.js', 'js:foo.js'],
+    ['js :foo bar.js', 'js:foo bar.js'],
+    ['js :foo\tbar.js', 'js:foo bar.js'],
+    ['js :foo  bar.js', 'js:foo bar.js'],
+    ['js :', 'js:'],
+    ['diff :foo.js', 'diff:foo.js'],
+    [': foo.js', ':foo.js'],
+    ['ts {1}', 'ts {1}'],
+  ] as const) {
+    it(`${info} は、Qiita では ${expected} になり、Zenn ではそのまま残る`, () => {
+      const repo = createRepoWithBody(codeBlock(info))
+
+      generate(repo)
+
+      assert.ok(read(repo, QIITA_PATH).includes(`\n${codeBlock(expected)}\n`))
+      assert.ok(read(repo, ZENN_PATH).includes(`\n${codeBlock(info)}\n`))
+    })
+  }
+
+  for (const [info, advice] of [
+    ['diff js ts', '言語名を 1 つだけ'],
+    ['js ts:foo.js', '言語名を 1 つだけ'],
+    ['diff c/c++', '半角の英数字'],
+    ['js:<b>.js', 'ファイル名から <'],
+    ['diff js:a<b.js', 'ファイル名から <'],
+  ] as const) {
+    it(`${info} は、行番号と直し方を示すエラーになる`, () => {
+      const repo = createRepoWithBody(`本文\n\n${codeBlock(info)}`)
+      const [beforeFence = ''] = matter(read(repo, SOURCE_PATH)).content.split(
+        codeBlock(info),
+      )
+      const line = beforeFence.split('\n').length
+
+      assert.throws(
+        () => generate(repo),
+        ({ message }: Error) =>
+          message.includes(`\`\`\`${info} at line ${line} of the body: `) &&
+          message.includes(advice),
+      )
+    })
+  }
+
+  it('エラーになる書き方が下書きにあっても、ほかの記事の生成は成功する', () => {
+    const repo = createRepoWithBody(codeBlock('diff js'))
+    writeSource(repo, {
+      ...ARTICLE,
+      published: false,
+      path: 'site-articles/draft.md',
+      zennSlug: 'draft-article',
+      qiitaSlug: 'draft-article',
+      body: codeBlock('diff js ts'),
+    })
+
+    generate(repo)
+
+    assert.ok(read(repo, QIITA_PATH).includes(codeBlock('diff_js')))
+  })
+
+  it('コードブロックの中に書いた言語指定の例は変わらない', () => {
+    const example = `\`\`\`\`md\n${codeBlock('diff js:fooBar.js')}\n\`\`\`\``
+    const repo = createRepoWithBody(example)
+
+    generate(repo)
+
+    assert.ok(read(repo, QIITA_PATH).includes(example))
+  })
+})
+
 describe('PR に出る Qiita の記事の一覧', () => {
   const ARTICLE = { topics: ['ai'], images: [] }
 
