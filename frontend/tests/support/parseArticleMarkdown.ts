@@ -3,6 +3,7 @@ import rehypeKatex from 'rehype-katex'
 import remarkMath from 'remark-math'
 import rehypeAssertNoZennLeftovers from '../../utils/markdown/rehypeAssertNoZennLeftovers'
 import rehypeFootnoteLabel from '../../utils/markdown/rehypeFootnoteLabel'
+import remarkGithubAlert from '../../utils/markdown/remarkGithubAlert'
 import remarkImageCaption from '../../utils/markdown/remarkImageCaption'
 import remarkInlineFootnote from '../../utils/markdown/remarkInlineFootnote'
 import remarkLineBreak from '../../utils/markdown/remarkLineBreak'
@@ -39,6 +40,7 @@ export function parseArticleMarkdown(
     remark: {
       plugins: {
         'remark-inline-footnote': { instance: remarkInlineFootnote },
+        'remark-github-alert': { instance: remarkGithubAlert },
         'remark-zenn-container': { instance: remarkZennContainer },
         'remark-zenn-bare-url': { instance: remarkZennBareUrl },
         'remark-zenn-embed': { instance: remarkZennEmbed },
