@@ -18,6 +18,7 @@ import {
   CARD_URL_MIN_LENGTH,
   CODEPEN_EMBED_PATH_PATTERN,
   CODESANDBOX_EMBED_ID_PATTERN,
+  DOCSWELL_EMBED_URL_PATTERN,
   GIST_ID_PATTERN,
   GIST_URL_HOST,
   GIST_USER_PATTERN,
@@ -188,6 +189,22 @@ export function validateSpeakerDeckId(raw: string): EmbedIdValidationResult {
       label,
       raw,
       'the data-id of the embed code, [A-Za-z0-9_-]+, optionally followed by ?slide=<number from 1> (page URLs are not supported)',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateDocswellUrl(raw: string): EmbedIdValidationResult {
+  const label = 'Docswell URL'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!DOCSWELL_EMBED_URL_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'https://www.docswell.com/s/<user>/<id>-<name>, optionally followed by /<number from 1> or #p<number from 1>, or https://www.docswell.com/slide/<id>/embed',
     )
   }
   return { valid: true }

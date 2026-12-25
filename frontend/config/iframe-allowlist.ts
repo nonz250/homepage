@@ -20,6 +20,7 @@
 import {
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
+  DOCSWELL_EMBED_ORIGIN,
   SLIDESHARE_EMBED_ORIGIN,
   SPEAKERDECK_EMBED_ORIGIN,
   STACKBLITZ_EMBED_ORIGIN,
@@ -37,6 +38,7 @@ export type IframeService =
   | 'stackblitz'
   | 'slideshare'
   | 'speakerdeck'
+  | 'docswell'
 
 /**
  * iframe 1 件分のホストポリシー。`readonly` を徹底し、ポリシーテーブルが
@@ -96,6 +98,9 @@ const SLIDESHARE_SANDBOX = 'allow-scripts allow-same-origin allow-popups'
  */
 const SPEAKERDECK_SANDBOX = 'allow-scripts allow-same-origin'
 
+/** `allow-popups` は、埋め込みの中にある元のページへのリンクに要る。 */
+const DOCSWELL_SANDBOX = 'allow-scripts allow-popups'
+
 /**
  * ポリシーテーブル本体。`Record<IframeService, ...>` にしていないのは、
  * `as const` で immutable な構造化リテラルを保ちつつ `getIframePolicy`
@@ -138,6 +143,12 @@ const IFRAME_HOST_POLICIES: Readonly<Record<IframeService, IframeHostPolicy>> = 
     sandbox: SPEAKERDECK_SANDBOX,
     allow: FULLSCREEN_ALLOW,
   },
+  docswell: {
+    service: 'docswell',
+    origin: DOCSWELL_EMBED_ORIGIN,
+    sandbox: DOCSWELL_SANDBOX,
+    allow: FULLSCREEN_ALLOW,
+  },
 } as const
 
 /**
@@ -150,6 +161,7 @@ const REGISTERED_SERVICES: readonly IframeService[] = Object.freeze([
   'stackblitz',
   'slideshare',
   'speakerdeck',
+  'docswell',
 ])
 
 /**

@@ -96,6 +96,18 @@ export const SPEAKERDECK_EMBED_BASE_URL = `${SPEAKERDECK_EMBED_ORIGIN}/player`
  */
 export const SPEAKERDECK_ID_PATTERN = /^[A-Za-z0-9_-]+(?:\?slide=[1-9]\d*)?$/
 
+export const DOCSWELL_EMBED_ORIGIN = 'https://www.docswell.com'
+
+/**
+ * `/<番号>` と `#p<番号>` で選ぶスライドは 1 以上にする。Zenn が受け付ける 0 は、
+ * 1 枚目が表示され、番号の間違いに気付けないため。
+ */
+export const DOCSWELL_PAGE_URL_PATTERN =
+  /^https:\/\/www\.docswell\.com\/s\/[A-Za-z0-9_-]+\/([A-Za-z0-9_]+)(?:-[A-Za-z0-9_-]*)?(?:\/([1-9]\d*))?(?:#p([1-9]\d*))?$/
+
+export const DOCSWELL_EMBED_URL_PATTERN =
+  /^https:\/\/www\.docswell\.com\/slide\/[A-Za-z0-9_-]+\/embed(?:#p[1-9]\d*)?$/
+
 /**
  * `@[card](URL)` に渡す URL の最小長 (空文字拒否用)。
  *

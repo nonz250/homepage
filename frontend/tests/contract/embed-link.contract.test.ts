@@ -4,6 +4,7 @@ import { createSSRApp, defineComponent, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
+import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
 import ZennEmbedGist from '../../components/content/ZennEmbedGist.vue'
 import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
 import ZennEmbedSpeakerDeck from '../../components/content/ZennEmbedSpeakerDeck.vue'
@@ -68,6 +69,14 @@ describe('links to the original page of an embed', () => {
       {
         id: '4f926da9cb4cd0001f00a1ff?slide=24',
         url: 'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff?slide=24',
+      },
+    ],
+    [
+      'Docswell',
+      ZennEmbedDocswell,
+      {
+        id: 'https://www.docswell.com/slide/LK7J5V/embed#p13',
+        url: 'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p13',
       },
     ],
   ])('%s has a single link that opens in a new tab', async (name, component, props) => {

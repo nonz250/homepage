@@ -195,3 +195,70 @@ describe('remarkZennEmbed contract of @[speakerdeck]', () => {
     expectBuildError('speakerdeck', raw)
   })
 })
+
+describe('remarkZennEmbed contract of @[docswell]', () => {
+  it.each([
+    [
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell',
+      'https://www.docswell.com/slide/LK7J5V/embed',
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell',
+    ],
+    [
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p1',
+      'https://www.docswell.com/slide/LK7J5V/embed#p1',
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p1',
+    ],
+    [
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p13',
+      'https://www.docswell.com/slide/LK7J5V/embed#p13',
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p13',
+    ],
+    [
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell/13',
+      'https://www.docswell.com/slide/LK7J5V/embed#p13',
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell/13',
+    ],
+    [
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell/12#p13',
+      'https://www.docswell.com/slide/LK7J5V/embed#p13',
+      'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell/12#p13',
+    ],
+    [
+      'https://www.docswell.com/s/ku-suke/LK7J5V',
+      'https://www.docswell.com/slide/LK7J5V/embed',
+      'https://www.docswell.com/s/ku-suke/LK7J5V',
+    ],
+    [
+      'https://www.docswell.com/slide/LK7J5V/embed',
+      'https://www.docswell.com/slide/LK7J5V/embed',
+      'https://www.docswell.com/slide/LK7J5V/embed',
+    ],
+    [
+      'https://www.docswell.com/slide/LK7J5V/embed#p12',
+      'https://www.docswell.com/slide/LK7J5V/embed#p12',
+      'https://www.docswell.com/slide/LK7J5V/embed#p12',
+    ],
+  ])('converts "%s"', (raw, id, url) => {
+    expect(readEmbed(`@[docswell](${raw})`)).toEqual({ id, url })
+  })
+
+  it.each([
+    '',
+    'LK7J5V',
+    'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p0',
+    'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell/0',
+    'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#pabc',
+    'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#13',
+    'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell/abc',
+    'https://www.docswell.com/slide/LK7J5V/embed#p0',
+    'https://www.docswell.com/s/ku-suke',
+    'https://www.docswell.com/slide/LK7J5V',
+    'https://speakerdeck.com/user/sample',
+    'https://evil-www.docswell.com/s/ku-suke/LK7J5V',
+    'https://www.docswell.com.example.com/s/ku-suke/LK7J5V',
+    'https://www.docswell.com@example.com/s/ku-suke/LK7J5V',
+    'https://example.com/?u=https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell',
+  ])('fails the build for "%s"', (raw) => {
+    expectBuildError('docswell', raw)
+  })
+})

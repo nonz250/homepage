@@ -4,6 +4,7 @@ import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
+import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
 import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
 import ZennEmbedSpeakerDeck from '../../components/content/ZennEmbedSpeakerDeck.vue'
 import ZennEmbedStackBlitz from '../../components/content/ZennEmbedStackBlitz.vue'
@@ -74,6 +75,15 @@ const CASES: readonly IframeCase[] = [
     invalidId: '4f926da9cb4cd0001f00a1ff?slide=0',
     src: 'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff?slide=24',
     sandbox: 'allow-scripts allow-same-origin',
+    allow: 'fullscreen',
+  },
+  {
+    name: 'Docswell',
+    component: ZennEmbedDocswell,
+    id: 'https://www.docswell.com/slide/LK7J5V/embed#p13',
+    invalidId: 'LK7J5V',
+    src: 'https://www.docswell.com/slide/LK7J5V/embed#p13',
+    sandbox: 'allow-scripts allow-popups',
     allow: 'fullscreen',
   },
 ]
