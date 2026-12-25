@@ -175,7 +175,7 @@ describe('remarkZennCodeBlock contract', () => {
     it.each([
       'diff',
       'diff text',
-      'diff ruby',
+      'diff foobar',
       'diff:foo.txt',
       'diff js',
       'js diff',
@@ -269,7 +269,7 @@ describe('remarkZennCodeBlock contract', () => {
   it.each([
     ['mermaid', fence('mermaid', 'graph TD\nA-->B')],
     ['js', fence('js', JS_CODE)],
-    ['an unknown language', fence('ruby', 'puts 1')],
+    ['an unknown language', fence('foobar', 'puts 1')],
     ['no language', fence('', JS_CODE)],
     ['highlighted lines', fence('ts {1}', JS_CODE)],
     ['the filename syntax of Nuxt Content', fence('ts [foo.ts]', JS_CODE)],
