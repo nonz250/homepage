@@ -123,7 +123,7 @@ $current-line-width: 3px;
   // 常に付けると、すべての項目が収まる目次の上で、ホイールを回しても記事が
   // スクロールしなくなる。
   &.is-scrollable {
-    overscroll-behavior: contain;
+    overscroll-behavior-y: contain;
   }
 }
 
