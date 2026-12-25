@@ -562,6 +562,79 @@ describe('投稿済みの記事の公開をやめる', () => {
   }
 })
 
+/** frontmatter のあとの空行を 1 行目と数えたときの、コードブロックの行。 */
+const EMBED_BODY_LINE = 4
+const embedBody = (language: string) =>
+  ['説明', '', `\`\`\`${language}`, '<p>図</p>', '```'].join('\n')
+
+describe('html-embed のコードブロックがある記事', () => {
+  function createArticleRepo(
+    body: string,
+    source: Partial<Parameters<typeof writeSource>[1]> = {},
+  ): string {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], body, ...source })
+    commitAll(repo)
+    return repo
+  }
+
+  for (const language of [
+    'html-embed',
+    'HTML-Embed',
+    'html-embed:sample',
+    'diff html-embed',
+  ]) {
+    it(`Qiita に公開する記事に ${language} と書くと、行番号と直し方を示すエラーになる`, () => {
+      const repo = createArticleRepo(embedBody(language))
+
+      assert.throws(() => generate(repo), {
+        message: new RegExp(
+          `html-embed at line ${EMBED_BODY_LINE} of the body.*qiita を false にするか、図を画像に`,
+        ),
+      })
+    })
+  }
+
+  for (const { place, body } of [
+    { place: '箇条書き', body: '- 項目\n\n  ```html-embed\n  <p>図</p>\n  ```' },
+    { place: ':::details', body: ':::details 題名\n```html-embed\n<p>図</p>\n```\n:::' },
+  ]) {
+    it(`${place}の中に書いても、Qiita に公開する記事ではエラーになる`, () => {
+      const repo = createArticleRepo(body)
+
+      assert.throws(() => generate(repo), { message: /html-embed at line/ })
+    })
+  }
+
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    it(`${state}なら、Qiita 用の記事を作らずに生成が成功する`, () => {
+      const repo = createArticleRepo(embedBody('html-embed'), source)
+
+      generate(repo)
+
+      assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+    })
+  }
+
+  it('Zenn 用の記事には、原稿と同じコードブロックが入る', () => {
+    const repo = createArticleRepo(embedBody('html-embed'), { qiita: false })
+
+    generate(repo)
+
+    assert.ok(read(repo, ZENN_PATH).includes(embedBody('html-embed')))
+  })
+
+  for (const language of ['html', 'html:html-embed', '']) {
+    it(`言語名が「${language}」のコードブロックは、Qiita 用の記事にそのまま入る`, () => {
+      const repo = createArticleRepo(embedBody(language))
+
+      generate(repo)
+
+      assert.ok(read(repo, QIITA_PATH).includes(embedBody(language)))
+    })
+  }
+})
+
 describe('使わなくなった slug のファイル', () => {
   it('原稿を消しても public/ のファイルは変わらず、投稿前の検査が失敗する', () => {
     const repo = createRepo()

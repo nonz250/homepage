@@ -1,7 +1,8 @@
-import type { Link, Paragraph, Root, Text } from 'mdast'
+import type { Code, Link, Paragraph, Root, Text } from 'mdast'
 import { visit } from 'unist-util-visit'
 import {
   EMBED_DIRECTIVE_SENTINEL,
+  HTML_EMBED_CODE_LANGUAGE,
   UNSUPPORTED_ZENN_EMBED_NAMES,
 } from '../constants'
 
@@ -12,7 +13,8 @@ import {
  * 対象: UNSUPPORTED_ZENN_EMBED_NAMES に列挙された名前の `@[name](...)`
  *   記法。具体的には slideshare / speakerdeck / docswell / figma / blueprintue
  *   など、Qiita に公式相当のウィジェットが存在しないか、出しても崩れる
- *   埋め込み。
+ *   埋め込み。`html-embed` のコードブロックも対象にする。Qiita に出すと、
+ *   図ではなく HTML のコードが投稿される。
  *
  * 設計:
  *   - transformCard と同じく、remark-parse は `@[name](url)` を
@@ -60,8 +62,22 @@ function hasPrecedingSentinel(
 }
 
 /**
+ * Zenn と同じ規則で、コードブロックが html-embed かどうかを判定する。
+ *
+ * 大文字と小文字を区別せず、`html-embed:名前` と `diff html-embed` も含む。
+ */
+function isHtmlEmbed(code: Code): boolean {
+  const info = `${code.lang ?? ''} ${code.meta ?? ''}`
+  const [languages = ''] = info.split(':')
+  const language = languages
+    .split(' ')
+    .find((name) => name !== '' && name !== 'diff')
+  return language?.toLowerCase() === HTML_EMBED_CODE_LANGUAGE
+}
+
+/**
  * mdast を走査し、UNSUPPORTED_ZENN_EMBED_NAMES に該当する `@[name](url)` を
- * 見つけたら即座に throw する。
+ * 見つけたら即座に throw する。`html-embed` のコードブロックも同じ。
  *
  * 純関数契約: tree を in-place で変更しない。throw のみ。
  */
@@ -85,5 +101,16 @@ export function rejectUnsupportedZennSyntax(tree: Root): void {
         `${UNSUPPORTED_ZENN_SYNTAX_ERROR_PREFIX} @[${label}](${url}) at line ${line}`,
       )
     })
+  })
+
+  visit(tree, 'code', (code) => {
+    if (!isHtmlEmbed(code)) {
+      return
+    }
+    const line = code.position?.start.line ?? 'unknown'
+    throw new Error(
+      `${UNSUPPORTED_ZENN_SYNTAX_ERROR_PREFIX} ${HTML_EMBED_CODE_LANGUAGE} at line ${line} of the body. ` +
+        'Qiita では図として表示されません。原稿の qiita を false にするか、図を画像に置き換えてください。',
+    )
   })
 }
