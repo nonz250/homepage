@@ -40,6 +40,7 @@ import rehypeFootnoteLabel from './utils/markdown/rehypeFootnoteLabel'
 import rehypeAssertNoZennLeftovers from './utils/markdown/rehypeAssertNoZennLeftovers'
 import type { FetchOgpFn } from './utils/markdown/remarkZennCard'
 import type { OgpFailure } from './utils/ogp/fetchOgp'
+import { loadGitHubCode, type LoadGitHubCodeFn } from './utils/github/loadGitHubCode'
 import { fetchOgp } from './utils/ogp/fetchOgp'
 import { createNodeHttpClient } from './utils/ogp/httpClient.node'
 import { createFileSystemOgpCache } from './utils/ogp/ogpCache'
@@ -313,6 +314,14 @@ function buildFetchOgp(): FetchOgpFn {
     })
 }
 
+function buildLoadGitHubCode(): LoadGitHubCodeFn {
+  if (process.env.NO_NETWORK_FETCH === '1') {
+    return async () => ({ ok: false, reason: 'no_network_fetch' })
+  }
+  const client = createNodeHttpClient()
+  return (file) => loadGitHubCode(file, client)
+}
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   // SSG (prerender) を有効化するため、SSR を明示的に true に設定する。
@@ -350,8 +359,10 @@ export default defineNuxtConfig({
         //   2. `remark-zenn-container`: `:::message` / `:::details` を
         //      `zenn-*` MDC コンテナに昇格 / リネーム
         //   3. `remark-zenn-bare-url`:  URL だけの段落を `@[service](url)` と
-        //      同じ形に書き換える。`:::details` の中の段落を見つけるために
-        //      2 より後、書き換えた段落を渡すために `@[ ]` の処理より前に置く
+        //      同じ形に書き換える。GitHub のファイルの URL は、build 時に
+        //      中身を取得して `<zenn-embed-git-hub>` に変換する。
+        //      `:::details` の中の段落を見つけるために 2 より後、書き換えた
+        //      段落を渡すために `@[ ]` の処理より前に置く
         //   4. `remark-zenn-embed`:     `@[service](url)` を
         //      `zenn-embed-*` MDC コンテナに昇格 (URL 正規化 + バリデーション)
         //   5. `remark-zenn-card`:      `@[card](url)` を `zenn-embed-card` に
@@ -403,7 +414,9 @@ export default defineNuxtConfig({
           'remark-zenn-bare-url': {
             instance: remarkZennBareUrl,
             src: REMARK_ZENN_BARE_URL_PATH,
-            options: {},
+            options: {
+              loadGitHubCode: buildLoadGitHubCode(),
+            },
           },
           'remark-zenn-embed': {
             instance: remarkZennEmbed,

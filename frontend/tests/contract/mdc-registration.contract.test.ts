@@ -40,6 +40,7 @@ const EXPECTED_ZENN_COMPONENTS: readonly string[] = [
   'ZennEmbedGist.vue',
   'ZennCodeBlock.vue',
   'ZennHtmlEmbed.vue',
+  'ZennEmbedGitHub.vue',
 ] as const
 
 /**

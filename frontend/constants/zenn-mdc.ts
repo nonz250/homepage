@@ -16,6 +16,7 @@
  *   - `ZennEmbedCodeSandbox.vue`     ⇄ `zenn-embed-code-sandbox`
  *   - `ZennEmbedStackBlitz.vue`      ⇄ `zenn-embed-stack-blitz`
  *   - `ZennHtmlEmbed.vue`            ⇄ `zenn-html-embed`
+ *   - `ZennEmbedGitHub.vue`          ⇄ `zenn-embed-git-hub`
  *
  * 注意: `scule.kebabCase('ZennEmbedYouTube')` は `zenn-embed-you-tube` を返す
  * (連続大文字 `YT` が `Y`+`T` の単語境界として分割される) 仕様のため、
@@ -105,3 +106,8 @@ export const ZENN_EMBED_GIST_TAG = 'zenn-embed-gist'
  * ファイル名の付いたコードブロックを包む MDC コンポーネントのタグ名。
  */
 export const ZENN_CODE_BLOCK_TAG = 'zenn-code-block'
+
+/**
+ * GitHub のファイルの URL だけの段落を変換した先の MDC コンポーネントのタグ名。
+ */
+export const ZENN_EMBED_GITHUB_TAG = 'zenn-embed-git-hub'
