@@ -30,7 +30,7 @@
           <div class="triangle" />
           <div class="content">
             <anchor link="https://github.com/nonz250" :shine="false">
-              <font-awesome-icon :icon="['fab', 'github']" class="sns-icon github" />
+              <font-awesome-icon :icon="faGithub" class="sns-icon github" />
             </anchor>
           </div>
         </div>
@@ -43,6 +43,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import Anchor from "~/components/atoms/Anchor.vue";
 import {FontAwesomeIcon} from "@fortawesome/vue-fontawesome";
+import { faGithub } from "@fortawesome/free-brands-svg-icons";
 import {
   HEADER_SCROLL_CHECK_FPS,
   HEADER_SHRINK_THRESHOLD_PX,
