@@ -36,6 +36,7 @@ import {
   applyZennToQiitaPipeline,
   type PipelineOptions,
 } from './syntax/transforms'
+import { joinFootnoteContainerEnd } from './syntax/transforms/transformFootnoteContainerEnd'
 import { footnoteHandlers } from './syntax/transforms/transformInlineFootnote'
 import { stringifyImage } from './syntax/stringifyImage'
 import { detectSlugCollisions, type SlugEntry } from './slug'
@@ -132,6 +133,7 @@ function applyQiitaPipeline(
       emphasis: '_',
       strong: '*',
       handlers: { ...footnoteHandlers, image: stringifyImage },
+      join: [joinFootnoteContainerEnd],
     })
     .processSync(body)
   return String(processed)

@@ -3,6 +3,7 @@ import { transformBareUrl } from './transformBareUrl'
 import { transformCard } from './transformCard'
 import { transformDetails } from './transformDetails'
 import { transformDiffCode } from './transformDiffCode'
+import { transformFootnoteContainerEnd } from './transformFootnoteContainerEnd'
 import { transformImage, type TransformImageOptions } from './transformImage'
 import { transformImageSize } from './transformImageSize'
 import { transformInlineFootnote } from './transformInlineFootnote'
@@ -31,19 +32,22 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *   6. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
  *      transformMessage より後に置くのは message 系の重複 text を残さない
  *      ためだが、現段階では両者独立なので依存は弱い。
- *   7. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。記事の直下と、
+ *   7. transformFootnoteContainerEnd — `:::message` の最後に書いた脚注から、閉じる
+ *      `:::` を外に出す。`:::` が残ると脚注の内容が URL だけにならないため、
+ *      transformBareUrl の前に置く。
+ *   8. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。記事の直下と、
  *      `[^名前]: 内容` の脚注の直下の段落を対象にする。
  *      transformCard と transformDetails が作った段落も対象にするため両者の
  *      後、URL の中の `$` を書き換えられないように transformMath の前に置く。
- *   8. transformImage — image ノードの URL を raw.githubusercontent 化。
+ *   9. transformImage — image ノードの URL を raw.githubusercontent 化。
  *      画像ごとの commit SHA が必要なため options を取るバリアント。
- *   9. transformInlineFootnote — `^[内容]` を `[^名前]` と `[^名前]: 内容` の組に
+ *  10. transformInlineFootnote — `^[内容]` を `[^名前]` と `[^名前]: 内容` の組に
  *      する。`[^名前]: 内容` の先頭の `~~` も、`\` が付かないようにする。脚注の
  *      内容にある数式も変換するため、transformMath より前に置く。
- *  10. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
+ *  11. transformMath — インライン $expr$ → $`expr`$ を html ノード化。
  *      transformImage 前に走らせると、image 内の $ を誤検知する可能性が
  *      あるため image 系より後ろに置く。
- *  11. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
+ *  12. transformDiffCode — fenced code の言語指定を diff_js:fooBar.js 形式に。
  *      コードブロックは独立なので順序依存は弱いが、list の末尾で一括
  *      処理する。
  *
@@ -64,6 +68,7 @@ export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'transformMessage',
   'transformImageSize',
   'transformDetails',
+  'transformFootnoteContainerEnd',
   'transformBareUrl',
   'transformImage',
   'transformInlineFootnote',
@@ -106,6 +111,8 @@ export function buildTransformRegistry(
     transformMessage,
     transformImageSize,
     transformDetails,
+    transformFootnoteContainerEnd: (tree) =>
+      transformFootnoteContainerEnd(tree, options.source),
     transformBareUrl: (tree) => transformBareUrl(tree, options.source),
     transformImage: (tree) => transformImage(tree, options.image),
     transformInlineFootnote: (tree) => transformInlineFootnote(tree, options),

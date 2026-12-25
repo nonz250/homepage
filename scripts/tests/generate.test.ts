@@ -1225,12 +1225,63 @@ describe('[^名前] の組で書く脚注', () => {
     { label: '1 段落の脚注', content: '内容 です' },
     { label: '2 段落の脚注', content: '一段落目 です\n\n    二段落目 です' },
     { label: '箇条書きで終わる脚注', content: '内容 です\n\n    - 一 つ' },
+    { label: '引用で終わる脚注', content: '内容 です\n\n    > 引 用' },
+    {
+      label: '内容が URL だけの脚注',
+      content: 'https://example.com/a_b?x=1&y=2',
+    },
+    { label: '文の中のコードで終わる脚注', content: '内容 `a_b`' },
+    {
+      label: '中にメッセージのある脚注',
+      content: '内容 です\n\n    :::note info\n    中\n    :::',
+    },
   ]) {
-    it(`:::message の最後に${label}を書いても、メッセージが閉じる`, () => {
-      const toBody = (opener: string) =>
-        `${opener}\n本文[^1]\n\n[^1]: ${content}\n:::\n\n後の段落`
+    for (const { position, after } of [
+      { position: '空行を挟んで', after: '\n\n後の段落' },
+      { position: 'すぐ次の行に', after: '\n後の `a_b` です' },
+    ]) {
+      it(`:::message の最後に${label}を書き、${position}文を続けても、メッセージが閉じる`, () => {
+        const toBody = (opener: string) =>
+          `${opener}\n本文[^1]\n\n[^1]: ${content}\n:::${after}`
 
-      assert.equal(convertBody(toBody(':::message')), toBody(':::note info'))
+        assert.equal(convertBody(toBody(':::message')), toBody(':::note info'))
+      })
+    }
+  }
+
+  it(':::message を閉じる行の前にある、脚注の末尾の強制改行は消える', () => {
+    assert.equal(
+      convertBody(':::message\nあ[^1]\n\n[^1]: 内容 です  \n:::'),
+      ':::note info\nあ[^1]\n\n[^1]: 内容 です\n:::',
+    )
+  })
+
+  it('字下げした ::: でも、2 段落の脚注の後ろのメッセージが閉じる', () => {
+    assert.equal(
+      convertBody(':::message\nあ[^1]\n\n[^1]: 一 つ\n\n    二 つ\n   :::'),
+      ':::note info\nあ[^1]\n\n[^1]: 一 つ\n\n    二 つ\n:::',
+    )
+  })
+
+  it('引用の中の :::message の最後に脚注を書いても、メッセージが閉じる', () => {
+    const toBody = (opener: string) =>
+      `> ${opener}\n> あ[^1]\n>\n> [^1]: 一 つ\n>\n>     二 つ\n> :::`
+
+    assert.equal(convertBody(toBody(':::message')), toBody(':::note info'))
+  })
+
+  for (const { label, indent } of [
+    { label: '半角の空白 4 つ', indent: '    ' },
+    { label: 'タブ', indent: '\t' },
+  ]) {
+    it(`脚注の中に${label}の字下げで書いた :::message が、脚注の中で閉じる`, () => {
+      const toBody = (opener: string, contentIndent: string) =>
+        `あ[^1]\n\n[^1]: 内容 です\n\n${contentIndent}${opener}\n${contentIndent}中\n${contentIndent}:::\n\n後の段落`
+
+      assert.equal(
+        convertBody(toBody(':::message', indent)),
+        toBody(':::note info', '    '),
+      )
     })
   }
 
