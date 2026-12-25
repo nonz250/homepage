@@ -27,7 +27,7 @@ CONTENT_PREVIEW=1 npm --prefix frontend run dev
 | `articles/` | 原稿から作る Zenn 用の記事 | しない。GitHub Actions が生成するときに上書きする |
 | `public/` | 原稿から作る Qiita 用の記事 | しない。GitHub Actions が生成するときに上書きする |
 
-1. `site-articles/<slug>.md` を作ります。サイトの URL は `/articles/<slug>` になります。
+1. `site-articles/<slug>.md` を作ります。サイトの URL は `/articles/<slug>` になります。本文は [Zenn の記法](https://zenn.dev/zenn/articles/markdown-guide)で書きます。
 2. `CONTENT_PREVIEW=1` を付けて起動したサイトで表示を確認し、`published` を `true` にします。
 3. 原稿と画像だけをコミットし、main への PR を作ります。更新される Qiita の記事の一覧が、GitHub Actions の「Test」の実行結果のページに出ます。
 4. PR を main にマージします。
