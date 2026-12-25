@@ -17,6 +17,7 @@ import remarkZennEmbed, {
 } from '../../../utils/markdown/remarkZennEmbed'
 import remarkZennTweet from '../../../utils/markdown/remarkZennTweet'
 import remarkZennGist from '../../../utils/markdown/remarkZennGist'
+import remarkLineBreak from '../../../utils/markdown/remarkLineBreak'
 import rehypeAssertNoZennLeftovers, {
   UNSUPPORTED_ZENN_SYNTAX_ERROR_PREFIX,
 } from '../../../utils/markdown/rehypeAssertNoZennLeftovers'
@@ -55,6 +56,7 @@ function buildPipeline() {
     .use(remarkZennGist)
     .use(remarkZennImage)
     .use(remarkMath)
+    .use(remarkLineBreak)
     .use(remarkRehype)
     .use(rehypeKatex)
     .use(rehypeAssertNoZennLeftovers)
