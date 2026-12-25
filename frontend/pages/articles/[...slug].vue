@@ -500,6 +500,12 @@ useHead({
     padding: typography.$article-table-cell-padding;
     border-bottom: size.$rule-width solid color.$rule;
     vertical-align: top;
+  }
+
+  // 列の位置は align 属性で出力される。属性より CSS が優先されるので、
+  // すべてのセルには text-align を付けない。
+  :deep(th:not([align])),
+  :deep(td:not([align])) {
     text-align: left;
   }
 
