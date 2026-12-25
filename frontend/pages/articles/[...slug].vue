@@ -357,6 +357,12 @@ useHead({
     color: color.$black;
   }
 
+  // 見出しと同じく、スクロール中に出る折り目に、移った先が隠れないようにする。
+  :deep([data-footnote-ref]),
+  :deep(.footnotes li) {
+    scroll-margin-top: max(var(--header-height), #{size.$scrolling-fold});
+  }
+
   :deep([data-footnote-ref]) {
     padding: 0 typography.$article-footnote-ref-padding;
     font-size: typography.$article-footnote-ref-font-size;
