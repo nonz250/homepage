@@ -1343,6 +1343,18 @@ describe('[^名前] の組で書く脚注', () => {
     )
   })
 
+  it('閉じる ::: のすぐ次の行に書いた @[card] が、URL だけの段落になる', () => {
+    const body = convertBody(
+      ':::message\nあ[^1]\n\n[^1]: 内容 です\n:::\n@[card](https://example.com/a_b)',
+    )
+
+    // 続けて並ぶ空行の数は、表示に影響しない。
+    assert.equal(
+      body.replaceAll(/\n{2,}/g, '\n\n'),
+      ':::note info\nあ[^1]\n\n[^1]: 内容 です\n:::\n\nhttps://example.com/a_b',
+    )
+  })
+
   function convertBodyWithImage(toBody: (url: string) => string): {
     body: string
     imageUrl: string
@@ -1382,6 +1394,18 @@ describe('[^名前] の組で書く脚注', () => {
     assert.equal(
       body,
       `あ[^1]\n\n[^1]: 図 <span><img src="${imageUrl}" alt="a b" width="250"></span> です`,
+    )
+  })
+
+  it(':::message の最後に、幅を指定した画像で終わる 2 段落の脚注を書いても、メッセージが閉じる', () => {
+    const { body, imageUrl } = convertBodyWithImage(
+      (url) =>
+        `:::message\nあ[^1]\n\n[^1]: 一 つ\n\n    図 ![a](${url} =250x)\n:::`,
+    )
+
+    assert.equal(
+      body,
+      `:::note info\nあ[^1]\n\n[^1]: 一 つ\n\n    図 <span><img src="${imageUrl}" alt="a" width="250"></span>\n:::`,
     )
   })
 })

@@ -22,20 +22,21 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
  *   2. rejectUnconvertibleInlineFootnote — Qiita の脚注に変換できない `^[内容]`
  *      を throw する。原稿の中の位置を使うため、ノードを作り直す transform より
  *      先に置く。
- *   3. transformCard — `@[service](url)` を裸 URL + 空行に置換。
+ *   3. transformFootnoteContainerEnd — `:::message` の最後に書いた脚注から、閉じる
+ *      `:::` を外に出す。ノードの位置から原稿の行を読むため、位置の無いノードを
+ *      作る transform より先に置く。transformCard は記事の直下の段落だけを対象に
+ *      するので、`:::` の後ろの `@[card]` を外に出すためにも先に置く。
+ *   4. transformCard — `@[service](url)` を裸 URL + 空行に置換。
  *      これより後の transforms が link / text を前提に走るため、embed を
  *      先に potrait-free 化しておく。
- *   4. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
- *   5. transformImageSize — `![](/images/... =250x)` の text を image ノードに
+ *   5. transformMessage — `:::message` → `:::note info/warn`。text 置換のみ。
+ *   6. transformImageSize — `![](/images/... =250x)` の text を image ノードに
  *      変える。transformDetails より後に置くと、トグルの中の幅の指定が文字の
  *      まま投稿される。前に置けば、トグルの中の普通の画像と同じく、公開前の
  *      検査 `scripts/grep-forbidden-patterns.sh` で失敗する。
- *   6. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
+ *   7. transformDetails — `:::details title\n...\n:::` → `<details>` 展開。
  *      transformMessage より後に置くのは message 系の重複 text を残さない
  *      ためだが、現段階では両者独立なので依存は弱い。
- *   7. transformFootnoteContainerEnd — `:::message` の最後に書いた脚注から、閉じる
- *      `:::` を外に出す。`:::` が残ると脚注の内容が URL だけにならないため、
- *      transformBareUrl の前に置く。
  *   8. transformBareUrl — URL だけの段落を原稿の文字のまま出力する。記事の直下と、
  *      `[^名前]: 内容` の脚注の直下の段落を対象にする。
  *      transformCard と transformDetails が作った段落も対象にするため両者の
@@ -68,11 +69,11 @@ import { rejectUnsupportedZennSyntax } from '../rejectUnsupportedZennSyntax'
 export const ZENN_TO_QIITA_TRANSFORM_NAMES = [
   'rejectUnsupportedZennSyntax',
   'rejectUnconvertibleInlineFootnote',
+  'transformFootnoteContainerEnd',
   'transformCard',
   'transformMessage',
   'transformImageSize',
   'transformDetails',
-  'transformFootnoteContainerEnd',
   'transformBareUrl',
   'transformImage',
   'transformInlineFootnote',
@@ -112,12 +113,12 @@ export function buildTransformRegistry(
     rejectUnsupportedZennSyntax,
     rejectUnconvertibleInlineFootnote: (tree) =>
       rejectUnconvertibleInlineFootnote(tree, options),
+    transformFootnoteContainerEnd: (tree) =>
+      transformFootnoteContainerEnd(tree, options.source),
     transformCard,
     transformMessage,
     transformImageSize,
     transformDetails,
-    transformFootnoteContainerEnd: (tree) =>
-      transformFootnoteContainerEnd(tree, options.source),
     transformBareUrl: (tree) => transformBareUrl(tree, options.source),
     transformImage: (tree) => transformImage(tree, options.image),
     transformInlineFootnote: (tree) => transformInlineFootnote(tree, options),

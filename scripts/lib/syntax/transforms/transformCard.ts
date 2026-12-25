@@ -169,9 +169,12 @@ export function transformCard(tree: Root): void {
       continue
     }
     const segments = splitParagraphByEmbed(child)
-    for (const seg of segments) {
-      rewritten.push(seg)
+    const [first] = segments
+    if (first !== undefined && child.data !== undefined) {
+      // transformFootnoteContainerEnd が付けた印を引き継ぐ。
+      first.data = child.data
     }
+    rewritten.push(...segments)
   }
   tree.children = rewritten
 }
