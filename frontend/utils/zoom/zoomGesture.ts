@@ -30,6 +30,7 @@ export const INITIAL_TRANSFORM: ZoomTransform = {
 
 // 2 本の指が同じ位置に置かれても、0 で割らないようにする。
 const MIN_FINGER_DISTANCE_PX = 1
+const NO_SPREAD = 1
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max)
@@ -96,7 +97,7 @@ export function moveByFingers(
     fromSecond && toSecond
       ? distanceBetween(toFirst, toSecond) /
         Math.max(distanceBetween(fromFirst, fromSecond), MIN_FINGER_DISTANCE_PX)
-      : 1
+      : NO_SPREAD
   const scale = clamp(start.scale * spread, MIN_ZOOM_SCALE, MAX_ZOOM_SCALE)
   const zoomed = scale / start.scale
   const origin = midpointOf(from)
