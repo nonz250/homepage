@@ -1,100 +1,90 @@
 <template>
-  <nav v-if="headings.length > 0" aria-label="目次" class="v-ArticleToc">
-    <p class="toc-title">目次</p>
-    <ul class="toc-list">
-      <li
-        v-for="heading in headings"
-        :key="heading.id"
-        :class="`depth-${heading.depth}`"
-        class="toc-item"
-      >
-        <a :href="`#${heading.id}`" class="toc-link">{{ heading.text }}</a>
-      </li>
-    </ul>
+  <nav aria-label="目次" class="v-ArticleToc">
+    <details>
+      <summary class="toc-title">目次</summary>
+      <ul class="toc-list">
+        <li v-for="heading in headings" :key="heading.id">
+          <a
+            :href="`#${heading.id}`"
+            class="toc-link"
+            :class="`depth-${heading.depth}`"
+          >{{ heading.text }}</a>
+        </li>
+      </ul>
+    </details>
   </nav>
 </template>
 
 <script setup lang="ts">
 /**
- * 記事詳細ページ用の目次 (TOC) コンポーネント。
+ * 紙の右側に目次を置けない幅の画面で、本文の前に置く閉じた目次。
  *
- * Phase 1 では `@nuxtjs/mdc` が生成する `body.toc.links` を平坦化した
- * 配列を props として受け取る想定。ネスト表現はスタイル (インデント) で
- * 擬似的に表現する方針とし、Phase 2 で本格的なツリー描画を検討する。
- *
- * props 型を定義しておくことで、データソース側 (詳細ページ) から
- * どんな shape を渡せばよいかが明確になる。
+ * 右側の目次は `ArticleTocSide` が表示する。画面の幅を JavaScript で調べて
+ * 出し分けると、ビルドした HTML と食い違って hydration の不一致が出るので、
+ * 両方を HTML に出し、CSS で片方を隠す。
  */
+import type { FlatTocHeading } from '~/utils/article/flattenTocLinks'
 
-/** TOC の 1 項目 */
-export interface TocHeading {
-  readonly id: string
-  readonly text: string
-  /** h2〜h6 に対応する 2〜6 の整数 */
-  readonly depth: number
-}
-
-withDefaults(
-  defineProps<{
-    headings?: TocHeading[]
-  }>(),
-  {
-    headings: () => [],
-  },
-)
+defineProps<{
+  headings: readonly FlatTocHeading[]
+}>()
 </script>
 
 <style scoped lang="scss">
 @use "assets/scss/color";
 @use "assets/scss/size";
 
+$font-size: 0.875rem;
+$line-height: 1.6;
+$title-padding: 10px;
+$link-padding: 5px;
+$nested-indent: 16px;
+
 .v-ArticleToc {
-  padding: 0.125rem 0 0.125rem 1rem;
-  border-left: size.$toc-line-width solid color.$black;
+  border-top: size.$rule-width solid color.$rule;
+  border-bottom: size.$rule-width solid color.$rule;
+  font-size: $font-size;
+  line-height: $line-height;
+
+  @media print, screen and (min-width: size.$breakpoint-paper-side) {
+    display: none;
+  }
 }
 
 .toc-title {
-  margin: 0 0 0.5rem 0;
-  font-size: 0.95rem;
+  padding: $title-padding 0;
   font-weight: bold;
   color: color.$black;
+  cursor: pointer;
 }
 
 .toc-list {
   margin: 0;
-  padding: 0;
+  padding: 0 0 $title-padding;
   list-style: none;
 }
 
-.toc-item {
-  margin: 0.2rem 0;
-
-  // h2 はインデントなし、h3 以降は深さ分インデントする。
-  &.depth-3 {
-    padding-left: 1rem;
-  }
-
-  &.depth-4 {
-    padding-left: 2rem;
-  }
-
-  &.depth-5 {
-    padding-left: 3rem;
-  }
-
-  &.depth-6 {
-    padding-left: 4rem;
-  }
-}
-
 .toc-link {
+  display: block;
+  padding: $link-padding 0;
   color: color.$lnk-black;
-  font-size: 0.9rem;
   text-decoration: none;
   overflow-wrap: anywhere;
 
+  &.depth-3 {
+    padding-left: $nested-indent;
+  }
+
   &:hover {
-    text-decoration: underline;
+    color: color.$lab-blue;
+  }
+}
+
+.toc-title,
+.toc-link {
+  &:focus-visible {
+    outline: size.$focus-outline-width solid color.$lab-blue;
+    outline-offset: size.$focus-outline-offset;
   }
 }
 </style>
