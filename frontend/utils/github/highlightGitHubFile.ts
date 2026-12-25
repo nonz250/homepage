@@ -1,6 +1,7 @@
 import type { Element, ElementContent } from 'hast'
 import { bundledLanguages, codeToHast } from 'shiki'
 import { CODE_THEME } from '../../constants/codeTheme'
+import { GITHUB_FILE_LANGUAGES } from '../../constants/githubFile'
 import type { GitHubFile } from './parseGitHubFileUrl'
 
 const PLAIN_TEXT_LANGUAGE = 'text'
@@ -39,7 +40,10 @@ export async function highlightGitHubFile(
 /** `Dockerfile` のように拡張子の無いファイルは、名前全体で言語を探す。 */
 function selectLanguage(filename: string): string {
   const name = filename.slice(filename.lastIndexOf('.') + 1).toLowerCase()
-  return Object.hasOwn(bundledLanguages, name) ? name : PLAIN_TEXT_LANGUAGE
+  const language = GITHUB_FILE_LANGUAGES.get(name) ?? name
+  return Object.hasOwn(bundledLanguages, language)
+    ? language
+    : PLAIN_TEXT_LANGUAGE
 }
 
 function listLines(nodes: readonly ElementContent[]): Element[] {

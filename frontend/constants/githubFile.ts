@@ -11,3 +11,21 @@ export const GITHUB_FILE_TIMEOUT_MS = 5000
 
 /** たどると、接続先を `GITHUB_RAW_ORIGIN` だけに限れなくなる。 */
 export const GITHUB_FILE_MAX_REDIRECTS = 0
+
+/**
+ * Shiki の言語名と違う拡張子とファイル名。小文字で書く。
+ *
+ * 記事で使いそうなものだけを入れる。無いものは色が付かないだけで、表示はできる。
+ */
+export const GITHUB_FILE_LANGUAGES: ReadonlyMap<string, string> = new Map([
+  ['h', 'c'],
+  ['hpp', 'cpp'],
+  ['cc', 'cpp'],
+  ['pl', 'perl'],
+  ['ex', 'elixir'],
+  ['exs', 'elixir'],
+  ['svg', 'xml'],
+  ['pyi', 'python'],
+  ['patch', 'diff'],
+  ['gemfile', 'ruby'],
+])

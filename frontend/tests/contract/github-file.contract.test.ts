@@ -284,6 +284,39 @@ describe('GitHub file contract', () => {
       expect(dockerfile).not.toEqual(plain)
     })
 
+    it.each([
+      ['a.h', 'a.c', 'int a = 1;'],
+      ['a.H', 'a.c', 'int a = 1;'],
+      ['a.test.h', 'a.c', 'int a = 1;'],
+      ['a.hpp', 'a.cpp', 'class A {};'],
+      ['a.cc', 'a.cpp', 'class A {};'],
+      ['a.pl', 'a.perl', 'my $a = 1;'],
+      ['a.ex', 'a.elixir', 'def a, do: 1'],
+      ['a.exs', 'a.elixir', 'def a, do: 1'],
+      ['a.svg', 'a.xml', '<svg width="1" />'],
+      ['a.pyi', 'a.py', 'def a() -> int: ...'],
+      ['a.patch', 'a.diff', '+a'],
+      ['Gemfile', 'a.rb', "gem 'a'"],
+    ])('of %s is colored in the same way as %s', async (filename, same, body) => {
+      const [code, expected, plain] = await Promise.all([
+        loadCode(body, { filename }),
+        loadCode(body, { filename: same }),
+        loadCode(body),
+      ])
+
+      expect(code).toEqual(expected)
+      expect(code).not.toEqual(plain)
+    })
+
+    it.each(['a.unknown', 'LICENSE', 'Gemfile.lock', 'a.h.unknown'])(
+      'of %s, whose language is not known, is shown without colors',
+      async (filename) => {
+        const body = 'int a = 1;'
+
+        expect(await loadCode(body, { filename })).toEqual(await loadCode(body))
+      },
+    )
+
     it('keeps the color of a line in the middle of a comment', async () => {
       const file = { filename: 'a.js' }
       const [whole, part] = await Promise.all([
