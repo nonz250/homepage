@@ -91,6 +91,7 @@ withDefaults(
   color: color.$lnk-black;
   font-size: 0.9rem;
   text-decoration: none;
+  overflow-wrap: anywhere;
 
   &:hover {
     text-decoration: underline;

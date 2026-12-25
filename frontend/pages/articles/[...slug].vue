@@ -19,7 +19,6 @@ import { useContentPreview } from '~/composables/useContentPreview'
 import {
   flattenTocLinks,
   type FlatTocHeading,
-  type TocLink,
 } from '~/utils/article/flattenTocLinks'
 import { normalizeMetaContent } from '~/utils/seo/normalizeMetaContent'
 import { buildArticleSeoMeta } from '~/utils/seo/buildArticleSeoMeta'
@@ -36,14 +35,6 @@ const slug = Array.isArray(slugParam)
   : String(slugParam)
 
 const preview = useContentPreview()
-// 本文 (body) と TOC は queryCollection から直接取得する。
-// 型安全性より Phase 1 の YAGNI を優先し、必要最小限のプロパティだけ
-// 型注釈で拾う形とする。
-type ArticleContent = {
-  body?: unknown
-  toc?: { links?: TocLink[] }
-  description?: string
-} & Record<string, unknown>
 
 // 直接 await すると、開発中に原稿を保存しても Nuxt Content が呼ぶ
 // refreshNuxtData の対象にならず、表示が更新されない。
@@ -57,7 +48,7 @@ const { data, error } = await useAsyncData(`article:${slug}`, async () => {
   if (article === null || content === null) {
     return null
   }
-  return { article, content: content as unknown as ArticleContent }
+  return { article, content }
 })
 
 if (error.value) {
@@ -78,7 +69,7 @@ const article = computed(() => data.value?.article ?? null)
 const articleContent = computed(() => data.value?.content ?? null)
 
 const tocHeadings = computed<FlatTocHeading[]>(() =>
-  flattenTocLinks(articleContent.value?.toc?.links),
+  flattenTocLinks(articleContent.value?.body.toc?.links),
 )
 const isDraft = computed(() => preview && article.value?.published === false)
 const title = computed(() => article.value?.title ?? NOT_FOUND_MESSAGE)
@@ -153,7 +144,8 @@ useHead({
   color: color.$black;
 
   // Markdown ヘディング (h1〜h6) の共通設定。
-  // ID アンカーで遷移した際、固定ヘッダの下に隠れないよう scroll-margin-top を確保する。
+  // scroll-margin-top は、ヘッダーの高さだけでは足りない。スクロールすると
+  // ヘッダーの代わりに出る折り目のほうが、縦に長い。
   :deep(h1),
   :deep(h2),
   :deep(h3),
@@ -164,7 +156,7 @@ useHead({
     line-height: typography.$article-heading-line-height;
     font-weight: bold;
     color: color.$black;
-    scroll-margin-top: var(--header-height);
+    scroll-margin-top: max(var(--header-height), #{size.$scrolling-fold});
   }
 
   // MDC (`@nuxt/content` v3) は h2〜h6 内側に `<a href="#id">` を自動挿入し、

@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import type { ArticlesCollectionItem } from '@nuxt/content'
+import { parseMarkdown } from '@nuxtjs/mdc/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   computed,
@@ -30,14 +32,22 @@ const BASE_URL = 'https://example.com'
 const UNAVAILABLE_MESSAGE =
   'この記事は、公開されていないか削除されたため表示できません。'
 
-const PUBLISHED = {
-  article: toArticle({
-    stem: ARTICLE_SLUG,
-    title: ARTICLE_TITLE,
-    published: true,
-  }),
-  content: {},
+// 目次のデータは手で書かない。実際の記事の形とずれても気づけない。
+async function publish(markdown: string) {
+  const { toc } = await parseMarkdown(markdown)
+  return {
+    article: toArticle({
+      stem: ARTICLE_SLUG,
+      title: ARTICLE_TITLE,
+      published: true,
+    }),
+    content: {
+      body: { type: 'minimark', value: [], toc },
+    } satisfies Pick<ArticlesCollectionItem, 'body'>,
+  }
 }
+
+const PUBLISHED = await publish(ARTICLE_BODY)
 
 type PageData = typeof PUBLISHED | null
 
@@ -65,12 +75,20 @@ describe('article page contract', () => {
       )
       .map(({ content }) => content)
 
-  async function openThenRefresh(...refreshed: PageData[]): Promise<void> {
-    data.value = PUBLISHED
+  const tocNav = () => host.querySelector('nav[aria-label="目次"]')
+
+  const tocLinks = () => [...(tocNav()?.querySelectorAll('a') ?? [])]
+
+  async function openArticle(opened: typeof PUBLISHED): Promise<void> {
+    data.value = opened
     app = createApp({ render: () => h(Suspense, null, [h(ArticlePage)]) })
     app.component('ContentRenderer', { render: () => h('p', ARTICLE_BODY) })
     app.mount(host)
     await vi.waitFor(() => expect(host.textContent).toContain(ARTICLE_BODY))
+  }
+
+  async function openThenRefresh(...refreshed: PageData[]): Promise<void> {
+    await openArticle(PUBLISHED)
     for (const next of refreshed) {
       data.value = next
       await nextTick()
@@ -133,4 +151,36 @@ describe('article page contract', () => {
     expect(host.textContent).not.toContain(UNAVAILABLE_MESSAGE)
     expect(pageTitle()).toBe(`${ARTICLE_TITLE} - Nozomi Hosaka`)
   })
+
+  it('lists the headings in the table of contents in the order of the article', async () => {
+    await openArticle(await publish('## はじめに\n\n### 準備\n\n## おわりに'))
+
+    expect(tocLinks().map((link) => link.textContent)).toEqual([
+      'はじめに',
+      '準備',
+      'おわりに',
+    ])
+  })
+
+  it('links headings with the same text to different places', async () => {
+    await openArticle(await publish('## まとめ\n\n## まとめ'))
+
+    expect(tocLinks().map((link) => link.getAttribute('href'))).toEqual([
+      '#まとめ',
+      '#まとめ-1',
+    ])
+  })
+
+  it.each([
+    { content: 'no headings', markdown: ARTICLE_BODY },
+    { content: 'only an h4 heading', markdown: '#### 補足' },
+  ])(
+    'shows the article without a table of contents when it has $content',
+    async ({ markdown }) => {
+      await openArticle(await publish(markdown))
+
+      expect(tocNav()).toBeNull()
+      expect(host.textContent).toContain(ARTICLE_BODY)
+    },
+  )
 })
