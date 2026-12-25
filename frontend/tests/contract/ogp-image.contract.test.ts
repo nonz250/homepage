@@ -69,6 +69,8 @@ const PUNCTUATION_AFTER_FULL_LINE_TITLE = `${'あ'.repeat(
 const BRACKET_AT_LINE_END_TITLE = `${'W'.repeat(
   WIDE_LETTERS_PER_LINE,
 )}(${WIDE_WORD_TITLE}`.slice(0, ARTICLE_TITLE_MAX_LENGTH)
+const FULLWIDTH_LINE = 'あ'.repeat(FULLWIDTH_CHARS_PER_LINE)
+const COLON_AT_LINE_START_TITLE = `${FULLWIDTH_LINE}:${FULLWIDTH_LINE}${FULLWIDTH_LINE}${FULLWIDTH_LINE}${FULLWIDTH_LINE}`
 const SHORT_TITLE = '短い題名'
 const PUBLISHED_TITLE =
   '育成論はAIと並走する時代へ。ポケモンバトルアドバイザー「ai-rotom」を作ってみた'
@@ -173,6 +175,8 @@ describe('ogp image contract', () => {
     { mark: '!', title: 'TypeScriptで型安全に書く!', emoji: undefined },
     { mark: '?', title: 'TypeScriptで型安全に書く?', emoji: undefined },
     { mark: ')', title: '個人サイトを作った方法(前編)', emoji: undefined },
+    { mark: ':', title: '個人サイトを作り直した話:前編', emoji: EMOJI },
+    { mark: ',', title: '個人サイトを作り直した話,前編', emoji: EMOJI },
   ])('does not start a line with $mark in $title', async ({ mark, title, emoji }) => {
     const { texts } = await layOut(toInput(title, emoji))
 
@@ -197,6 +201,22 @@ describe('ogp image contract', () => {
     expect(texts).toEqual(lines)
   })
 
+  it.each([
+    { mark: ':', lines: ['個人サイトを作り直した話:', 'TypeScript移行'] },
+    { mark: ',', lines: ['個人サイトを作り直した話,', 'TypeScript移行'] },
+  ])('breaks after $mark that follows a full-width character', async ({ lines }) => {
+    const { texts } = await layOut(toInput(lines.join(''), EMOJI))
+
+    expect(texts).toEqual(lines)
+  })
+
+  it('draws all characters when a colon starts a line even at the smallest size', async () => {
+    const { texts } = await layOut(toInput(COLON_AT_LINE_START_TITLE, EMOJI))
+
+    expect(texts.some((text) => text.startsWith(':'))).toBe(true)
+    expect(texts.join('')).toBe(COLON_AT_LINE_START_TITLE)
+  })
+
   it('draws all characters when a bracket ends a line even at the smallest size', async () => {
     const { texts } = await layOut(toInput(BRACKET_AT_LINE_END_TITLE, EMOJI))
 
@@ -214,6 +234,16 @@ describe('ogp image contract', () => {
       name: 'a half-width bracket and the comma after it',
       title: 'サイトを作り直した(v22),続編',
       lines: ['サイトを作り直した', '(v22),続編'],
+    },
+    {
+      name: 'a word that starts with a colon',
+      title: '疑似クラスの使い方まとめ :has()',
+      lines: ['疑似クラスの使い方まとめ:has()'],
+    },
+    {
+      name: 'a word that starts with a colon right after a full-width character',
+      title: '親要素を選べるCSSの:has()を使う',
+      lines: ['親要素を選べるCSSの:has()', 'を使う'],
     },
   ])('does not break inside $name', async ({ title, lines }) => {
     const { texts } = await layOut(toInput(title, EMOJI))

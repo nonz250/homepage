@@ -17,6 +17,7 @@
  *   - `「『（[【(` の直前。ただし `useEffect()` のような語を分けないため、
  *     前後がどちらも半角の `[` と `(` の直前では切らない
  *   - `」』）]】` の直後
+ *   - 全角の直後にある `:` と `,` の直後。ただし `:has()` のような語は切らない
  *   - 半角スペース (atom には含めず純粋な区切りとして消費)
  *   - 全角 ↔ 半角 (CJK ↔ ASCII) の境界
  *
@@ -26,7 +27,7 @@
  *   - CJK 連続 (約物以外) は 1 atom
  *   - 開き括弧と直後の文字 (開き括弧だけが行末に残るのを防ぐ)
  *
- * 行頭禁則: 「`」』）]】、。！？・…ー)!?`」 が行頭に来るサイズは採用せず、次に
+ * 行頭禁則: 「`」』）]】、。！？・…ー)!?:,`」 が行頭に来るサイズは採用せず、次に
  * 小さいサイズを試す。最小サイズでは行頭に来ることを許す。前の行末に
  * ぶら下げないのは、利用可能幅を超えて紙からはみ出すため。
  *
@@ -68,7 +69,7 @@ const FULLWIDTH_WIDTH_RATIO = 1.0
 const ELLIPSIS_CHAR = '…'
 
 /** 行頭禁則対象 */
-const FORBIDDEN_LINE_START_CHARS = '」』）]】、。！？・…ー)!?'
+const FORBIDDEN_LINE_START_CHARS = '」』）]】、。！？・…ー)!?:,'
 
 /** atom 分割の break-after 集合 (この文字の直後で切れる) */
 const BREAK_AFTER_CHARS = '。、！？'
@@ -78,6 +79,14 @@ const BREAK_BEFORE_CHARS = '「『（[【('
 
 /** atom 分割の break-after 集合 (閉じ括弧。閉じた直後で切れる) */
 const CLOSING_BRACKET_CHARS = '」』）]】'
+
+/**
+ * 全角の直後にあるときだけ、直後で切れる半角の記号。
+ *
+ * 英小文字と `:` が続く `:` を外すのは、`:has()` や `::before` のような語を
+ * 分けないため。
+ */
+const SEPARATOR_PATTERN = /^(?:,|:(?![a-z:]))/
 
 /** 半角スペース。atom には含めず区切りとして消費する */
 const SPACE_CHAR = ' '
@@ -209,7 +218,16 @@ function splitIntoAtoms(text: string): string[] {
     buf += ch
     bufKind = kind
 
-    if (BREAK_AFTER_CHARS.includes(ch) || CLOSING_BRACKET_CHARS.includes(ch)) {
+    const prev = codepoints[i - 1]
+    const isSeparator =
+      SEPARATOR_PATTERN.test(ch + (next ?? '')) &&
+      prev !== undefined &&
+      classifyChar(prev) === 'cjk'
+    if (
+      BREAK_AFTER_CHARS.includes(ch) ||
+      CLOSING_BRACKET_CHARS.includes(ch) ||
+      isSeparator
+    ) {
       flush()
     }
   }
