@@ -35,6 +35,12 @@ const QUOTE_PREFIX_PATTERN = /^[ \t]*>?[ \t]*/
 const QUOTED_LINE_PATTERN = /^(?<indent> {0,3})>(?<separator>[ \t]?)(?<text>.*)$/
 const CONTAINER_LINE_PATTERN = /^ {0,3}:{3,}[ \t]*(?<name>[^\s:].*)?$/
 
+/** 文のすぐ下の行に書くと、段落の続きとして読まれる書き方 */
+const UNREADABLE_BELOW_TEXT_PATTERN =
+  /^(?: {4}| {0,3}\t| {0,3}(?!0*1[.)])\d{1,9}[.)][ \t]| {0,3}\[[^\]]+\]:)/
+
+const NON_BLANK_PATTERN = /\S/
+const HTML_COMMENT_START = '<!--'
 const TAB = '\t'
 const SPACE = ' '
 const TAB_SIZE = 4
@@ -42,6 +48,7 @@ const QUOTE_MARKER_SIZE = 1
 const SEPARATOR_SIZE = 1
 const FIRST_LINE_NUMBER = 1
 const FIRST_COLUMN = 1
+const NEXT_LINE_STEP = 1
 
 /**
  * 囲みとして書かれた引用を、原稿の順に返す。`[!NOTE]` で始まるのに囲みに
@@ -86,6 +93,11 @@ export function findGithubAlerts(
     const lines = readContentLines(node, marker.lineNumber, sourceLines)
     if (lines.length === 0) {
       fail('[!NOTE] などの囲みに内容がありません。次の行に「> 」を付けて書きます。')
+    }
+    if (isUnreadableBelowMarker(marker, lines)) {
+      fail(
+        '[!NOTE] などの種類のすぐ下の行に、1 以外で始まる番号付きの箇条書き、字下げのコード、リンクの定義は書けません。種類の行の下に「>」だけの行を入れます。',
+      )
     }
     alerts.push({ kind: marker.kind, blockquote: node, lines })
   })
@@ -147,6 +159,22 @@ function readMarker(
 }
 
 /**
+ * そのまま変換すると、サイトと Qiita では文になり、`[!NOTE]` の行が `:::message` に
+ * 変わる Zenn では箇条書きやコードブロックになる。
+ */
+function isUnreadableBelowMarker(
+  { block, lineNumber }: Marker,
+  [first]: readonly GithubAlertLine[],
+): boolean {
+  const continuesBelowMarker = block.position?.end.line !== lineNumber
+  return (
+    continuesBelowMarker &&
+    first !== undefined &&
+    UNREADABLE_BELOW_TEXT_PATTERN.test(first.text)
+  )
+}
+
+/**
  * 構文木の親だけでは判定できない。生成のパーサーは `:::` を知らず、`:::details` の
  * 中の引用も記事の直下にあるように読むため。
  */
@@ -155,30 +183,57 @@ function isInsideContainer(
   sourceLines: readonly string[],
   lineNumber: number,
 ): boolean {
-  const literalLines = collectLiteralLines(tree)
-  let depth = 0
+  const ignoredLines = collectIgnoredLines(tree, sourceLines)
+  const openContainers: string[] = []
   for (const [index, line] of sourceLines.slice(0, lineNumber).entries()) {
     const container = line.match(CONTAINER_LINE_PATTERN)
-    if (container === null || literalLines.has(index + FIRST_LINE_NUMBER)) {
+    if (container === null || ignoredLines.has(index + FIRST_LINE_NUMBER)) {
       continue
     }
-    depth =
-      container.groups?.name === undefined ? Math.max(depth - 1, 0) : depth + 1
+    if (container.groups?.name === undefined) {
+      openContainers.pop()
+    } else {
+      openContainers.push(line)
+    }
   }
-  return depth > 0
+  return openContainers.length > 0
 }
 
-function collectLiteralLines(tree: Root): ReadonlySet<number> {
-  const lines = new Set<number>()
-  walk(tree, ({ type, position }) => {
-    if ((type !== 'code' && type !== 'html') || position === undefined) {
+/** `:::` があっても、記事の直下の記法の開始や終わりにはならない行を集める。 */
+function collectIgnoredLines(
+  tree: Root,
+  sourceLines: readonly string[],
+): ReadonlySet<number> {
+  const ignoredLines = new Set<number>()
+  walk(tree, (node) => {
+    const { start, end } = node.position ?? {}
+    if (start === undefined || end === undefined) {
       return
     }
-    for (let line = position.start.line; line <= position.end.line; line += 1) {
-      lines.add(line)
+    for (let lineNumber = start.line; lineNumber <= end.line; lineNumber += NEXT_LINE_STEP) {
+      const line = sourceLines[lineNumber - FIRST_LINE_NUMBER] ?? ''
+      if (isIgnoredLine(node, line, start)) {
+        ignoredLines.add(lineNumber)
+      }
     }
   })
-  return lines
+  return ignoredLines
+}
+
+function isIgnoredLine(node: Nodes, line: string, start: Point): boolean {
+  if (node.type === 'code') {
+    return true
+  }
+  if (node.type === 'html') {
+    // HTML のすぐ下に書いた閉じる `:::` は無視しない。生成のパーサーは、空行までの
+    // 行をすべて HTML に含める。
+    return (
+      node.value.startsWith(HTML_COMMENT_START) ||
+      line.match(CONTAINER_LINE_PATTERN)?.groups?.name !== undefined
+    )
+  }
+  // 項目のすぐ下に字下げせずに書いた `:::` は、記事の直下の記法を閉じる。
+  return node.type === 'list' && line.search(NON_BLANK_PATTERN) > start.column - FIRST_COLUMN
 }
 
 function readContentLines(
@@ -249,7 +304,7 @@ function findNextLineContent({ line, offset = 0 }: Point, source: string): Point
   const lineOffset = offset + markerLine.length
   const [prefix = ''] = source.slice(lineOffset).match(QUOTE_PREFIX_PATTERN) ?? []
   return {
-    line: line + 1,
+    line: line + NEXT_LINE_STEP,
     column: FIRST_COLUMN + prefix.length,
     offset: lineOffset + prefix.length,
   }

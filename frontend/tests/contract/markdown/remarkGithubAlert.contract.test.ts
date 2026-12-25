@@ -29,6 +29,10 @@ const NESTED_ERROR = /箇条書き、引用、脚注、::: の記法、ほかの
 const SAME_LINE_ERROR = /種類と同じ行に、文は書けません/
 const EMPTY_ERROR = /囲みに内容がありません/
 const HEADING_ERROR = /見出しか表になっています/
+const BLANK_LINE_ERROR = /「>」だけの行を入れます/
+
+/** frontmatter の後の空行を 1 行目と数えた、囲みの行番号。 */
+const ALERT_LINE_NUMBER = 4
 
 async function parse(markdown: string): Promise<ParsedNode[]> {
   return (await parseArticleMarkdown(markdown)).body.children
@@ -104,6 +108,7 @@ describe('remarkGithubAlert contract', () => {
       ['inline code', '`code` の文'],
       ['text and a link on the next line', '文\n[リンク](https://example.com/)'],
       ['a list', '- 一つ目\n- 二つ目'],
+      ['a numbered list', '1. 一つ目\n2. 二つ目'],
       ['a code block', '```js\nconst a = 1\n\n  > b\n```'],
       ['a table', '| a | b |\n| - | - |\n| 1 | 2 |'],
       ['a nested blockquote', '> 引用'],
@@ -162,8 +167,9 @@ describe('remarkGithubAlert contract', () => {
     it('are one alert without a blank line, as on GitHub', async () => {
       const nodes = await parse('> [!NOTE]\n> 一つ目\n>\n> [!TIP]\n> 二つ目')
 
-      expect(nodes).toHaveLength(1)
-      expect(toOutline(nodes)).toContain('!TIP')
+      expect(toOutline(nodes)).toBe(
+        '<zenn-message><p>一つ目</p><p><span>!TIP</span><br></br>二つ目</p></zenn-message>',
+      )
     })
   })
 
@@ -195,6 +201,8 @@ describe('remarkGithubAlert contract', () => {
       ['only empty quoted lines', '> [!NOTE]\n>\n>  ', EMPTY_ERROR],
       ['text on the marker line', '> [!NOTE] 内容', SAME_LINE_ERROR],
       ['a heading underline', '> [!NOTE]\n> 内容\n> ---', HEADING_ERROR],
+      ['a list starting from 2', '> [!NOTE]\n> 2. 項目', BLANK_LINE_ERROR],
+      ['indented code', '> [!NOTE]\n>     code', BLANK_LINE_ERROR],
       ['a list around it', '- > [!NOTE]\n  > 内容', NESTED_ERROR],
       ['a blockquote around it', '> > [!NOTE]\n> > 内容', NESTED_ERROR],
       [
@@ -229,7 +237,7 @@ describe('remarkGithubAlert contract', () => {
     it('fail with the line number counted from the end of the frontmatter', async () => {
       await expect(
         parse('---\ntitle: 題名\n---\n\n文\n\n> [!NOTE]'),
-      ).rejects.toThrow('本文の 4 行目')
+      ).rejects.toThrow(`本文の ${ALERT_LINE_NUMBER} 行目`)
     })
   })
 

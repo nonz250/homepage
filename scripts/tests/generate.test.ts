@@ -1931,6 +1931,11 @@ describe('Zenn 用の記事の「> [!NOTE]」の囲み', () => {
     },
     { label: '表', content: '| a | b |\n| --- | --- |\n| 1 | 2 |' },
     { label: '入れ子の引用', content: '> 引用\n>\n> 続き' },
+    { label: '1 から始まる番号付きの箇条書き', content: '1. 一つ目\n2. 二つ目' },
+    {
+      label: '空行の下の、2 から始まる箇条書き',
+      content: '文\n\n2. 二つ目\n3. 三つ目',
+    },
     { label: '脚注', content: '文^[脚注]と文[^1]\n\n[^1]: 脚注 です' },
     {
       label: '幅を指定した画像とキャプション',
@@ -2040,6 +2045,21 @@ describe('Zenn 用の記事の「> [!NOTE]」の囲み', () => {
       reason: '見出しか表になっています',
     },
     {
+      label: '種類のすぐ下に 2 から始まる箇条書きがある囲み',
+      alert: '> [!NOTE]\n> 2. 項目',
+      reason: '「>」だけの行を入れます',
+    },
+    {
+      label: '種類のすぐ下に字下げのコードがある囲み',
+      alert: '> [!NOTE]\n>     code',
+      reason: '「>」だけの行を入れます',
+    },
+    {
+      label: '種類のすぐ下にリンクの定義がある囲み',
+      alert: '> [!NOTE]\n> [名前]: https://example.com/',
+      reason: '「>」だけの行を入れます',
+    },
+    {
       label: '箇条書きの中の囲み',
       alert: '- > [!NOTE]\n  > 内容',
       reason: '中には書けません',
@@ -2064,6 +2084,10 @@ describe('Zenn 用の記事の「> [!NOTE]」の囲み', () => {
       container: '::::details',
       body: '::::details 題名\n:::message\n文\n:::\n\n> [!NOTE]\n> 内容\n\n::::',
     },
+    {
+      container: '箇条書きにも ::: の記法がある :::details',
+      body: ':::details 題名\n- :::message\n  文\n  :::\n\n> [!NOTE]\n> 内容\n\n:::',
+    },
   ]) {
     it(`${container} の中の囲みは、エラーになる`, () => {
       assert.throws(() => convertForZenn(body), { message: /中には書けません/ })
@@ -2076,6 +2100,12 @@ describe('Zenn 用の記事の「> [!NOTE]」の囲み', () => {
       label: '最後に脚注を書いた :::message',
       before: ':::message\n文[^1]\n\n[^1]: 脚注\n:::',
     },
+    { label: 'HTML で終わる :::message', before: ':::message\n<p>文</p>\n:::' },
+    {
+      label: '箇条書きで終わる :::message',
+      before: ':::message\n- 項目\n:::',
+    },
+    { label: 'HTML のコメントに書いた :::', before: '<!--\n:::message\n-->' },
     { label: 'コードブロックに書いた :::', before: '```\n:::message\n```' },
   ]) {
     it(`${label} の後ろの囲みは、:::message になる`, () => {
@@ -2087,7 +2117,7 @@ describe('Zenn 用の記事の「> [!NOTE]」の囲み', () => {
   }
 })
 
-const ALERT_CONTENT_LINE_NUMBER = ALERT_LINE_NUMBER + 1
+const ALERT_CONTENT_LINE_NUMBER = 5
 
 describe('Qiita 用の記事の「> [!NOTE]」の囲み', () => {
   for (const { kind, opener } of [
