@@ -65,34 +65,16 @@ export const ZENN_EMBED_CODESANDBOX_TAG = 'zenn-embed-code-sandbox'
  */
 export const ZENN_EMBED_STACKBLITZ_TAG = 'zenn-embed-stack-blitz'
 
-/**
- * `@[slideshare]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
- */
 export const ZENN_EMBED_SLIDESHARE_TAG = 'zenn-embed-slide-share'
 
-/**
- * `@[speakerdeck]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
- */
 export const ZENN_EMBED_SPEAKERDECK_TAG = 'zenn-embed-speaker-deck'
 
-/**
- * `@[docswell]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
- */
 export const ZENN_EMBED_DOCSWELL_TAG = 'zenn-embed-docswell'
 
-/**
- * `@[jsfiddle]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
- */
 export const ZENN_EMBED_JSFIDDLE_TAG = 'zenn-embed-js-fiddle'
 
-/**
- * `@[figma]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
- */
 export const ZENN_EMBED_FIGMA_TAG = 'zenn-embed-figma'
 
-/**
- * `@[blueprintue]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
- */
 export const ZENN_EMBED_BLUEPRINTUE_TAG = 'zenn-embed-blueprint-ue'
 
 /**
