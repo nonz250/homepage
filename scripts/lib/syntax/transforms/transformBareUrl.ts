@@ -1,4 +1,5 @@
 import type { Paragraph, Root } from 'mdast'
+import { EXIT, visit } from 'unist-util-visit'
 
 /**
  * URL だけの段落を、原稿の文字のまま出力する mdast transform。
@@ -22,7 +23,12 @@ export function transformBareUrl(tree: Root, source: string): void {
 
 /** `https://example.com/![](/images/a.png)` も、文字だけでは URL と区別できない。 */
 function hasImage(paragraph: Paragraph): boolean {
-  return paragraph.children.some((child) => child.type === 'image')
+  let found = false
+  visit(paragraph, 'image', () => {
+    found = true
+    return EXIT
+  })
+  return found
 }
 
 /**

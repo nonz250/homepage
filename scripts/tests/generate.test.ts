@@ -821,23 +821,39 @@ describe('Qiita 用の本文の URL', () => {
     assert.equal(generateQiitaBody(`@[card](${url})`), url)
   })
 
-  it('URL の直後に続く画像の URL は、生成で書き換わる', () => {
-    const repo = createRepo()
-    write(repo, FIRST_IMAGE, 'first')
-    writeSource(repo, {
-      topics: ['ai'],
-      images: [],
-      body: `https://example.com/![](${FIRST_IMAGE})`,
+  for (const { image, toBody } of [
+    { image: '画像', toBody: (url: string) => `![](${url})` },
+    {
+      image: 'リンクで囲んだ画像',
+      toBody: (url: string) => `[![](${url})](https://example.org)`,
+    },
+    {
+      image: '太字で囲んだ画像',
+      toBody: (url: string) => `**![](${url})**`,
+    },
+    {
+      image: '太字とリンクで囲んだ画像',
+      toBody: (url: string) => `**[![](${url})](https://example.org)**`,
+    },
+  ]) {
+    it(`URL の直後に続く${image}の URL は、生成で書き換わる`, () => {
+      const repo = createRepo()
+      write(repo, FIRST_IMAGE, 'first')
+      writeSource(repo, {
+        topics: ['ai'],
+        images: [],
+        body: `https://example.com/${toBody(FIRST_IMAGE)}`,
+      })
+      const head = commitAll(repo)
+
+      generate(repo)
+
+      assert.equal(
+        matter(read(repo, QIITA_PATH)).content.trim(),
+        `https://example.com/${toBody(rawUrl(head, FIRST_IMAGE))}`,
+      )
     })
-    const head = commitAll(repo)
-
-    generate(repo)
-
-    assert.equal(
-      matter(read(repo, QIITA_PATH)).content.trim(),
-      `https://example.com/![](${rawUrl(head, FIRST_IMAGE)})`,
-    )
-  })
+  }
 
   for (const { place, body, expected } of [
     {
