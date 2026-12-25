@@ -808,6 +808,32 @@ describe('原稿の公開日時', () => {
       assert.throws(() => generate(repo), /published_at は実在する日時を/)
     })
   }
+
+  for (const { state, line } of [
+    { state: '項目が無い', line: '' },
+    { state: '値が空の', line: 'published_at:\n' },
+    { state: '数値の', line: 'published_at: 20260101\n' },
+    {
+      state: '引用符で囲まない日時の',
+      line: 'published_at: 2026-01-01T21:00:00+09:00\n',
+    },
+  ]) {
+    it(`${state} published_at は、指定できる形式を示すエラーになる`, () => {
+      const repo = createRepo()
+      writeSource(repo, { topics: ['ai'], images: [] })
+      write(
+        repo,
+        SOURCE_PATH,
+        read(repo, SOURCE_PATH).replace(/^published_at: .*\n/m, line),
+      )
+      commitAll(repo)
+
+      assert.throws(
+        () => generate(repo),
+        /published_at は実在する日時を.*YYYY-MM-DD HH:mm.*YYYY-MM-DDTHH:mm:ss±HH:mm.*YYYY-MM-DDTHH:mm:ssZ/,
+      )
+    })
+  }
 })
 
 describe('PR に出る Qiita の記事の一覧', () => {

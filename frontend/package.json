@@ -11,14 +11,15 @@
   },
   "devDependencies": {
     "@fontsource/noto-sans-jp": "^5.3.2",
-    "@fortawesome/fontawesome-svg-core": "^6.2.1",
-    "@fortawesome/free-brands-svg-icons": "^6.2.1",
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/vue-fontawesome": "^3.3.3",
     "@nuxt/content": "^3.17.0",
     "@resvg/resvg-js": "^2.6.2",
     "@twemoji/svg": "^15.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/sanitize-html": "^2.16.2",
+    "@vitejs/plugin-vue": "^6.1.2",
     "better-sqlite3": "^13.2.0",
     "cross-env": "^10.1.0",
     "gray-matter": "^4.0.3",
@@ -30,14 +31,19 @@
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "sanitize-html": "^2.19.0",
-    "sass": "^1.57.1",
+    "sass": "^2.3.0",
     "satori": "^0.67.1",
     "subset-font": "^2.10.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.12",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.4"
   },
   "dependencies": {
     "mermaid": "^13.0.0"
+  },
+  "overrides": {
+    "vite": {
+      "sass": "$sass"
+    }
   }
 }
