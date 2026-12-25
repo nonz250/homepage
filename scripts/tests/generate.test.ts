@@ -841,6 +841,29 @@ describe('文の中に書く脚注', () => {
     })
   }
 
+  for (const content of ['~~打ち消し~~', '~~打ち消し~~ 文', '~5 度']) {
+    it(`「${content}」で始まる内容の先頭に \\ が付かない`, () => {
+      assert.equal(
+        convertBody(`あ^[${content}]`),
+        `あ[^1-inline]\n\n[^1-inline]: ${content}`,
+      )
+    })
+  }
+
+  it('\\ を付けた ~ で始まる内容が、打ち消し線にならない', () => {
+    assert.equal(
+      convertBody('あ^[\\~~文~~]'),
+      'あ[^1-inline]\n\n[^1-inline]: \\~~文~~',
+    )
+  })
+
+  it('「~~~」で始まる内容が、コードブロックにならない', () => {
+    assert.equal(
+      convertBody('あ^[~~~ 注]'),
+      'あ[^1-inline]\n\n[^1-inline]: \\~~~ 注',
+    )
+  })
+
   for (const content of ['- 5 度', '1. 一', '# 番号', '> 引用']) {
     it(`「${content}」のように始まる内容が、箇条書きや見出しにならない`, () => {
       const escaped = content.replace(/[-.#>]/, '\\$&')

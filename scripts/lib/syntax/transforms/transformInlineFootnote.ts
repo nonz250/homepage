@@ -22,6 +22,8 @@ export interface TransformInlineFootnoteOptions {
 }
 
 const COLON = ':'
+/** 3 つ以上並ぶ `~` は、そのまま出すとコードブロックの始まりと読まれる。 */
+const LEADING_STRIKETHROUGH_PATTERN = /^~{1,2}(?!~)/
 
 export function transformInlineFootnote(
   tree: Root,
@@ -33,12 +35,39 @@ export function transformInlineFootnote(
     if (parent === undefined || index === undefined) {
       return
     }
-    const content = takeInlineFootnoteContent(footnote)
+    const content = keepLeadingStrikethrough(
+      takeInlineFootnoteContent(footnote),
+      source,
+    )
     const name = nextName()
     parent.children[index] = createReference(name)
     tree.children.push(createDefinition(name, content))
     return SKIP
   })
+}
+
+/**
+ * remark-stringify は行の先頭の `~` に `\` を付け、打ち消し線を無効にする。
+ * 原稿に `\~` と書いてあれば `\` が要るので、原稿の文字を見て区別する。
+ */
+function keepLeadingStrikethrough(
+  content: PhrasingContent[],
+  source: string,
+): PhrasingContent[] {
+  const [first, ...rest] = content
+  if (first?.type !== 'text') {
+    return content
+  }
+  const written = source.slice(first.position?.start.offset).trimStart()
+  const [marker] = LEADING_STRIKETHROUGH_PATTERN.exec(written) ?? []
+  if (marker === undefined) {
+    return content
+  }
+  return [
+    { type: 'html', value: marker },
+    { ...first, value: first.value.slice(marker.length) },
+    ...rest,
+  ]
 }
 
 function createReference(name: string): FootnoteReference {
