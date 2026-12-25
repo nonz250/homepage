@@ -171,8 +171,10 @@ const isLeavingLink = (target: EventTarget | null) => {
   return href !== undefined && href !== null && !href.startsWith('#')
 }
 
-const closeUnlessLinkOrMove = ({ target }: MouseEvent) => {
-  if (!isLeavingLink(target) && !wasMoved()) {
+const closeUnlessLinkOrMove = ({ target, detail }: MouseEvent) => {
+  // ダブルクリックで開いたときに、2 回目のクリックですぐに閉じるのを防ぐ。
+  const isRepeated = detail > 1
+  if (!isRepeated && !isLeavingLink(target) && !wasMoved()) {
     close()
   }
 }

@@ -286,6 +286,15 @@ describe('zoom dialog contract', () => {
       expect(isPageLocked()).toBe(false)
     })
 
+    it('stays open on the second click of a double click', async () => {
+      await openArticle(IMAGE)
+      await press(imageInArticle())
+      dialog()!.dispatchEvent(new MouseEvent('click', { detail: 2 }))
+      await nextTick()
+
+      expect(dialog()).not.toBeNull()
+    })
+
     it('stays open when a link in the caption is pressed', async () => {
       await openArticle(CAPTIONED_IMAGE)
       await press(imageInArticle())
