@@ -142,7 +142,7 @@ const SERVICE_RESOLVERS: Readonly<Record<
     normalize: EmbedIdNormalizer
     validate: (id: string) => EmbedIdValidationResult
     buildUrl: EmbedUrlBuilder
-    embedPathPattern?: RegExp
+    isEmbedUrl?: (url: URL) => boolean
   }
 >> = {
   youtube: {
@@ -150,14 +150,14 @@ const SERVICE_RESOLVERS: Readonly<Record<
     validate: validateYouTubeVideoId,
     buildUrl: (id) =>
       `${YOUTUBE_WATCH_ORIGIN}/watch?${YOUTUBE_VIDEO_QUERY_KEY}=${id}`,
-    embedPathPattern: /^\/embed\//,
+    isEmbedUrl: (url) => /^\/embed\//.test(url.pathname),
   },
   codepen: {
     normalize: normalizeCodePenPath,
     validate: validateCodePenPath,
     buildUrl: (path) =>
       `${CODEPEN_EMBED_ORIGIN}/${path.replace('/embed/', '/pen/')}`,
-    embedPathPattern: /^\/[^/]+\/embed\//,
+    isEmbedUrl: (url) => /^\/[^/]+\/embed\//.test(url.pathname),
   },
   codesandbox: {
     normalize: normalizeCodeSandboxId,
@@ -188,7 +188,7 @@ const SERVICE_RESOLVERS: Readonly<Record<
     normalize: normalizeJsFiddleUrl,
     validate: validateJsFiddleUrl,
     buildUrl: buildJsFiddlePageUrl,
-    embedPathPattern: /^(?:\/[^/]+)+\/embedded(?:\/|$)/,
+    isEmbedUrl: (url) => /^(?:\/[^/]+)+\/embedded(?:\/|$)/.test(url.pathname),
   },
 }
 
@@ -551,19 +551,22 @@ function maybeMakeEmbed(
     )
   }
   // URL から取り出した id で組み立て直すと、再生位置のような指定が失われる。
-  const url = isOriginalPageUrl(raw.trim(), resolver.embedPathPattern)
+  const url = isOriginalPageUrl(raw.trim(), resolver.isEmbedUrl)
     ? raw.trim()
     : resolver.buildUrl(id)
   return buildEmbedContainer(service, { id, url })
 }
 
 /** 埋め込み用の URL は、直接開くとエラーになることがあるので、元のページとして扱わない。 */
-function isOriginalPageUrl(raw: string, embedPathPattern?: RegExp): boolean {
+function isOriginalPageUrl(
+  raw: string,
+  isEmbedUrl: (url: URL) => boolean = () => false,
+): boolean {
   if (!looksLikeAbsoluteUrl(raw)) {
     return false
   }
-  const pathname = safeParseUrl(raw)?.pathname ?? ''
-  return embedPathPattern?.test(pathname) !== true
+  const url = safeParseUrl(raw)
+  return url !== null && !isEmbedUrl(url)
 }
 
 /**
