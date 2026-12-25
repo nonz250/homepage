@@ -302,7 +302,7 @@ useHead({
         border: solid color.$white;
         border-width: 0 typography.$article-task-check-line-width
           typography.$article-task-check-line-width 0;
-        transform: rotate(45deg);
+        transform: rotate(typography.$article-task-check-angle);
       }
     }
   }
