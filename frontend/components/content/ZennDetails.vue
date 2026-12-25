@@ -64,6 +64,12 @@ $marker-turn-duration: 0.15s;
     @media (prefers-reduced-motion: reduce) {
       transition: none;
     }
+
+    // 色を強制する表示では、透明な枠線にも色が付き、印が四角になる。
+    @media (forced-colors: active) {
+      border-color: Canvas;
+      border-left-color: CanvasText;
+    }
   }
 
   &:hover {
