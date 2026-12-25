@@ -15,8 +15,7 @@
  * Batch B の Satori OGP では記事ごとに画像を差し替える予定のため、本定数は
  * 既定 fallback 値として残し続ける想定。
  *
- * Slack の OGP unfurl は `image/webp` を再生成しない実装があり、
- * 互換性のため PNG 版を fallback として配置する (Step 10-11)。
+ * webp にしないのは、Slack に webp の OGP 画像を表示しない実装があるため。
  */
 export const DEFAULT_OG_IMAGE_PATH = '/images/homepage-ogp.png'
 
