@@ -358,6 +358,12 @@ describe('remarkZennEmbed contract of @[jsfiddle]', () => {
   ])('fails the build for "%s"', (raw) => {
     expectBuildError('jsfiddle', raw)
   })
+
+  it('tells to use the page URL when the /show/ URL is written', () => {
+    expect(() =>
+      transform('@[jsfiddle](https://jsfiddle.net/9wkngdue/show/)'),
+    ).toThrow('(not <id>/show/)')
+  })
 })
 
 describe('remarkZennEmbed contract of @[figma]', () => {

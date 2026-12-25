@@ -223,7 +223,7 @@ export function validateJsFiddleUrl(raw: string): EmbedIdValidationResult {
     return createPatternFailure(
       label,
       raw,
-      'https://jsfiddle.net/<id>/ or https://jsfiddle.net/<user>/<id>/, optionally followed by <version>/ and embedded/<tabs>/<theme>/',
+      'https://jsfiddle.net/<id>/ or https://jsfiddle.net/<user>/<id>/, optionally followed by <version>/ and embedded/<tabs>/<theme>/ (not <id>/show/)',
     )
   }
   return { valid: true }
