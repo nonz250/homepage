@@ -26,6 +26,8 @@ const props = defineProps<Props>()
 
 const svg = ref('')
 
+const LABEL_WRAPPING_WIDTH_PX = 200
+
 /**
  * `mermaid.render(id, code)` で使う一意 ID を生成する。
  *
@@ -69,6 +71,8 @@ onMounted(async () => {
       securityLevel: 'strict',
       // 付けないと、構文に誤りがあるときに mermaid がエラーの絵を body の末尾に残す。
       suppressErrorRendering: true,
+      flowchart: { wrappingWidth: LABEL_WRAPPING_WIDTH_PX },
+      state: { wrappingWidth: LABEL_WRAPPING_WIDTH_PX },
     })
     const rendered = await mermaid.render(buildUniqueId(), props.code)
     svg.value = rendered.svg

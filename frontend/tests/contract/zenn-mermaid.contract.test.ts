@@ -7,6 +7,7 @@ import ZennMermaid from '../../components/content/ZennMermaid.vue'
 
 const FLOWCHART = 'graph TD\nA --> B'
 const SEQUENCE_DIAGRAM = 'sequenceDiagram\nAlice->>Bob: Hello'
+const SHORT_JAPANESE_LABEL = 'MCPツール呼び出し'
 const BROKEN_DIAGRAM = 'graph TD\nA[start --> B'
 
 let app: App | undefined
@@ -102,6 +103,23 @@ describe('ZennMermaid rendering contract', () => {
 
     expect(renderedSvgs()).toHaveLength(codes.length)
     expect(shownCodes()).toEqual([])
+  })
+
+  it.each([
+    ['flowchart', `flowchart TD\nA[${SHORT_JAPANESE_LABEL}]`],
+    ['state diagram', `stateDiagram-v2\n[*] --> ${SHORT_JAPANESE_LABEL}`],
+  ])('keeps a short Japanese label on one line in a %s', async (_type, code) => {
+    vi.mocked(mermaid.render).mockRestore()
+    mountDiagrams([code])
+    await vi.waitFor(() => expect(renderedSvgs()).toHaveLength(1))
+
+    const lines = [...host.querySelectorAll('.node text')]
+      .flatMap((text) => {
+        const spans = [...text.querySelectorAll('tspan')]
+        return spans.length > 0 ? spans : [text]
+      })
+      .map((element) => element.textContent)
+    expect(lines).toContain(SHORT_JAPANESE_LABEL)
   })
 
   it('initializes mermaid in strict mode without its own error drawing', async () => {
