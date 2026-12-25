@@ -1,6 +1,8 @@
 <template>
-  <div class="p-1">
-    <h2>プライバシーポリシー</h2>
+  <paper-page>
+    <template #head>
+      <h2 class="title">プライバシーポリシー</h2>
+    </template>
     <p>のんラボ（以下「当方」）は、当方が提供するサービスおよびアプリ（以下「本サービス」）におけるプライバシー情報の取扱いについて、以下のとおりプライバシーポリシー（以下「本ポリシー」）を定めます。</p>
     <hr>
     <h4>第1条（プライバシー情報）</h4>
@@ -100,13 +102,15 @@
     <p style="width: 100%; text-align: right">
       以上
     </p>
-  </div>
+  </paper-page>
 </template>
 
 <script setup lang="ts">
-
+import PaperPage from '~/components/parts/PaperPage.vue'
 </script>
 
-<style scoped>
-
+<style scoped lang="scss">
+.title {
+  margin: 0;
+}
 </style>

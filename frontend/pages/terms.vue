@@ -1,6 +1,8 @@
 <template>
-  <div class="p-1">
-    <h2>利用規約</h2>
+  <paper-page>
+    <template #head>
+      <h2 class="title">利用規約</h2>
+    </template>
     <p>
       この規約は、お客様が、のんラボ（以下「当方」）が提供するサービス及びアプリ（以下「本サービス」）の利用について、以下のとおり利用規約（以下「本規約」）を定めます。本サービスの利用者（以下「ユーザー」）には、予め本規約に同意した上で、本サービスを利用するものとします。本規約は、当方の都合により、ユーザーにあらかじめ通知することなく変更されることがあります。ユーザーが、本規約の変更後に本サービスを利用する場合、当該変更に同意したとみなされ、変更後の利用規約が適用されるものとします。
     </p>
@@ -101,12 +103,15 @@
     <p style="width: 100%; text-align: right">
       以上
     </p>
-  </div>
+  </paper-page>
 </template>
 
 <script setup lang="ts">
+import PaperPage from '~/components/parts/PaperPage.vue'
 </script>
 
-<style scoped>
-
+<style scoped lang="scss">
+.title {
+  margin: 0;
+}
 </style>
