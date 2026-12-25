@@ -319,6 +319,33 @@ useHead({
     left: calc(typography.$article-task-checkbox-offset * -1);
   }
 
+  // X のポストを除く。X のスクリプトが読み込まれるまでは、ポストも blockquote で表示される。
+  :deep(blockquote:not(.twitter-tweet, .twitter-tweet-fallback)) {
+    margin: typography.$article-quote-margin 0;
+    padding: typography.$article-quote-padding;
+    border-left: typography.$article-quote-line-width solid color.$fold-crease;
+    color: color.$lnk-black;
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  :deep(blockquote > blockquote:not(:first-child)) {
+    margin-top: typography.$article-quote-nested-margin;
+    margin-bottom: typography.$article-quote-nested-margin;
+  }
+
+  :deep(hr) {
+    margin: typography.$article-rule-margin 0;
+    border: 0;
+    border-top: size.$rule-width solid color.$fold-crease;
+  }
+
   :deep(pre) {
     padding: 1rem;
     overflow-x: auto;
