@@ -35,13 +35,13 @@
 export const PUBLISHED_AT_ZENN_LEGACY_PATTERN =
   /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d$/
 
-/** Zenn Legacy 形式に補う JST オフセット表記 */
-const JST_OFFSET_SUFFIX = '+09:00'
+/** 日本時間を表すオフセット表記 */
+export const JST_OFFSET_SUFFIX = '+09:00'
 
 /**
  * `published_at` 文字列を Unix epoch ミリ秒に変換する。
  *
- * @param value `published_at` の生文字列 (schema 受理済み想定)
+ * @param value `published_at` か `updated_at` の生文字列 (schema 受理済み想定)
  * @returns 解釈成功時は ms、失敗時は `NaN`
  */
 export function parsePublishedAtMs(value: string): number {
