@@ -7,8 +7,8 @@ import type {
 import type { Handle } from 'mdast-util-to-markdown'
 import { SKIP, visit } from 'unist-util-visit'
 import {
-  assertInlineFootnoteHasContent,
   createFootnoteNamer,
+  takeInlineFootnoteContent,
 } from '../../../../frontend/utils/markdown/inlineFootnote'
 
 /**
@@ -33,47 +33,16 @@ export function transformInlineFootnote(
     if (parent === undefined || index === undefined) {
       return
     }
-    footnote.children = trimEdgeWhitespace(footnote.children)
-    assertInlineFootnoteHasContent(footnote)
+    const content = takeInlineFootnoteContent(footnote)
     const name = nextName()
     parent.children[index] = createReference(name)
-    tree.children.push(createDefinition(name, footnote.children))
+    tree.children.push(createDefinition(name, content))
     return SKIP
   })
 }
 
 function createReference(name: string): FootnoteReference {
   return { type: 'footnoteReference', identifier: name, label: name }
-}
-
-/**
- * 内容が改行で始まると、Qiita では脚注が空になり、内容が脚注の外の段落になる。
- * 強制改行で終わると、末尾に `\` が表示される。
- */
-function trimEdgeWhitespace(content: PhrasingContent[]): PhrasingContent[] {
-  const trimmed = [...content]
-  while (isBlank(trimmed[0])) {
-    trimmed.shift()
-  }
-  while (isBlank(trimmed.at(-1))) {
-    trimmed.pop()
-  }
-  const first = trimmed[0]
-  if (first?.type === 'text') {
-    first.value = first.value.trimStart()
-  }
-  const last = trimmed.at(-1)
-  if (last?.type === 'text') {
-    last.value = last.value.trimEnd()
-  }
-  return trimmed
-}
-
-function isBlank(node: PhrasingContent | undefined): boolean {
-  return (
-    node?.type === 'break' ||
-    (node?.type === 'text' && node.value.trim() === '')
-  )
 }
 
 function createDefinition(

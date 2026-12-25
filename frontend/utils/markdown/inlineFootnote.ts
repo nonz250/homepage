@@ -70,13 +70,45 @@ export function addInlineFootnoteSyntax(data: SyntaxExtensions): void {
   ]
 }
 
-export function assertInlineFootnoteHasContent(footnote: InlineFootnote): void {
-  const isEmpty = footnote.children.every(
-    (child) => child.type === 'text' && child.value.trim() === '',
-  )
-  if (isEmpty) {
+/** 脚注の内容を、前後の空白と改行を除いて返す。内容が無ければ throw する。 */
+export function takeInlineFootnoteContent(
+  footnote: InlineFootnote,
+): PhrasingContent[] {
+  const content = trimEdgeWhitespace(footnote.children)
+  if (content.length === 0) {
     throw createInlineFootnoteError(footnote, '^[] に脚注の内容がありません。')
   }
+  return content
+}
+
+/**
+ * 内容が改行で始まると、Qiita では脚注が空になり、内容が脚注の外の段落になる。
+ * 強制改行で終わると、末尾に `\` が表示される。
+ */
+function trimEdgeWhitespace(content: PhrasingContent[]): PhrasingContent[] {
+  const trimmed = [...content]
+  while (isBlank(trimmed[0])) {
+    trimmed.shift()
+  }
+  while (isBlank(trimmed.at(-1))) {
+    trimmed.pop()
+  }
+  const first = trimmed[0]
+  if (first?.type === 'text') {
+    first.value = first.value.trimStart()
+  }
+  const last = trimmed.at(-1)
+  if (last?.type === 'text') {
+    last.value = last.value.trimEnd()
+  }
+  return trimmed
+}
+
+function isBlank(node: PhrasingContent | undefined): boolean {
+  return (
+    node?.type === 'break' ||
+    (node?.type === 'text' && node.value.trim() === '')
+  )
 }
 
 export function createInlineFootnoteError(

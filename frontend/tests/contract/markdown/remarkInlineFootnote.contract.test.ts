@@ -205,6 +205,17 @@ describe('remarkInlineFootnote contract', () => {
       expect(footnotes).toEqual([expected])
     })
 
+    it.each([
+      ['a line ending', '\n注', '注\n'],
+      ['a space', ' 注', '注 '],
+      ['a hard break with spaces', '  \n注', '注  \n'],
+      ['a hard break with a backslash', '\\\n注', '注\\\n'],
+    ])('drops %s at the start and the end', async (_, leading, trailing) => {
+      const { footnotes } = await render(`あ^[${leading}]い^[${trailing}]`)
+
+      expect(footnotes).toEqual(['注', '注'])
+    })
+
     it('renders math', async () => {
       const { footnotes } = await render('あ^[$x^2$ です]')
 
@@ -295,7 +306,7 @@ describe('remarkInlineFootnote contract', () => {
     })
   })
 
-  it.each(['^[]', '^[ ]', '^[\n]'])(
+  it.each(['^[]', '^[ ]', '^[\n]', '^[\\\n]', '^[  \n]'])(
     'fails with the line number when the content is empty as in %j',
     async (footnote) => {
       await expect(parse(`一行目\n\n三行目${footnote}`)).rejects.toThrow(

@@ -8,8 +8,8 @@ import { SKIP, visit } from 'unist-util-visit'
 import type { VFile } from 'vfile'
 import {
   addInlineFootnoteSyntax,
-  assertInlineFootnoteHasContent,
   createFootnoteNamer,
+  takeInlineFootnoteContent,
 } from './inlineFootnote'
 
 export default function remarkInlineFootnote(this: Processor) {
@@ -22,7 +22,7 @@ export default function remarkInlineFootnote(this: Processor) {
       if (parent === undefined || index === undefined) {
         return
       }
-      assertInlineFootnoteHasContent(footnote)
+      const content = takeInlineFootnoteContent(footnote)
       const name = nextName()
       parent.children[index] = {
         type: 'footnoteReference',
@@ -34,7 +34,7 @@ export default function remarkInlineFootnote(this: Processor) {
         type: 'footnoteDefinition',
         identifier: name,
         label: name,
-        children: [{ type: 'paragraph', children: footnote.children }],
+        children: [{ type: 'paragraph', children: content }],
       })
       return SKIP
     })
