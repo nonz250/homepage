@@ -5,6 +5,9 @@ import {
   type RouterScrollBehavior,
 } from 'vue-router'
 import { useNuxtApp } from '#imports'
+import { HEADER_SHRINK_THRESHOLD_PX } from '../constants/timing'
+
+const HOME_PATH = '/'
 
 const withoutTrailingSlash = (path: string) => path.replace(/\/$/, '')
 
@@ -62,14 +65,25 @@ export default <RouterConfig>{
       })
     }
 
-    if (!pageRender) {
+    // トップの節へのリンクはメニューにしか無く、メニューは上部でだけ表示される。
+    // 上部より下で押されるのは、節へ移ってからメニューが隠れるまでの間だけである。
+    // URL を直接開くと、Nuxt が起動時に同じ URL へもう一度移る。ブラウザがすでに
+    // 節へ移っていて画面は上部より下にあるので、同じ節への移動は除く。
+    const isRightAfterJump =
+      to.path === HOME_PATH &&
+      from.hash !== '' &&
+      to.hash !== from.hash &&
+      !savedPosition &&
+      window.scrollY > HEADER_SHRINK_THRESHOLD_PX
+
+    if (!pageRender && !isRightAfterJump) {
       return findPosition(to.hash, savedPosition)
     }
 
     await pageRender
 
-    // 滑らかにスクロールさせると、WebKit で節に着く前に終わることがある。
-    // 'auto' は CSS の scroll-behavior: smooth に従うので使えない。
+    // 描画の直後に滑らかにスクロールさせると、WebKit で節に着く前に終わることが
+    // ある。'auto' は CSS の scroll-behavior: smooth に従うので使えない。
     return { ...findPosition(to.hash, savedPosition), behavior: 'instant' }
   },
 }

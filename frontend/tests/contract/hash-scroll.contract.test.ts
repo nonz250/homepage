@@ -2,12 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { START_LOCATION, type RouteLocationNormalized } from 'vue-router'
 import routerOptions from '../../app/router.options'
+import { HEADER_SHRINK_THRESHOLD_PX } from '../../constants/timing'
 
 const { hookOnce } = vi.hoisted(() => ({ hookOnce: vi.fn() }))
 vi.mock('#imports', () => ({ useNuxtApp: () => ({ hooks: { hookOnce } }) }))
 
 const TARGET_ID = 'works'
 const SCROLL_MARGIN_PX = 64
+const BELOW_MENU_PX = HEADER_SHRINK_THRESHOLD_PX + 1
 const SAVED_POSITION = { left: 0, top: 700 }
 const TARGET_HTML = `<section id="${TARGET_ID}" style="scroll-margin-top: ${SCROLL_MARGIN_PX}px"></section>`
 
@@ -39,6 +41,7 @@ describe('hash scroll contract', () => {
 
   afterEach(() => {
     document.body.innerHTML = ''
+    window.scrollTo(0, 0)
   })
 
   describe('within the same page', () => {
@@ -76,6 +79,63 @@ describe('hash scroll contract', () => {
 
     it('restores the saved position instead of the target', async () => {
       document.body.innerHTML = TARGET_HTML
+
+      expect(
+        await scrollTo(`/#${TARGET_ID}`, '/#about', SAVED_POSITION),
+      ).toEqual(SAVED_POSITION)
+    })
+
+    it('jumps to the target chosen before the menu hides below the top of the page', async () => {
+      document.body.innerHTML = PAGE_HTML
+      window.scrollTo(0, BELOW_MENU_PX)
+
+      expect(await scrollTo(`/#${NEXT_TARGET_ID}`, `/#${TARGET_ID}`)).toEqual({
+        el: `#${NEXT_TARGET_ID}`,
+        top: SCROLL_MARGIN_PX,
+        behavior: 'instant',
+      })
+    })
+
+    it.each([
+      ['the page starts', START_LOCATION],
+      ['Nuxt repeats the first navigation', `/#${TARGET_ID}`],
+    ])(
+      'moves smoothly to the target of the opened URL when %s',
+      async (_, from) => {
+        document.body.innerHTML = TARGET_HTML
+        window.scrollTo(0, BELOW_MENU_PX)
+
+        expect(await scrollTo(`/#${TARGET_ID}`, from)).toMatchObject({
+          el: `#${TARGET_ID}`,
+          behavior: 'smooth',
+        })
+      },
+    )
+
+    it('moves smoothly from the lowest position where the menu is shown', async () => {
+      document.body.innerHTML = PAGE_HTML
+      window.scrollTo(0, HEADER_SHRINK_THRESHOLD_PX)
+
+      expect(
+        await scrollTo(`/#${NEXT_TARGET_ID}`, `/#${TARGET_ID}`),
+      ).toMatchObject({ el: `#${NEXT_TARGET_ID}`, behavior: 'smooth' })
+    })
+
+    it('moves smoothly to a heading from the middle of an article', async () => {
+      document.body.innerHTML = PAGE_HTML
+      window.scrollTo(0, BELOW_MENU_PX)
+
+      expect(
+        await scrollTo(
+          `/articles/sample#${NEXT_TARGET_ID}`,
+          `/articles/sample#${TARGET_ID}`,
+        ),
+      ).toMatchObject({ el: `#${NEXT_TARGET_ID}`, behavior: 'smooth' })
+    })
+
+    it('restores the saved position from below the top of the page', async () => {
+      document.body.innerHTML = TARGET_HTML
+      window.scrollTo(0, BELOW_MENU_PX)
 
       expect(
         await scrollTo(`/#${TARGET_ID}`, '/#about', SAVED_POSITION),
@@ -173,7 +233,7 @@ describe('hash scroll contract', () => {
       },
     )
 
-    it('moves smoothly within the new page after it is rendered', async () => {
+    it('moves smoothly from the top of the new page after it is rendered', async () => {
       await scrollAfterRender(`/#${TARGET_ID}`, '/terms')
 
       expect(
