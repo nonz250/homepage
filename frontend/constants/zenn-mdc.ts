@@ -15,6 +15,12 @@
  *   - `ZennEmbedCodePen.vue`         ⇄ `zenn-embed-code-pen`
  *   - `ZennEmbedCodeSandbox.vue`     ⇄ `zenn-embed-code-sandbox`
  *   - `ZennEmbedStackBlitz.vue`      ⇄ `zenn-embed-stack-blitz`
+ *   - `ZennEmbedSlideShare.vue`      ⇄ `zenn-embed-slide-share`
+ *   - `ZennEmbedSpeakerDeck.vue`     ⇄ `zenn-embed-speaker-deck`
+ *   - `ZennEmbedDocswell.vue`        ⇄ `zenn-embed-docswell`
+ *   - `ZennEmbedJsFiddle.vue`        ⇄ `zenn-embed-js-fiddle`
+ *   - `ZennEmbedFigma.vue`           ⇄ `zenn-embed-figma`
+ *   - `ZennEmbedBlueprintUe.vue`     ⇄ `zenn-embed-blueprint-ue`
  *   - `ZennHtmlEmbed.vue`            ⇄ `zenn-html-embed`
  *   - `ZennEmbedGitHub.vue`          ⇄ `zenn-embed-git-hub`
  *
@@ -58,6 +64,18 @@ export const ZENN_EMBED_CODESANDBOX_TAG = 'zenn-embed-code-sandbox'
  * `@[stackblitz]` 埋め込み記法を変換した先の MDC コンポーネントタグ名。
  */
 export const ZENN_EMBED_STACKBLITZ_TAG = 'zenn-embed-stack-blitz'
+
+export const ZENN_EMBED_SLIDESHARE_TAG = 'zenn-embed-slide-share'
+
+export const ZENN_EMBED_SPEAKERDECK_TAG = 'zenn-embed-speaker-deck'
+
+export const ZENN_EMBED_DOCSWELL_TAG = 'zenn-embed-docswell'
+
+export const ZENN_EMBED_JSFIDDLE_TAG = 'zenn-embed-js-fiddle'
+
+export const ZENN_EMBED_FIGMA_TAG = 'zenn-embed-figma'
+
+export const ZENN_EMBED_BLUEPRINTUE_TAG = 'zenn-embed-blueprint-ue'
 
 /**
  * `@[card](URL)` 埋め込み記法を変換した先の MDC コンポーネントタグ名。

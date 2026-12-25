@@ -1,4 +1,4 @@
-import type { Code, Link, Paragraph, Root, Text } from 'mdast'
+import type { Code, Link, Parent, Root, Text } from 'mdast'
 import { visit } from 'unist-util-visit'
 import {
   EMBED_DIRECTIVE_SENTINEL,
@@ -11,16 +11,15 @@ import {
  * **throw** してビルドを fail させる mdast transform (fail-closed)。
  *
  * 対象: UNSUPPORTED_ZENN_EMBED_NAMES に列挙された名前の `@[name](...)`
- *   記法。具体的には slideshare / speakerdeck / docswell / figma / blueprintue
- *   など、Qiita に公式相当のウィジェットが存在しないか、出しても崩れる
- *   埋め込み。`html-embed` のコードブロックも対象にする。Qiita に出すと、
+ *   記法。`html-embed` のコードブロックも対象にする。Qiita に出すと、
  *   図ではなく HTML のコードが投稿される。
  *
  * 設計:
  *   - transformCard と同じく、remark-parse は `@[name](url)` を
  *     text("@") + link(text=name, url) の 2 連に分解する。visit で link を
  *     走査し、link の直前に "@" 終わりの text があり、かつ link のテキストが
- *     UNSUPPORTED_ZENN_EMBED_NAMES に含まれていれば throw する。
+ *     UNSUPPORTED_ZENN_EMBED_NAMES に含まれていれば throw する。段落の中の
+ *     link だけに絞らない。見出しに書いた記法が、文字のまま投稿されるため。
  *   - エラーメッセージには **行番号** と **記法名** を含める (運用時の grep 性)。
  *   - position 情報が欠落している場合は `unknown` 行として出力する。
  */
@@ -51,7 +50,7 @@ function extractLinkLabel(link: Link): string {
  * link ノードの直前の sibling text が "@" で終わっているかを判定する。
  */
 function hasPrecedingSentinel(
-  parent: Paragraph,
+  parent: Parent,
   linkIndex: number,
 ): boolean {
   const prev = parent.children[linkIndex - 1]
@@ -82,25 +81,19 @@ function isHtmlEmbed(code: Code): boolean {
  * 純関数契約: tree を in-place で変更しない。throw のみ。
  */
 export function rejectUnsupportedZennSyntax(tree: Root): void {
-  visit(tree, 'paragraph', (paragraph) => {
-    paragraph.children.forEach((child, index) => {
-      if (child.type !== 'link') {
-        return
-      }
-      const link = child as Link
-      const label = extractLinkLabel(link)
-      if (!UNSUPPORTED_NAMES.has(label)) {
-        return
-      }
-      if (!hasPrecedingSentinel(paragraph, index)) {
-        return
-      }
-      const line = link.position?.start.line ?? 'unknown'
-      const url = link.url
-      throw new Error(
-        `${UNSUPPORTED_ZENN_SYNTAX_ERROR_PREFIX} @[${label}](${url}) at line ${line}`,
-      )
-    })
+  visit(tree, 'link', (link, index, parent) => {
+    const label = extractLinkLabel(link)
+    if (!UNSUPPORTED_NAMES.has(label)) {
+      return
+    }
+    if (index === undefined || parent === undefined || !hasPrecedingSentinel(parent, index)) {
+      return
+    }
+    const line = link.position?.start.line ?? 'unknown'
+    throw new Error(
+      `${UNSUPPORTED_ZENN_SYNTAX_ERROR_PREFIX} @[${label}](${link.url}) at line ${line} of the body. ` +
+        'Qiita 用の記事では埋め込みになりません。原稿の qiita を false にするか、リンクに置き換えてください。',
+    )
   })
 
   visit(tree, 'code', (code) => {

@@ -2,9 +2,15 @@
 import { describe, expect, it } from 'vitest'
 import { createSSRApp, defineComponent, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import ZennEmbedBlueprintUe from '../../components/content/ZennEmbedBlueprintUe.vue'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
+import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
+import ZennEmbedFigma from '../../components/content/ZennEmbedFigma.vue'
 import ZennEmbedGist from '../../components/content/ZennEmbedGist.vue'
+import ZennEmbedJsFiddle from '../../components/content/ZennEmbedJsFiddle.vue'
+import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
+import ZennEmbedSpeakerDeck from '../../components/content/ZennEmbedSpeakerDeck.vue'
 import ZennEmbedStackBlitz from '../../components/content/ZennEmbedStackBlitz.vue'
 import ZennEmbedYouTube from '../../components/content/ZennEmbedYouTube.vue'
 
@@ -50,6 +56,54 @@ describe('links to the original page of an embed', () => {
         user: 'user',
         id: '0123456789abcdef0123',
         url: 'https://gist.github.com/user/0123456789abcdef0123',
+      },
+    ],
+    [
+      'SlideShare',
+      ZennEmbedSlideShare,
+      {
+        id: 'EP6Yf9I2idPXCb',
+        url: 'https://www.slideshare.net/slideshow/embed_code/key/EP6Yf9I2idPXCb',
+      },
+    ],
+    [
+      'SpeakerDeck',
+      ZennEmbedSpeakerDeck,
+      {
+        id: '4f926da9cb4cd0001f00a1ff?slide=24',
+        url: 'https://speakerdeck.com/player/4f926da9cb4cd0001f00a1ff?slide=24',
+      },
+    ],
+    [
+      'Docswell',
+      ZennEmbedDocswell,
+      {
+        id: 'https://www.docswell.com/slide/LK7J5V/embed#p13',
+        url: 'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p13',
+      },
+    ],
+    [
+      'JSFiddle',
+      ZennEmbedJsFiddle,
+      {
+        id: 'https://jsfiddle.net/9wkngdue/embedded/',
+        url: 'https://jsfiddle.net/9wkngdue/',
+      },
+    ],
+    [
+      'Figma',
+      ZennEmbedFigma,
+      {
+        id: 'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample?embed-host=nozomi-bike',
+        url: 'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+      },
+    ],
+    [
+      'blueprintUE',
+      ZennEmbedBlueprintUe,
+      {
+        id: 'https://blueprintue.com/render/xmdvzpam/',
+        url: 'https://blueprintue.com/render/xmdvzpam/',
       },
     ],
   ])('%s has a single link that opens in a new tab', async (name, component, props) => {

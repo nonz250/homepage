@@ -58,6 +58,12 @@ const KNOWN_MDC_RESULT_TAGS: ReadonlySet<string> = new Set([
   'zenn-embed-code-pen',
   'zenn-embed-code-sandbox',
   'zenn-embed-stack-blitz',
+  'zenn-embed-slide-share',
+  'zenn-embed-speaker-deck',
+  'zenn-embed-docswell',
+  'zenn-embed-js-fiddle',
+  'zenn-embed-figma',
+  'zenn-embed-blueprint-ue',
   'zenn-embed-card',
   'zenn-mermaid',
   'zenn-embed-tweet',
@@ -127,6 +133,10 @@ const ZENN_EMBED_DIRECTIVE_PATTERN = /@\[([A-Za-z][A-Za-z0-9_-]*)\]/g
  *
  * 注意: これらの name は remark プラグインが処理すると HAST に link として
  * 残らないはずなので、ここに来る時点で未変換 = 失敗扱い。
+ *
+ * `slideshare` / `speakerdeck` / `docswell` / `jsfiddle` / `figma` /
+ * `blueprintue` は、`remarkZennEmbed` が対応していても足さない。足すと、見出しの
+ * 中に書いて変換されなかった記法が、エラーにならずただのリンクになるため。
  */
 const SUPPORTED_EMBED_NAMES: readonly string[] = Object.freeze([
   'youtube',

@@ -14,13 +14,19 @@
  *     メッセージ付きで invalid を返す
  */
 import {
+  BLUEPRINTUE_URL_PATTERN,
   CARD_URL_MAX_LENGTH,
   CARD_URL_MIN_LENGTH,
   CODEPEN_EMBED_PATH_PATTERN,
   CODESANDBOX_EMBED_ID_PATTERN,
+  DOCSWELL_EMBED_URL_PATTERN,
+  FIGMA_URL_PATTERN,
   GIST_ID_PATTERN,
   GIST_URL_HOST,
   GIST_USER_PATTERN,
+  JSFIDDLE_URL_PATTERN,
+  SLIDESHARE_KEY_PATTERN,
+  SPEAKERDECK_ID_PATTERN,
   STACKBLITZ_EMBED_PATH_PATTERN,
   TWEET_ID_PATTERN,
   TWEET_URL_HOSTS,
@@ -154,6 +160,102 @@ export function validateStackBlitzPath(raw: string): EmbedIdValidationResult {
       label,
       raw,
       'edit/<project> (<=60 chars of [A-Za-z0-9_-]) or github/<owner>/<repo>',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateSlideShareKey(raw: string): EmbedIdValidationResult {
+  const label = 'SlideShare key'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!SLIDESHARE_KEY_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'the key of the embed code, [A-Za-z0-9_-]+ (page URLs are not supported)',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateSpeakerDeckId(raw: string): EmbedIdValidationResult {
+  const label = 'SpeakerDeck ID'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!SPEAKERDECK_ID_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'the data-id of the embed code, [A-Za-z0-9_-]+, optionally followed by ?slide=<number from 1> (page URLs are not supported)',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateDocswellUrl(raw: string): EmbedIdValidationResult {
+  const label = 'Docswell URL'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!DOCSWELL_EMBED_URL_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'https://www.docswell.com/s/<user>/<id>-<name>, optionally followed by /<number from 1> or #p<number from 1>, or https://www.docswell.com/slide/<id>/embed',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateJsFiddleUrl(raw: string): EmbedIdValidationResult {
+  const label = 'JSFiddle URL'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!JSFIDDLE_URL_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'https://jsfiddle.net/<id>/ or https://jsfiddle.net/<user>/<id>/, optionally followed by <version>/ and embedded/<tabs>/<theme>/ (not <id>/show/)',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateFigmaUrl(raw: string): EmbedIdValidationResult {
+  const label = 'Figma URL'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!FIGMA_URL_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'https://www.figma.com/<file|design|proto|board|slides|deck>/<key of 22-128 characters>/<name>',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateBlueprintUeUrl(raw: string): EmbedIdValidationResult {
+  const label = 'blueprintUE URL'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!BLUEPRINTUE_URL_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'https://blueprintue.com/render/<id>/ (not /blueprint/<id>/)',
     )
   }
   return { valid: true }

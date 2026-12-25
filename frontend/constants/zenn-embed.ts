@@ -1,6 +1,5 @@
 /**
- * Zenn 独自記法の埋め込み (YouTube / CodePen / CodeSandbox / StackBlitz / card)
- * に関する定数を集約するモジュール。
+ * Zenn 独自記法の埋め込みに関する定数を集約するモジュール。
  *
  * 埋め込み ID のバリデーション正規表現、iframe 埋め込み時の origin (ホスト)、
  * iframe の共通属性値などをすべてここに named export としてまとめ、マジック
@@ -79,6 +78,63 @@ export const STACKBLITZ_EMBED_PATH_PATTERN =
  * StackBlitz 埋め込みの iframe src 生成に使う origin。
  */
 export const STACKBLITZ_EMBED_ORIGIN = 'https://stackblitz.com'
+
+export const SLIDESHARE_EMBED_ORIGIN = 'https://www.slideshare.net'
+
+export const SLIDESHARE_EMBED_BASE_URL = `${SLIDESHARE_EMBED_ORIGIN}/slideshow/embed_code/key`
+
+export const SLIDESHARE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/
+
+export const SPEAKERDECK_EMBED_ORIGIN = 'https://speakerdeck.com'
+
+export const SPEAKERDECK_EMBED_BASE_URL = `${SPEAKERDECK_EMBED_ORIGIN}/player`
+
+/**
+ * Zenn が受け付ける `?slide=0` は通さない。1 枚目が表示され、番号の間違いに
+ * 気付けないため。
+ */
+export const SPEAKERDECK_ID_PATTERN = /^[A-Za-z0-9_-]+(?:\?slide=[1-9]\d*)?$/
+
+export const DOCSWELL_EMBED_ORIGIN = 'https://www.docswell.com'
+
+/**
+ * `/<番号>` と `#p<番号>` で選ぶスライドは 1 以上にする。Zenn が受け付ける 0 は、
+ * 1 枚目が表示され、番号の間違いに気付けないため。
+ */
+export const DOCSWELL_PAGE_URL_PATTERN =
+  /^https:\/\/www\.docswell\.com\/s\/[A-Za-z0-9_-]+\/([A-Za-z0-9_]+)(?:-[A-Za-z0-9_-]*)?(?:\/([1-9]\d*))?(?:#p([1-9]\d*))?$/
+
+export const DOCSWELL_EMBED_URL_PATTERN =
+  /^https:\/\/www\.docswell\.com\/slide\/[A-Za-z0-9_-]+\/embed(?:#p[1-9]\d*)?$/
+
+export const JSFIDDLE_EMBED_ORIGIN = 'https://jsfiddle.net'
+
+/**
+ * ページの URL と、`/embedded/<タブ>/<見た目>/` を付けた URL の両方に一致する。
+ *
+ * URL に `embed` が含まれるかどうかでは見分けない。ユーザー名に `embed` を含む
+ * ページの URL を、埋め込み用の URL と取り違えるため。
+ *
+ * 結果だけを表示する `/<ID>/show/` は通さない。`show` を ID と読み取ると、
+ * 埋め込み用の URL が存在しないページになるため。
+ */
+export const JSFIDDLE_URL_PATTERN =
+  /^https?:\/\/jsfiddle\.net\/((?:[A-Za-z0-9_-]+\/)?(?!(?:embed(?:ded)?|show)(?:\/|$))[A-Za-z0-9]+(?:\/\d+)?)(?:\/embedded((?:\/[A-Za-z0-9_,-]+){0,2}))?\/?$/
+
+export const FIGMA_EMBED_ORIGIN = 'https://embed.figma.com'
+
+export const FIGMA_PAGE_ORIGIN = 'https://www.figma.com'
+
+/** 埋め込むサイトを表す文字列。Figma が埋め込み用の URL に必須としている。 */
+export const FIGMA_EMBED_HOST = 'nozomi-bike'
+
+export const FIGMA_URL_PATTERN =
+  /^https:\/\/(?:(?:www|embed)\.)?figma\.com\/(file|design|proto|board|slides|deck)\/([A-Za-z0-9]{22,128}(?:\/[\w.=&%-]+)?)(?:\?([\w.?=&%-]+))?$/
+
+export const BLUEPRINTUE_EMBED_ORIGIN = 'https://blueprintue.com'
+
+export const BLUEPRINTUE_URL_PATTERN =
+  /^https:\/\/blueprintue\.com\/render\/[A-Za-z0-9_-]+\/?$/
 
 /**
  * `@[card](URL)` に渡す URL の最小長 (空文字拒否用)。

@@ -1,10 +1,10 @@
 /**
  * iframe 埋め込みサービス別のサンドボックス/allow/origin の単一ソース。
  *
- * Zenn 独自記法 `@[youtube]` / `@[codepen]` / `@[codesandbox]` / `@[stackblitz]`
- * の rehype 変換時に参照され、CSP (`frame-src`) 生成時にも origin 一覧として
- * 参照される。値の追加・変更は必ず本モジュールを起点に行い、設計 v4 の
- * 「iframe sandbox ホスト別ポリシー」表と整合させること。
+ * iframe で表示する Zenn 独自の埋め込み記法の部品から参照され、CSP
+ * (`frame-src`) 生成時にも origin 一覧として参照される。値の追加・変更は
+ * 必ず本モジュールを起点に行い、設計 v4 の「iframe sandbox ホスト別ポリシー」
+ * 表と整合させること。
  *
  * 各ポリシーは以下を厳格に宣言する:
  *   - `origin`: iframe src と CSP frame-src に使う https origin
@@ -18,8 +18,15 @@
  *     ハードコードせずに一元参照できるようにする
  */
 import {
+  BLUEPRINTUE_EMBED_ORIGIN,
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
+  DOCSWELL_EMBED_ORIGIN,
+  FIGMA_EMBED_ORIGIN,
+  FIGMA_PAGE_ORIGIN,
+  JSFIDDLE_EMBED_ORIGIN,
+  SLIDESHARE_EMBED_ORIGIN,
+  SPEAKERDECK_EMBED_ORIGIN,
   STACKBLITZ_EMBED_ORIGIN,
   YOUTUBE_EMBED_ORIGIN,
 } from '../constants/zenn-embed'
@@ -33,6 +40,12 @@ export type IframeService =
   | 'codepen'
   | 'codesandbox'
   | 'stackblitz'
+  | 'slideshare'
+  | 'speakerdeck'
+  | 'docswell'
+  | 'jsfiddle'
+  | 'figma'
+  | 'blueprintue'
 
 /**
  * iframe 1 件分のホストポリシー。`readonly` を徹底し、ポリシーテーブルが
@@ -76,6 +89,52 @@ const YOUTUBE_ALLOW =
 const CODE_SANDBOX_FLAGS =
   'allow-scripts allow-same-origin allow-forms allow-popups'
 
+const FULLSCREEN_ALLOW = 'fullscreen'
+
+/**
+ * `allow-popups` だけにしない。リンクで開いたタブにも iframe の制限が引き継がれ、
+ * 開いたページで Cookie の読み取りやフォームの送信ができなくなるため。
+ */
+const POPUP_FLAGS = 'allow-popups allow-popups-to-escape-sandbox'
+
+/**
+ * `allow-same-origin` が無いと、ページ送りのボタンが出ない。`POPUP_FLAGS` は、
+ * 元のページを開ける唯一のリンク「View on Slideshare」に要る。
+ */
+const SLIDESHARE_SANDBOX = `allow-scripts allow-same-origin ${POPUP_FLAGS}`
+
+/**
+ * `allow-same-origin` が無いと、ボタンのアイコンが消える。
+ *
+ * `allow-top-navigation` は渡さない。埋め込みの中のリンクは記事のページ自体を
+ * 移動させる作りで、押すと記事が読めなくなるため。
+ */
+const SPEAKERDECK_SANDBOX = 'allow-scripts allow-same-origin'
+
+/** `POPUP_FLAGS` は、埋め込みの中にある元のページへのリンクに要る。 */
+const DOCSWELL_SANDBOX = `allow-scripts ${POPUP_FLAGS}`
+
+/**
+ * `allow-same-origin` が無いと、アイコンと色分けが出ない。`allow-forms` が無いと、
+ * フォームの送信を使う作品で、送信のボタンを押しても何も起きない。`POPUP_FLAGS` は、
+ * 埋め込みの中の「Edit in JSFiddle」と、作品の中の新しいタブで開くリンクに要る。
+ */
+const JSFIDDLE_SANDBOX = `allow-scripts allow-same-origin allow-forms ${POPUP_FLAGS}`
+
+/**
+ * `allow-same-origin` が無いと、読み込み中の表示から進まない。`POPUP_FLAGS` は、
+ * 埋め込みの中にある Figma へのリンクに要る。
+ */
+const FIGMA_SANDBOX = `allow-scripts allow-same-origin ${POPUP_FLAGS}`
+
+/**
+ * `embed.figma.com` は `www.figma.com` へ転送される。`fullscreen` だけを書くと、
+ * 転送先で全画面表示が無効になる。
+ */
+const FIGMA_ALLOW = `fullscreen ${FIGMA_EMBED_ORIGIN} ${FIGMA_PAGE_ORIGIN}`
+
+const BLUEPRINTUE_SANDBOX = 'allow-scripts'
+
 /**
  * ポリシーテーブル本体。`Record<IframeService, ...>` にしていないのは、
  * `as const` で immutable な構造化リテラルを保ちつつ `getIframePolicy`
@@ -106,6 +165,42 @@ const IFRAME_HOST_POLICIES: Readonly<Record<IframeService, IframeHostPolicy>> = 
     sandbox: CODE_SANDBOX_FLAGS,
     allow: '',
   },
+  slideshare: {
+    service: 'slideshare',
+    origin: SLIDESHARE_EMBED_ORIGIN,
+    sandbox: SLIDESHARE_SANDBOX,
+    allow: FULLSCREEN_ALLOW,
+  },
+  speakerdeck: {
+    service: 'speakerdeck',
+    origin: SPEAKERDECK_EMBED_ORIGIN,
+    sandbox: SPEAKERDECK_SANDBOX,
+    allow: FULLSCREEN_ALLOW,
+  },
+  docswell: {
+    service: 'docswell',
+    origin: DOCSWELL_EMBED_ORIGIN,
+    sandbox: DOCSWELL_SANDBOX,
+    allow: FULLSCREEN_ALLOW,
+  },
+  jsfiddle: {
+    service: 'jsfiddle',
+    origin: JSFIDDLE_EMBED_ORIGIN,
+    sandbox: JSFIDDLE_SANDBOX,
+    allow: '',
+  },
+  figma: {
+    service: 'figma',
+    origin: FIGMA_EMBED_ORIGIN,
+    sandbox: FIGMA_SANDBOX,
+    allow: FIGMA_ALLOW,
+  },
+  blueprintue: {
+    service: 'blueprintue',
+    origin: BLUEPRINTUE_EMBED_ORIGIN,
+    sandbox: BLUEPRINTUE_SANDBOX,
+    allow: FULLSCREEN_ALLOW,
+  },
 } as const
 
 /**
@@ -116,6 +211,12 @@ const REGISTERED_SERVICES: readonly IframeService[] = Object.freeze([
   'codepen',
   'codesandbox',
   'stackblitz',
+  'slideshare',
+  'speakerdeck',
+  'docswell',
+  'jsfiddle',
+  'figma',
+  'blueprintue',
 ])
 
 /**
