@@ -176,6 +176,10 @@ describe('remarkLineBreak contract', () => {
     ])('does not double the break written with %s', async (_, markdown) => {
       expect(await renderOutline(markdown)).toBe('<p>あ<br>い</p>')
     })
+
+    it('adds a break after an explicit <br> as Zenn does', async () => {
+      expect(await renderOutline('あ<br>\nい')).toBe('<p>あ<br><br>い</p>')
+    })
   })
 
   describe('syntax that must stay unchanged', () => {
