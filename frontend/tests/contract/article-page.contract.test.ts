@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import type { ArticlesCollectionItem } from '@nuxt/content'
+import { parseMarkdown } from '@nuxtjs/mdc/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   computed,
@@ -30,14 +32,22 @@ const BASE_URL = 'https://example.com'
 const UNAVAILABLE_MESSAGE =
   'この記事は、公開されていないか削除されたため表示できません。'
 
-const PUBLISHED = {
-  article: toArticle({
-    stem: ARTICLE_SLUG,
-    title: ARTICLE_TITLE,
-    published: true,
-  }),
-  content: {},
+// 目次のデータは手で書かない。実際の記事の形とずれても気づけない。
+async function publish(markdown: string) {
+  const { toc } = await parseMarkdown(markdown)
+  return {
+    article: toArticle({
+      stem: ARTICLE_SLUG,
+      title: ARTICLE_TITLE,
+      published: true,
+    }),
+    content: {
+      body: { type: 'minimark', value: [], toc },
+    } satisfies Pick<ArticlesCollectionItem, 'body'>,
+  }
 }
+
+const PUBLISHED = await publish(ARTICLE_BODY)
 
 type PageData = typeof PUBLISHED | null
 
