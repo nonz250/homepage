@@ -155,15 +155,15 @@
       <section id="works" class="section content pt-1">
         <h2>Works</h2>
         <div class="works">
-          <work name="PAY.JP" image-path="images/payjp.webp" link="https://pay.jp/" />
-          <work name="スマレジ・デベロッパーズ" image-path="images/smaregi-developers.webp" link="https://developers.smaregi.jp/" />
-          <work name="スマレジ・アプリマーケット" image-path="images/smaregi-app-market.webp" link="https://apps.smaregi.jp/" />
-          <work name="スマレジ・POS" image-path="images/smaregi.webp" link="https://smaregi.jp/" />
-          <work name="のんラボ" image-path="images/nons-labo.webp" link="https://labo.nozomi.bike/" attention="私の自作ブログです。" />
-          <work name="envas" image-path="images/envas.webp" link="https://envas.jp/" attention="2025/04/04 ローンチ。" />
-          <work name="今年の抱負メーカー" image-path="images/ambition.webp" link="https://ambition.nozomi.bike/" />
-          <work name="Revolver" image-path="images/revolver.webp" link="https://revolver.biz/" />
-          <work name="旧: Nozomi Hosaka" image-path="images/old_portfolio.webp" link="https://portfolio.nozomi.bike/" />
+          <work name="PAY.JP" image-path="images/payjp.webp" :image-width="1200" :image-height="630" link="https://pay.jp/" />
+          <work name="スマレジ・デベロッパーズ" image-path="images/smaregi-developers.webp" :image-width="500" :image-height="263" link="https://developers.smaregi.jp/" />
+          <work name="スマレジ・アプリマーケット" image-path="images/smaregi-app-market.webp" :image-width="500" :image-height="263" link="https://apps.smaregi.jp/" />
+          <work name="スマレジ・POS" image-path="images/smaregi.webp" :image-width="500" :image-height="263" link="https://smaregi.jp/" />
+          <work name="のんラボ" image-path="images/nons-labo.webp" :image-width="500" :image-height="263" link="https://labo.nozomi.bike/" attention="私の自作ブログです。" />
+          <work name="envas" image-path="images/envas.webp" :image-width="1200" :image-height="630" link="https://envas.jp/" attention="2025/04/04 ローンチ。" />
+          <work name="今年の抱負メーカー" image-path="images/ambition.webp" :image-width="572" :image-height="246" link="https://ambition.nozomi.bike/" />
+          <work name="Revolver" image-path="images/revolver.webp" :image-width="354" :image-height="155" link="https://revolver.biz/" />
+          <work name="旧: Nozomi Hosaka" image-path="images/old_portfolio.webp" :image-width="500" :image-height="253" link="https://portfolio.nozomi.bike/" />
         </div>
       </section>
     </div>
