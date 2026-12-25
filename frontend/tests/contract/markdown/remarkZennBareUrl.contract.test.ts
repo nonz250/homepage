@@ -28,6 +28,8 @@ import remarkZennTweet from '../../../utils/markdown/remarkZennTweet'
 const PAGE_URL = 'https://example.com/'
 const VIDEO_ID = 'dQw4w9WgXcQ'
 const VIDEO_ID_TOO_SHORT = VIDEO_ID.slice(1)
+const VIDEO_ID_WITH_LAST_UNDERSCORE = 'dQw4w9WgXc_'
+const VIDEO_ID_WITH_LAST_UNDERSCORES = 'dQw4w9WgX__'
 const LONGEST_CARD_URL = PAGE_URL.padEnd(CARD_URL_MAX_LENGTH, 'a')
 
 const failToFetchOgp: FetchOgpFn = async (url) => ({
@@ -109,6 +111,8 @@ describe('remarkZennBareUrl contract', () => {
       `https://youtu.be/${VIDEO_ID}`,
       `https://youtu.be/${VIDEO_ID}?t=30`,
       `https://www.youtube.com/shorts/${VIDEO_ID}`,
+      `https://youtu.be/${VIDEO_ID_WITH_LAST_UNDERSCORE}`,
+      `https://www.youtube.com/watch?v=${VIDEO_ID_WITH_LAST_UNDERSCORES}`,
     ])('renders %s in the same way as @[youtube]', async (url) => {
       await expectSameAsDirective(
         url,
@@ -125,6 +129,8 @@ describe('remarkZennBareUrl contract', () => {
       'https://example.com/*a*/$b$',
       "https://example.com/a_(b)/!'c",
       'https://example.com/日本',
+      'https://example.com/a_',
+      'https://example.com/a___',
       'https://github.com/octocat/Spoon-Knife/blob/main/README.md#L1-L3',
       'https://gist.github.com/user/0123456789abcdef0123',
       LONGEST_CARD_URL,
@@ -209,6 +215,13 @@ describe('remarkZennBareUrl contract', () => {
         'before a sentence without a space',
         `${PAGE_URL}を参照してください。`,
       ],
+      ['ending with _ before a sentence', `${PAGE_URL}a_ を読む`],
+      ['ending with _ before a full-width period', `${PAGE_URL}a_。`],
+      ['ending with _ before a period', `${PAGE_URL}a_.`],
+      ['ending with _ on a line before a sentence', `${PAGE_URL}a_\nあ`],
+      ['before bold text', `${PAGE_URL} **_**`],
+      ['in angle brackets before _', `<${PAGE_URL}>_`],
+      ['as a link target before _', `[文字](${PAGE_URL})_`],
       ['before a full-width period', `${PAGE_URL}。`],
       ['before full-width parentheses', `${PAGE_URL}（公式）`],
       ['before another URL and a comma', `${PAGE_URL}、${PAGE_URL}`],
@@ -242,6 +255,7 @@ describe('remarkZennBareUrl contract', () => {
     it.each([
       ['with a port that a card rejects', 'http://localhost:3000/'],
       ['one character longer than a card accepts', `${LONGEST_CARD_URL}a`],
+      ['that is too long only with the last _', `${LONGEST_CARD_URL}_`],
     ])('leaves a URL %s as it is instead of failing', async (_, url) => {
       await expectToStayLink(url)
     })

@@ -13,6 +13,7 @@ import { validateCardUrl, validateTweetUrl } from './validateEmbedId'
 
 const URL_SCHEME_PATTERN = /^https?:\/\//i
 const NON_ASCII_PUNCTUATION_PATTERN = /(?![!-~])\p{P}/u
+const UNDERSCORES_PATTERN = /^_+$/
 
 type EmbedName = 'tweet' | 'youtube' | 'card'
 
@@ -36,8 +37,8 @@ function rewriteBareUrls(parent: Parent, source: string): void {
 }
 
 function rewriteBareUrl(paragraph: Paragraph, source: string): void {
-  const [link, ...rest] = paragraph.children
-  if (link?.type !== 'link' || rest.length > 0 || !isBareUrl(link, source)) {
+  const link = findBareUrl(paragraph, source)
+  if (link === null) {
     return
   }
   const name = selectEmbedName(link.url)
@@ -50,11 +51,26 @@ function rewriteBareUrl(paragraph: Paragraph, source: string): void {
   ]
 }
 
+function findBareUrl(paragraph: Paragraph, source: string): Link | null {
+  const [link, trailing, ...rest] = paragraph.children
+  if (link?.type !== 'link' || rest.length > 0 || !startsWithUrl(link, source)) {
+    return null
+  }
+  if (trailing === undefined) {
+    return link
+  }
+  // GFM の自動リンクは、URL の末尾の `_` を URL に含めない。YouTube の動画 ID は
+  // `_` で終わることがあるので、URL に戻す。
+  return trailing.type === 'text' && UNDERSCORES_PATTERN.test(trailing.value)
+    ? { ...link, url: `${link.url}${trailing.value}` }
+    : null
+}
+
 /**
  * 構文木の形だけでは判定しない。`<https://…>` と `[URL](URL)` だけの段落も、
  * URL だけの段落と同じ形になるため。
  */
-function isBareUrl(link: Link, source: string): boolean {
+function startsWithUrl(link: Link, source: string): boolean {
   const start = link.position?.start.offset
   return start !== undefined && URL_SCHEME_PATTERN.test(source.slice(start))
 }
