@@ -125,7 +125,9 @@ const SERVICE_RESOLVERS: Readonly<Record<
   codepen: {
     normalize: normalizeCodePenPath,
     validate: validateCodePenPath,
-    buildUrl: (path) => `${CODEPEN_EMBED_ORIGIN}/${path}`,
+    buildUrl: (path) =>
+      `${CODEPEN_EMBED_ORIGIN}/${path.replace('/embed/', '/pen/')}`,
+    embedPathPattern: /^\/[^/]+\/embed\//,
   },
   codesandbox: {
     normalize: normalizeCodeSandboxId,

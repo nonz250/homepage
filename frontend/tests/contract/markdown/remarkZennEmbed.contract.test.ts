@@ -37,6 +37,11 @@ describe('remarkZennEmbed contract', () => {
     ],
     ['codepen', 'https://codepen.io/user/pen/abc123', 'user/pen/abc123'],
     ['codepen', 'http://codepen.io/user/pen/abc123', 'user/pen/abc123'],
+    [
+      'codepen',
+      'https://codepen.io/embed/pen/abc123?editors=1010',
+      'embed/pen/abc123',
+    ],
     ['codesandbox', 'https://codesandbox.io/s/abc-123', 'abc-123'],
     [
       'stackblitz',
@@ -54,6 +59,7 @@ describe('remarkZennEmbed contract', () => {
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     ],
     ['codepen', 'user/pen/abc123', 'https://codepen.io/user/pen/abc123'],
+    ['codepen', 'user/embed/abc123', 'https://codepen.io/user/pen/abc123'],
     ['codesandbox', 'abc-123', 'https://codesandbox.io/s/abc-123'],
     ['codesandbox', 's/abc-123', 'https://codesandbox.io/s/abc-123'],
     ['stackblitz', 'edit/vue', 'https://stackblitz.com/edit/vue'],
@@ -81,6 +87,11 @@ describe('remarkZennEmbed contract', () => {
       'youtube',
       'http://m.youtube.com/embed/dQw4w9WgXcQ',
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    ],
+    [
+      'codepen',
+      'https://codepen.io/user/embed/abc123?default-tab=result',
+      'https://codepen.io/user/pen/abc123',
     ],
   ])('links the embed URL @[%s](%s) to the original page', (service, raw, url) => {
     expect(readEmbed(`@[${service}](${raw})`)?.url).toBe(url)
