@@ -71,6 +71,14 @@ const EMOJI_GAP = 24
 const RULE_WIDTH = 96
 const RULE_HEIGHT = 8
 
+const RULE_SKEW_DEG = 45
+
+const RADIANS_PER_DEGREE = Math.PI / 180
+
+/** 線を傾けたときに、左右それぞれに広がる幅 (px) */
+const RULE_SKEW_OVERHANG =
+  (RULE_HEIGHT / 2) * Math.tan(RULE_SKEW_DEG * RADIANS_PER_DEGREE)
+
 /** タイトルと下の線の間隔 (px) */
 const RULE_GAP = 24
 
@@ -172,11 +180,10 @@ export function createOgpElement(
         width: `${RULE_WIDTH}px`,
         height: `${RULE_HEIGHT}px`,
         marginTop: `${RULE_GAP}px`,
-        // skewX(-45deg) で高さの半分だけ左右に広がるので、左端をタイトルに
-        // そろえる。
-        marginLeft: `${RULE_HEIGHT / 2}px`,
+        // 傾けると左にも広がるので、左端をタイトルにそろえる。
+        marginLeft: `${RULE_SKEW_OVERHANG}px`,
         background: RULE_COLOR,
-        transform: 'skewX(-45deg)',
+        transform: `skewX(-${RULE_SKEW_DEG}deg)`,
       },
       children: '',
     },
