@@ -49,13 +49,12 @@ describe('hash scroll contract', () => {
       expect(hookOnce).not.toHaveBeenCalled()
     })
 
-    it('moves smoothly and stops short of the target by its scroll margin', async () => {
+    it('leaves the motion to CSS and stops short of the target by its scroll margin', async () => {
       document.body.innerHTML = TARGET_HTML
 
       expect(await scrollTo(`/#${TARGET_ID}`, '/')).toEqual({
         el: `#${TARGET_ID}`,
         top: SCROLL_MARGIN_PX,
-        behavior: 'smooth',
       })
     })
 
@@ -100,28 +99,28 @@ describe('hash scroll contract', () => {
       ['the page starts', START_LOCATION],
       ['Nuxt repeats the first navigation', `/#${TARGET_ID}`],
     ])(
-      'moves smoothly to the target of the opened URL when %s',
+      'leaves the motion to CSS for the target of the opened URL when %s',
       async (_, from) => {
         document.body.innerHTML = TARGET_HTML
         window.scrollTo(0, BELOW_MENU_PX)
 
-        expect(await scrollTo(`/#${TARGET_ID}`, from)).toMatchObject({
+        expect(await scrollTo(`/#${TARGET_ID}`, from)).toEqual({
           el: `#${TARGET_ID}`,
-          behavior: 'smooth',
+          top: SCROLL_MARGIN_PX,
         })
       },
     )
 
-    it('moves smoothly from the lowest position where the menu is shown', async () => {
+    it('leaves the motion to CSS from the lowest position where the menu is shown', async () => {
       document.body.innerHTML = PAGE_HTML
       window.scrollTo(0, HEADER_SHRINK_THRESHOLD_PX)
 
       expect(
         await scrollTo(`/#${NEXT_TARGET_ID}`, `/#${TARGET_ID}`),
-      ).toMatchObject({ el: `#${NEXT_TARGET_ID}`, behavior: 'smooth' })
+      ).toEqual({ el: `#${NEXT_TARGET_ID}`, top: SCROLL_MARGIN_PX })
     })
 
-    it('moves smoothly to a heading from the middle of an article', async () => {
+    it('leaves the motion to CSS for a heading from the middle of an article', async () => {
       document.body.innerHTML = PAGE_HTML
       window.scrollTo(0, BELOW_MENU_PX)
 
@@ -130,7 +129,7 @@ describe('hash scroll contract', () => {
           `/articles/sample#${NEXT_TARGET_ID}`,
           `/articles/sample#${TARGET_ID}`,
         ),
-      ).toMatchObject({ el: `#${NEXT_TARGET_ID}`, behavior: 'smooth' })
+      ).toEqual({ el: `#${NEXT_TARGET_ID}`, top: SCROLL_MARGIN_PX })
     })
 
     it('restores the saved position from below the top of the page', async () => {
@@ -148,9 +147,9 @@ describe('hash scroll contract', () => {
     ])('treats %s and %s as the same page', async (from, path) => {
       document.body.innerHTML = TARGET_HTML
 
-      expect(await scrollTo(`${path}#${TARGET_ID}`, from)).toMatchObject({
+      expect(await scrollTo(`${path}#${TARGET_ID}`, from)).toEqual({
+        el: `#${TARGET_ID}`,
         top: SCROLL_MARGIN_PX,
-        behavior: 'smooth',
       })
     })
 
@@ -161,7 +160,7 @@ describe('hash scroll contract', () => {
 
         expect(
           await scrollTo(`${path}#${TARGET_ID}`, START_LOCATION),
-        ).toMatchObject({ top: SCROLL_MARGIN_PX, behavior: 'smooth' })
+        ).toEqual({ el: `#${TARGET_ID}`, top: SCROLL_MARGIN_PX })
       },
     )
   })
@@ -233,12 +232,12 @@ describe('hash scroll contract', () => {
       },
     )
 
-    it('moves smoothly from the top of the new page after it is rendered', async () => {
+    it('leaves the motion to CSS from the top of the new page after it is rendered', async () => {
       await scrollAfterRender(`/#${TARGET_ID}`, '/terms')
 
       expect(
         await scrollTo(`/#${NEXT_TARGET_ID}`, `/#${TARGET_ID}`),
-      ).toMatchObject({ el: `#${NEXT_TARGET_ID}`, behavior: 'smooth' })
+      ).toEqual({ el: `#${NEXT_TARGET_ID}`, top: SCROLL_MARGIN_PX })
     })
   })
 })
