@@ -201,6 +201,7 @@ describe('article page contract', () => {
       expect(host.textContent).toContain(ARTICLE_BODY)
     },
   )
+
   it('removes the table of contents when the article is unpublished while open', async () => {
     await openArticle(await publish('## はじめに'))
     data.value = null
@@ -209,6 +210,7 @@ describe('article page contract', () => {
     expect(tocNavs()).toEqual([])
     expect(host.textContent).toContain(UNAVAILABLE_MESSAGE)
   })
+
   describe('while reading', () => {
     const headingTops = new Map<string, number>()
     let observers: { notify: () => void; disconnect: () => void }[]
