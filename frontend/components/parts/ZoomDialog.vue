@@ -4,18 +4,27 @@
     ref="dialog"
     aria-label="拡大表示"
     class="v-ZoomDialog"
-    @click="closeUnlessLink"
+    v-on="pointerListeners"
+    @click="closeUnlessLinkOrMove"
     @close="finish"
   >
     <figure ref="figure" tabindex="-1" class="figure">
       <div class="stage" :style="stageStyle">
         <img
           v-if="item.type === 'image'"
+          ref="media"
           :src="item.src"
           :alt="item.alt"
           class="media"
+          :style="transformStyle"
         >
-        <div v-else class="media" v-html="item.svgHtml" />
+        <div
+          v-else
+          ref="media"
+          class="media"
+          :style="transformStyle"
+          v-html="item.svgHtml"
+        />
       </div>
       <figcaption
         v-if="item.captionHtml"
@@ -23,7 +32,12 @@
         v-html="item.captionHtml"
       />
     </figure>
-    <button type="button" aria-label="閉じる" class="button close">
+    <button
+      type="button"
+      aria-label="閉じる"
+      class="button close"
+      @click="close"
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
         <path d="M5 5L19 19M19 5L5 19" />
       </svg>
@@ -33,7 +47,8 @@
 
 <script setup lang="ts">
 /**
- * 記事の画像と図を、画面に収まる大きさまで広げて表示する。
+ * 記事の画像と図を、画面に収まる大きさまで広げて表示する。指で広げると、
+ * さらに大きくなる。
  *
  * `data-zoomable` の付いた要素が `container` の中で押されると開く。
  */
@@ -45,6 +60,7 @@ import {
   useTemplateRef,
   watch,
 } from 'vue'
+import { useZoomGesture } from '~/composables/useZoomGesture'
 import { readZoomItem, type ZoomItem } from '~/utils/zoom/readZoomItem'
 
 const OPEN_CLASS = 'is-zoom-open'
@@ -59,8 +75,19 @@ const props = defineProps<{
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const figure = useTemplateRef<HTMLElement>('figure')
+const media = useTemplateRef<HTMLElement>('media')
 const item = shallowRef<ZoomItem | null>(null)
 let opener: HTMLElement | null = null
+
+const {
+  transformStyle,
+  wasMoved,
+  reset: resetGesture,
+  pointerListeners,
+} = useZoomGesture(
+  () => dialog.value,
+  () => media.value,
+)
 
 const stageStyle = computed(() =>
   item.value
@@ -96,6 +123,7 @@ const unlockPage = () => {
 const open = async (zoomable: HTMLElement) => {
   opener = zoomable.querySelector('button') ?? zoomable
   item.value = readZoomItem(zoomable)
+  resetGesture()
   lockPage()
   await nextTick()
   dialog.value?.showModal()
@@ -124,11 +152,15 @@ const openByKey = (event: KeyboardEvent) => {
   }
 }
 
-const closeUnlessLink = (event: MouseEvent) => {
-  if (event.target instanceof Element && event.target.closest('a')) {
-    return
-  }
+const close = () => {
   dialog.value?.close()
+}
+
+const closeUnlessLinkOrMove = ({ target }: MouseEvent) => {
+  const isOnLink = target instanceof Element && target.closest('a') !== null
+  if (!isOnLink && !wasMoved()) {
+    close()
+  }
 }
 
 const finish = () => {
@@ -208,6 +240,7 @@ $motion-start-scale: 0.95;
   background-color: rgba(color.$black, $background-opacity);
   color: color.$white;
   cursor: zoom-out;
+  touch-action: none;
 
   @media screen and (max-width: size.$breakpoint-mobile) {
     padding: $button-space $button-gap;
@@ -255,6 +288,9 @@ $motion-start-scale: 0.95;
   max-height: $caption-max-height;
   margin-top: $caption-gap;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  // 長いキャプションを、指でスクロールできるようにする。
+  touch-action: pan-y;
   font-size: typography.$article-figcaption-font-size;
   line-height: typography.$article-figcaption-line-height;
   text-align: center;

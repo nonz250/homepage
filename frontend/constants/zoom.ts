@@ -1,0 +1,10 @@
+/** 記事の画像と図の拡大表示で使う定数。 */
+
+/** 画面に収まる大きさを 1 としたときの、最小の倍率 */
+export const MIN_ZOOM_SCALE = 1
+
+/** 指で広げられる最大の倍率 */
+export const MAX_ZOOM_SCALE = 5
+
+/** 指を離すまでの動きが、この距離（px）までなら押したとみなす */
+export const TAP_TOLERANCE_PX = 10

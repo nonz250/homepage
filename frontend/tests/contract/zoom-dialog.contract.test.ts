@@ -3,6 +3,7 @@ import mermaid from 'mermaid'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue'
 import ZoomDialog from '../../components/parts/ZoomDialog.vue'
+import { TAP_TOLERANCE_PX } from '../../constants/zoom'
 import { loadImages } from '../support/articleImages'
 import { parseArticleMarkdown } from '../support/parseArticleMarkdown'
 import { renderArticleBody } from '../support/renderArticleBody'
@@ -20,6 +21,12 @@ const DIAGRAM_LINK_URL = 'https://example.com/diagram'
 const DIAGRAM_BUTTON_LABEL = '図を拡大する'
 const diagram = (code: string) => ['```mermaid', code, '```'].join('\n')
 const CLOSE_LABEL = '閉じる'
+const VIEWPORT = new DOMRect(0, 0, 400, 800)
+const CENTER = { x: VIEWPORT.width / 2, y: VIEWPORT.height / 2 }
+// 画面の中央から、置いた指までの距離。
+const FINGER_DISTANCE = 50
+const DRAG_X = 30
+const DRAG_Y = -40
 
 describe('zoom dialog contract', () => {
   let app: App | undefined
@@ -103,6 +110,62 @@ describe('zoom dialog contract', () => {
     target.dispatchEvent(event)
     await nextTick()
     return event
+  }
+
+  function touch(type: string, pointerId: number, x: number, y = CENTER.y) {
+    inDialog('.media')!.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId,
+        isPrimary: pointerId === 1,
+        pointerType: 'touch',
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+      }),
+    )
+  }
+
+  // happy-dom は要素の大きさを測らない。
+  function layOutDialog(): void {
+    vi.spyOn(dialog()!, 'getBoundingClientRect').mockReturnValue(VIEWPORT)
+    const media = inDialog('.media')!
+    vi.spyOn(media, 'getBoundingClientRect').mockImplementation(() => {
+      const { scale, x, y } = shownTransform()
+      const width = VIEWPORT.width * scale
+      const height = VIEWPORT.height * scale
+      return new DOMRect(
+        CENTER.x + x - width / 2,
+        CENTER.y + y - height / 2,
+        width,
+        height,
+      )
+    })
+  }
+
+  function shownTransform() {
+    const [x = 0, y = 0, scale = 0] = (
+      inDialog('.media')!.style.transform.match(/-?[\d.]+/g) ?? []
+    ).map(Number)
+    return { scale, x, y }
+  }
+
+  /** 2 本の指を画面の中央に置き、間隔を 2 倍に広げて離す。 */
+  async function spreadFingers(): Promise<void> {
+    touch('pointerdown', 1, CENTER.x - FINGER_DISTANCE)
+    touch('pointerdown', 2, CENTER.x + FINGER_DISTANCE)
+    touch('pointermove', 1, CENTER.x - FINGER_DISTANCE * 2)
+    touch('pointermove', 2, CENTER.x + FINGER_DISTANCE * 2)
+    await nextTick()
+    touch('pointerup', 2, CENTER.x + FINGER_DISTANCE * 2)
+    touch('pointerup', 1, CENTER.x - FINGER_DISTANCE * 2)
+    await nextTick()
+  }
+
+  async function drag(distanceX: number, distanceY = 0): Promise<void> {
+    touch('pointerdown', 1, CENTER.x)
+    touch('pointermove', 1, CENTER.x + distanceX, CENTER.y + distanceY)
+    touch('pointerup', 1, CENTER.x + distanceX, CENTER.y + distanceY)
+    await nextTick()
   }
 
   beforeEach(() => {
@@ -240,6 +303,89 @@ describe('zoom dialog contract', () => {
 
       expect(host.querySelector('dialog')).toBeNull()
       expect(isPageLocked()).toBe(false)
+    })
+  })
+
+  describe('zooming with fingers', () => {
+    async function openImage(): Promise<void> {
+      await openArticle(IMAGE)
+      await press(imageInArticle())
+      layOutDialog()
+    }
+
+    it('enlarges the image as the fingers spread', async () => {
+      await openImage()
+      await spreadFingers()
+
+      expect(shownTransform()).toEqual({ scale: 2, x: 0, y: 0 })
+    })
+
+    it('moves the enlarged image with one finger', async () => {
+      await openImage()
+      await spreadFingers()
+      await drag(DRAG_X, DRAG_Y)
+
+      expect(shownTransform()).toEqual({ scale: 2, x: DRAG_X, y: DRAG_Y })
+    })
+
+    it('does not jump when one of two fingers is lifted', async () => {
+      await openImage()
+      touch('pointerdown', 1, CENTER.x - FINGER_DISTANCE)
+      touch('pointerdown', 2, CENTER.x + FINGER_DISTANCE)
+      touch('pointermove', 1, CENTER.x - FINGER_DISTANCE * 3)
+      await nextTick()
+      const enlarged = shownTransform()
+      touch('pointerup', 2, CENTER.x + FINGER_DISTANCE)
+      touch('pointermove', 1, CENTER.x - FINGER_DISTANCE * 3 + 1)
+      await nextTick()
+
+      expect(enlarged.scale).toBe(2)
+      expect(shownTransform()).toEqual({ ...enlarged, x: enlarged.x + 1 })
+    })
+
+    it.each([
+      ['spreading fingers', spreadFingers],
+      ['dragging', () => drag(TAP_TOLERANCE_PX + 1)],
+    ])('stays open on the click after %s', async (_, operate) => {
+      await openImage()
+      await operate()
+      await press(inDialog('.media'))
+
+      expect(dialog()).not.toBeNull()
+    })
+
+    it('closes with a tap in which the finger hardly moves', async () => {
+      await openImage()
+      await drag(TAP_TOLERANCE_PX)
+      await press(inDialog('.media'))
+
+      expect(dialog()).toBeNull()
+    })
+
+    it('closes with a tap while the image is enlarged', async () => {
+      await openImage()
+      await spreadFingers()
+      await drag(0)
+      await press(inDialog('.media'))
+
+      expect(dialog()).toBeNull()
+    })
+
+    it('closes with the close button right after spreading fingers', async () => {
+      await openImage()
+      await spreadFingers()
+      await press(buttonNamed(CLOSE_LABEL))
+
+      expect(dialog()).toBeNull()
+    })
+
+    it('returns to the original size when opened again', async () => {
+      await openImage()
+      await spreadFingers()
+      await press(buttonNamed(CLOSE_LABEL))
+      await press(imageInArticle())
+
+      expect(shownTransform()).toEqual({ scale: 1, x: 0, y: 0 })
     })
   })
 
