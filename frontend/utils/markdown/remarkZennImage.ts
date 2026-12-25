@@ -46,7 +46,8 @@ export const EXTERNAL_IMAGE_WIDTH_ERROR_PREFIX =
 
 const EXTERNAL_URL_PATTERN = /^https?:\/\//i
 const IMAGE_START_PATTERN = /!\[[^[]*\]\(\s*$/
-const WIDTH_AFTER_URL_PATTERN = /^\s+(?:"[^"]*"\s+)?=[^)]*\)?/
+const WIDTH_AFTER_URL_PATTERN =
+  /^\s+(?:(?:"[^"]*"|'[^']*'|\([^)]*\))\s+)?=[^)]*\)?/
 
 const SIZE_IN_URL_PATTERN = /\.\w+\s*=/
 

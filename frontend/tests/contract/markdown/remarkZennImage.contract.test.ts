@@ -167,6 +167,8 @@ describe('remarkZennImage contract', () => {
       '![](http://example.com/a.png =250x)',
       '![](http://example.com/a.png =0x)',
       '![](https://example.com/a.png "題名" =250x)',
+      "![](https://example.com/a.png '題名' =250x)",
+      '![](https://example.com/a.png (題名) =250x)',
       '![](https://example.com/a.png =250x',
       '![]( https://example.com/a.png =250x)',
     ])('fails with the source text of %s', async (markdown) => {
@@ -255,6 +257,10 @@ describe('remarkZennImage contract', () => {
       [
         'an equals sign away from a URL in parentheses',
         'すごい![注](https://example.com/ a =b)',
+      ],
+      [
+        'an equals sign away from parentheses after a URL',
+        'すごい![注](https://example.com/ (a) b =c)',
       ],
       [
         'a URL after inline code of an image',
