@@ -37,6 +37,7 @@ const DOUBLE_TAP_MS = DOUBLE_TAP_INTERVAL_MS - 1
 const CLOSE_LABEL = '閉じる'
 const PREVIOUS_LABEL = '前へ'
 const NEXT_LABEL = '次へ'
+const SCROLLED_CAPTION_TOP = 100
 const VIEWPORT = new DOMRect(0, 0, 400, 800)
 const CENTER = { x: VIEWPORT.width / 2, y: VIEWPORT.height / 2 }
 // 画面の中央から、置いた指までの距離。
@@ -530,6 +531,28 @@ describe('zoom dialog contract', () => {
         names.push(shownName())
       }
       expect(names).toEqual(['最初', '図', '補足の中'])
+    })
+
+    it.each([
+      ['last', NEXT_LABEL, '3枚目'],
+      ['first', PREVIOUS_LABEL, '1枚目'],
+    ])('stays open when the button is pressed once more at the %s image', async (_, label, end) => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('2枚目')
+      const place = buttonNamed(label)!.parentElement
+      await press(buttonNamed(label))
+      await press(place)
+
+      expect(shownName()).toBe(end)
+    })
+
+    it('shows the next caption from its beginning', async () => {
+      await openArticle(`${CAPTIONED_IMAGE}\n\n${CAPTIONED_IMAGE}`)
+      await press(imageInArticle())
+      inDialog('figcaption')!.scrollTop = SCROLLED_CAPTION_TOP
+      await press(buttonNamed(NEXT_LABEL))
+
+      expect(inDialog('figcaption')!.scrollTop).toBe(0)
     })
 
     it('returns to the image pressed first when closed after moving', async () => {

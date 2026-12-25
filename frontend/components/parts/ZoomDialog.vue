@@ -29,35 +29,43 @@
       </div>
       <figcaption
         v-if="item.captionHtml"
+        :key="`caption-${index}`"
         class="caption"
         v-html="item.captionHtml"
       />
     </figure>
-    <button
-      v-if="hasPrevious"
-      type="button"
-      aria-label="前へ"
-      class="button previous"
-      @click.stop="move(PREVIOUS_STEP)"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
-        <path d="M15 4L7 12L15 20" />
-      </svg>
-    </button>
-    <button
-      v-if="hasNext"
-      type="button"
-      aria-label="次へ"
-      class="button next"
-      @click.stop="move(NEXT_STEP)"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
-        <path d="M9 4L17 12L9 20" />
-      </svg>
-    </button>
-    <p v-if="zoomables.length > 1" role="status" class="position">
-      {{ index + 1 }} / {{ zoomables.length }}
-    </p>
+    <template v-if="zoomables.length > 1">
+      <!-- 端でボタンが消えたあとに同じ所を続けて押しても、閉じないように div で受け取る。 -->
+      <div class="step previous" @click.stop>
+        <button
+          v-if="hasPrevious"
+          type="button"
+          aria-label="前へ"
+          class="button"
+          @click="move(PREVIOUS_STEP)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
+            <path d="M15 4L7 12L15 20" />
+          </svg>
+        </button>
+      </div>
+      <div class="step next" @click.stop>
+        <button
+          v-if="hasNext"
+          type="button"
+          aria-label="次へ"
+          class="button"
+          @click="move(NEXT_STEP)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
+            <path d="M9 4L17 12L9 20" />
+          </svg>
+        </button>
+      </div>
+      <p role="status" class="position">
+        {{ index + 1 }} / {{ zoomables.length }}
+      </p>
+    </template>
     <button
       type="button"
       aria-label="閉じる"
@@ -464,7 +472,6 @@ $motion-start-scale: 0.95;
 }
 
 .button {
-  position: absolute;
   display: grid;
   place-items: center;
   width: $button-size;
@@ -487,13 +494,19 @@ $motion-start-scale: 0.95;
 }
 
 .close {
+  position: absolute;
   top: $button-gap;
   right: $button-gap;
 }
 
-.previous,
-.next {
-  top: calc(50% - #{$button-size * 0.5});
+.step {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: $button-size;
+  height: $button-size;
+  margin-block: auto;
+  cursor: default;
 
   @media screen and (max-width: size.$breakpoint-mobile) {
     top: auto;
