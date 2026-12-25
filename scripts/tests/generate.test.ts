@@ -989,14 +989,18 @@ describe('文の中に書く脚注', () => {
       body: 'https://example.com/ ^[note]',
       expected: 'https://example.com/ [^1-inline]\n\n[^1-inline]: note',
     },
-    {
-      label: 'URL の後ろに空白なしで書いた脚注',
-      body: 'https://example.com/^[note]',
-      expected: 'https://example.com/[^1-inline]\n\n[^1-inline]: note',
-    },
   ]) {
     it(`${label}が、Qiita の脚注の形になる`, () => {
       assert.equal(convertBody(body), expected)
+    })
+  }
+
+  for (const url of [
+    'https://example.com/^[note]',
+    'https://example.com/?re=^[a-z]&x_y=1',
+  ]) {
+    it(`URL だけの段落の ${url} は、脚注にならず原稿と同じ文字列で出る`, () => {
+      assert.equal(convertBody(url), url)
     })
   }
 
