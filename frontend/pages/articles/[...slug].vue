@@ -23,25 +23,19 @@ import {
 import { normalizeMetaContent } from '~/utils/seo/normalizeMetaContent'
 import { buildArticleSeoMeta } from '~/utils/seo/buildArticleSeoMeta'
 
+const NOT_FOUND_MESSAGE = 'Article not found'
+
 const route = useRoute()
 // `[...slug]` は配列で渡る可能性があるため文字列に正規化。
+// 末尾に `/` の付いた URL では、配列の最後に空文字が入る。残すと useAsyncData の
+// キーがビルド時と変わり、ペイロードの本文が使われない。
 const slugParam = route.params.slug
-const slug = Array.isArray(slugParam) ? slugParam.join('/') : String(slugParam)
+const slug = Array.isArray(slugParam)
+  ? slugParam.filter((segment) => segment !== '').join('/')
+  : String(slugParam)
 
 const preview = useContentPreview()
-const article = await useArticle(slug, { preview })
-
-if (article === null) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: 'Article not found',
-    fatal: true,
-  })
-}
-
 // 本文 (body) と TOC は queryCollection から直接取得する。
-// 公開判定は useArticle 側で済んでいるため、ここでは preview 非対応の
-// ルート上にも未公開記事が来ないことを前提にしてよい。
 // 型安全性より Phase 1 の YAGNI を優先し、必要最小限のプロパティだけ
 // 型注釈で拾う形とする。
 type ArticleContent = {
@@ -50,61 +44,86 @@ type ArticleContent = {
   description?: string
 } & Record<string, unknown>
 
-const articleContent = (await queryCollection('articles')
-  .path(`/${slug}`)
-  .first()) as ArticleContent | null
+// 直接 await すると、開発中に原稿を保存しても Nuxt Content が呼ぶ
+// refreshNuxtData の対象にならず、表示が更新されない。
+const { data, error } = await useAsyncData(`article:${slug}`, async () => {
+  // 順に await すると 2 つ目の queryCollection が Nuxt のコンテキストを失う。
+  const [article, content] = await Promise.all([
+    useArticle(slug, { preview }),
+    queryCollection('articles').path(`/${slug}`).first(),
+  ])
+  // 非公開の記事の本文をペイロードに含めないよう、公開判定を通ったときだけ返す。
+  if (article === null || content === null) {
+    return null
+  }
+  return { article, content: content as unknown as ArticleContent }
+})
 
-if (articleContent === null) {
+if (error.value) {
+  throw error.value
+}
+
+// 開いたあとに記事が無くなったときは、エラーページに切り替えずに template で表示する。
+// 切り替えると、原稿を公開に戻しても、リロードするまで記事が表示されない。
+if (!data.value) {
   throw createError({
     statusCode: 404,
-    statusMessage: 'Article not found',
+    statusMessage: NOT_FOUND_MESSAGE,
     fatal: true,
   })
 }
 
-const tocHeadings: FlatTocHeading[] = flattenTocLinks(
-  articleContent.toc?.links,
+const article = computed(() => data.value?.article ?? null)
+const articleContent = computed(() => data.value?.content ?? null)
+
+const tocHeadings = computed<FlatTocHeading[]>(() =>
+  flattenTocLinks(articleContent.value?.toc?.links),
 )
-const isDraft = preview && !article.published
-// `articleContent.description` は Nuxt Content が本文先頭段落から auto-generate
-// するため改行を含む。`<meta>` の属性値に載せる前に半角スペース 1 つへ正規化する。
-const fallbackDescription = `${article.title} | Nozomi Hosaka`
-const rawDescription: string =
-  typeof articleContent.description === 'string'
-    ? articleContent.description
-    : ''
-const description: string =
-  normalizeMetaContent(rawDescription) || fallbackDescription
+const isDraft = computed(() => preview && article.value?.published === false)
+const title = computed(() => article.value?.title ?? NOT_FOUND_MESSAGE)
+// `description` は Nuxt Content が本文先頭段落から auto-generate するため
+// 改行を含む。`<meta>` の属性値に載せる前に半角スペース 1 つへ正規化する。
+const description = computed(() => {
+  const raw = articleContent.value?.description
+  return (
+    normalizeMetaContent(typeof raw === 'string' ? raw : '') ||
+    `${title.value} | Nozomi Hosaka`
+  )
+})
 
 const runtimeConfig = useRuntimeConfig()
 const baseUrl: string = runtimeConfig.public.baseUrl
 
 useHead({
-  title: `${article.title} - Nozomi Hosaka`,
+  title: () => `${title.value} - Nozomi Hosaka`,
 })
 // Slack / Twitter X / Facebook の OGP unfurl 要件 (絶対 URL / 寸法 / MIME /
 // alt / Twitter Card 系列) を満たす meta 配列を純関数 `buildArticleSeoMeta`
 // で組み立てる。Slack の HTTP Range fetch 対策の tagPriority 付与もこの
 // 関数側で完結するため、SFC は組み立て済み配列を useHead に流すだけにする。
 useHead({
-  meta: buildArticleSeoMeta({
-    slug,
-    title: article.title,
-    description,
-    baseUrl,
-  }),
+  meta: () =>
+    buildArticleSeoMeta({
+      slug,
+      title: title.value,
+      description: description.value,
+      baseUrl,
+    }),
 })
 </script>
 
 <template>
   <main class="article-detail content">
-    <article v-if="article" class="article">
+    <article v-if="article && articleContent" class="article">
       <article-header :article="article" :is-draft="isDraft" />
       <article-toc v-if="tocHeadings.length > 0" :headings="tocHeadings" class="toc" />
       <div class="body">
         <ContentRenderer :value="articleContent" />
       </div>
     </article>
+    <p v-else class="unavailable">
+      この記事は、公開されていないか削除されたため表示できません。
+    </p>
   </main>
 </template>
 
@@ -119,6 +138,12 @@ useHead({
 .article {
   max-width: 800px;
   margin: 0 auto;
+}
+
+.unavailable {
+  max-width: 800px;
+  margin: 0 auto;
+  padding-top: 1.5rem;
 }
 
 .toc {

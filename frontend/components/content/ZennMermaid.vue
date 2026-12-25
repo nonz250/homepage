@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { MERMAID_UNIQUE_ID_PREFIX } from '../../constants/zenn-embed'
 
 interface Props {
@@ -64,11 +64,16 @@ function buildRandomSuffix(): string {
   return `${randomPart}${timePart}`
 }
 
-// <ClientOnly> で囲まない。囲むと、onMounted の時点で中身がまだ作られていない。
-onMounted(async () => {
-  if (props.code.length === 0) {
-    return
+async function renderDiagram(): Promise<void> {
+  const { code } = props
+  const rendered = code.length === 0 ? '' : await renderSvg(code)
+  // 描画中に code が変わったら、古い図で新しい図を上書きしない。
+  if (code === props.code) {
+    svg.value = rendered
   }
+}
+
+async function renderSvg(code: string): Promise<string> {
   try {
     const { default: mermaid } = await import('mermaid')
     mermaid.initialize({
@@ -78,13 +83,18 @@ onMounted(async () => {
       flowchart: NODE_SIZE,
       state: NODE_SIZE,
     })
-    const rendered = await mermaid.render(buildUniqueId(), props.code)
-    svg.value = rendered.svg
+    const rendered = await mermaid.render(buildUniqueId(), code)
+    return rendered.svg
   }
   catch {
-    // 例外を上げ直さない。svg が空のままなので、図のコードの表示が続く。
+    // 例外を上げ直さない。空の文字列を返すと、図のコードが表示される。
+    return ''
   }
-})
+}
+
+// <ClientOnly> で囲まない。囲むと、onMounted の時点で中身がまだ作られていない。
+onMounted(renderDiagram)
+watch(() => props.code, renderDiagram)
 </script>
 
 <style scoped lang="scss">
