@@ -7,12 +7,13 @@
  * から直接取得して `ContentRenderer` へ渡す。
  *
  * MVVM の観点では、本ページは「取得 + 404 判定 + head 設定 + 描画の束ね」の
- * みを持ち、個別の描画責務は ArticleHeader / ArticleToc / ContentRenderer に
- * 完全に委譲している。
+ * みを持ち、個別の描画責務は ArticleHeader / ArticleToc / ArticleTocSide /
+ * ContentRenderer に完全に委譲している。
  */
 import { queryCollection } from '#imports'
 import ArticleHeader from '~/components/parts/ArticleHeader.vue'
 import ArticleToc from '~/components/parts/ArticleToc.vue'
+import ArticleTocSide from '~/components/parts/ArticleTocSide.vue'
 import PaperPage from '~/components/parts/PaperPage.vue'
 import { useArticle } from '~/composables/useArticle'
 import { useContentPreview } from '~/composables/useContentPreview'
@@ -110,6 +111,9 @@ useHead({
       <paper-page>
         <template #head>
           <article-header :article="article" :is-draft="isDraft" />
+        </template>
+        <template v-if="tocHeadings.length > 0" #side>
+          <article-toc-side :headings="tocHeadings" />
         </template>
         <article-toc v-if="tocHeadings.length > 0" :headings="tocHeadings" class="toc" />
         <div class="body">

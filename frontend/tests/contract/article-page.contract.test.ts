@@ -75,9 +75,13 @@ describe('article page contract', () => {
       )
       .map(({ content }) => content)
 
-  const tocNav = () => host.querySelector('nav[aria-label="目次"]')
+  const tocNavs = () => [
+    ...host.querySelectorAll<HTMLElement>('nav[aria-label="目次"]'),
+  ]
 
-  const tocLinks = () => [...(tocNav()?.querySelectorAll('a') ?? [])]
+  const closedToc = () => host.querySelector('nav[aria-label="目次"] > details')
+
+  const linksOf = (toc: HTMLElement) => [...toc.querySelectorAll('a')]
 
   async function openArticle(opened: typeof PUBLISHED): Promise<void> {
     data.value = opened
@@ -152,23 +156,31 @@ describe('article page contract', () => {
     expect(pageTitle()).toBe(`${ARTICLE_TITLE} - Nozomi Hosaka`)
   })
 
-  it('lists the headings in the table of contents in the order of the article', async () => {
+  it('lists the same headings in the order of the article beside and before the body', async () => {
     await openArticle(await publish('## はじめに\n\n### 準備\n\n## おわりに'))
 
-    expect(tocLinks().map((link) => link.textContent)).toEqual([
-      'はじめに',
-      '準備',
-      'おわりに',
-    ])
+    const headings = ['はじめに', '準備', 'おわりに']
+    expect(
+      tocNavs().map((toc) => linksOf(toc).map((link) => link.textContent)),
+    ).toEqual([headings, headings])
   })
 
   it('links headings with the same text to different places', async () => {
     await openArticle(await publish('## まとめ\n\n## まとめ'))
 
-    expect(tocLinks().map((link) => link.getAttribute('href'))).toEqual([
-      '#まとめ',
-      '#まとめ-1',
-    ])
+    const hrefs = ['#まとめ', '#まとめ-1']
+    expect(
+      tocNavs().map((toc) =>
+        linksOf(toc).map((link) => link.getAttribute('href')),
+      ),
+    ).toEqual([hrefs, hrefs])
+  })
+
+  it('keeps the table of contents before the body closed at first', async () => {
+    await openArticle(await publish('## はじめに'))
+
+    expect(closedToc()).not.toBeNull()
+    expect(closedToc()?.hasAttribute('open')).toBe(false)
   })
 
   it.each([
@@ -179,8 +191,16 @@ describe('article page contract', () => {
     async ({ markdown }) => {
       await openArticle(await publish(markdown))
 
-      expect(tocNav()).toBeNull()
+      expect(tocNavs()).toEqual([])
       expect(host.textContent).toContain(ARTICLE_BODY)
     },
   )
+  it('removes the table of contents when the article is unpublished while open', async () => {
+    await openArticle(await publish('## はじめに'))
+    data.value = null
+    await nextTick()
+
+    expect(tocNavs()).toEqual([])
+    expect(host.textContent).toContain(UNAVAILABLE_MESSAGE)
+  })
 })

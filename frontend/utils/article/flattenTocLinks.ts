@@ -2,7 +2,7 @@
  * Nuxt Content (@nuxtjs/mdc) が生成するネストした TOC links を
  * 1 次元配列に平坦化する純関数。
  *
- * `ArticleToc` コンポーネントは props として平坦な
+ * `ArticleToc` と `ArticleTocSide` は props として平坦な
  * `{ id, text, depth }[]` を受け取る想定のため、ここで変換する。
  * 本ロジックを切り出しておくことで、将来 TOC の表現を変える際に
  * 影響範囲を 1 ファイルに限定できる (SRP)。
