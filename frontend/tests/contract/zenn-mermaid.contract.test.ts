@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import mermaid from 'mermaid'
-import { createApp, createSSRApp, h, nextTick, type App } from 'vue'
+import { createApp, createSSRApp, h, nextTick, ref, type App } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import ZennMermaid from '../../components/content/ZennMermaid.vue'
 
@@ -99,6 +99,67 @@ describe('ZennMermaid rendering contract', () => {
     expect([...document.body.children]).toEqual([host])
     expect(renderedSvgs()).toEqual([])
     expect(shownCodes()).toEqual([BROKEN_DIAGRAM])
+  })
+
+  describe('when the code changes after mounting', () => {
+    const code = ref('')
+
+    async function mountThenChange(before: string, after: string) {
+      code.value = before
+      app = createApp({ render: () => h(ZennMermaid, { code: code.value }) })
+      app.mount(host)
+      await settleRendering()
+      code.value = after
+      await nextTick()
+      await settleRendering()
+    }
+
+    it('redraws the diagram with the new code', async () => {
+      await mountThenChange(FLOWCHART, SEQUENCE_DIAGRAM)
+
+      expect(mermaid.render).toHaveBeenLastCalledWith(
+        expect.any(String),
+        SEQUENCE_DIAGRAM,
+      )
+      expect(renderedSvgs()).toHaveLength(1)
+    })
+
+    it('shows the new source when the new code is broken', async () => {
+      await mountThenChange(FLOWCHART, BROKEN_DIAGRAM)
+
+      expect(renderedSvgs()).toEqual([])
+      expect(shownCodes()).toEqual([BROKEN_DIAGRAM])
+    })
+
+    it('shows an empty code block when the new code is empty', async () => {
+      await mountThenChange(FLOWCHART, '')
+
+      expect(renderedSvgs()).toEqual([])
+      expect(shownCodes()).toEqual([''])
+    })
+
+    it('keeps the latest diagram when an older one finishes later', async () => {
+      let finishOlder = () => {}
+      const drawing = (id: string) => ({
+        svg: `<svg id="${id}"></svg>`,
+        diagramType: 'stub',
+        width: 0,
+        height: 0,
+        warnings: [],
+      })
+      vi.mocked(mermaid.render).mockImplementation((_id, source) =>
+        source === FLOWCHART
+          ? new Promise((resolve) => {
+              finishOlder = () => resolve(drawing('older'))
+            })
+          : Promise.resolve(drawing('latest')),
+      )
+      await mountThenChange(FLOWCHART, SEQUENCE_DIAGRAM)
+      finishOlder()
+      await settleRendering()
+
+      expect(renderedSvgs().map((svg) => svg.id)).toEqual(['latest'])
+    })
   })
 
   it('keeps an empty code block without calling mermaid', async () => {
