@@ -14,7 +14,7 @@
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/vue-fontawesome": "^3.3.3",
-    "@nuxt/content": "^3.17.0",
+    "@nuxt/content": "^3.17.1",
     "@resvg/resvg-js": "^2.6.2",
     "@twemoji/svg": "^15.0.0",
     "@types/better-sqlite3": "^7.6.13",
