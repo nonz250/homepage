@@ -437,6 +437,16 @@ describe('zoom dialog contract', () => {
       expect(dialog()).not.toBeNull()
     })
 
+    it('closes when a link to a footnote is pressed with a key after dragging', async () => {
+      await openArticle(FOOTNOTED_IMAGE)
+      await press(imageInArticle())
+      layOutDialog()
+      await drag(TAP_TOLERANCE_PX + 1)
+      await press(inDialog('figcaption a'), KEYBOARD_CLICK_DETAIL)
+
+      expect(dialog()).toBeNull()
+    })
+
     it('closes with a tap right after dragging', async () => {
       await openImage()
       await drag(TAP_TOLERANCE_PX + 1)

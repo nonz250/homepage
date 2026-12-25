@@ -72,6 +72,7 @@ const OPEN_CLASS = 'is-zoom-open'
 const SCROLLBAR_CLASS = 'has-scrollbar'
 const PRESSABLE_SELECTOR = 'img, svg, button'
 const OPEN_KEYS: readonly string[] = ['Enter', ' ']
+const KEYBOARD_CLICK_DETAIL = 0
 const SINGLE_CLICK_DETAIL = 1
 
 const props = defineProps<{
@@ -204,7 +205,9 @@ const closeUnlessLinkOrMove = (event: MouseEvent) => {
     event.preventDefault()
     return
   }
-  if (!isLeavingLink(event.target) && !wasMoved()) {
+  // キーボードで押したときの click は、前の指の操作とは関係が無い。
+  const isAfterGesture = event.detail !== KEYBOARD_CLICK_DETAIL && wasMoved()
+  if (!isAfterGesture && !isLeavingLink(event.target)) {
     lastToggle = event
     close()
   }
