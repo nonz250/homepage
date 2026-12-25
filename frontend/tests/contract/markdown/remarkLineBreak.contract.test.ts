@@ -1,28 +1,16 @@
-import { parseMarkdown } from '@nuxtjs/mdc/runtime'
 import type { Paragraph, Root } from 'mdast'
-import rehypeKatex from 'rehype-katex'
-import remarkMath from 'remark-math'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { describe, expect, it } from 'vitest'
-import rehypeAssertNoZennLeftovers from '../../../utils/markdown/rehypeAssertNoZennLeftovers'
 import remarkLineBreak from '../../../utils/markdown/remarkLineBreak'
-import remarkZennCard, {
-  type FetchOgpFn,
-} from '../../../utils/markdown/remarkZennCard'
-import remarkZennContainer from '../../../utils/markdown/remarkZennContainer'
-import remarkZennEmbed from '../../../utils/markdown/remarkZennEmbed'
-import remarkZennGist from '../../../utils/markdown/remarkZennGist'
-import remarkZennImage from '../../../utils/markdown/remarkZennImage'
-import remarkZennMermaid from '../../../utils/markdown/remarkZennMermaid'
-import remarkZennTweet from '../../../utils/markdown/remarkZennTweet'
 import { normalizeMetaContent } from '../../../utils/seo/normalizeMetaContent'
+import { parseArticleMarkdown } from '../../support/parseArticleMarkdown'
 
 /**
  * 段落の中の改行を `<br>` にする変換の契約テスト。
  *
  * `:::message` や `@[card]` の変換と `description` の生成まで含めて確かめる
- * ため、サイトと同じパーサーに `nuxt.config.ts` と同じ順でプラグインを渡す。
+ * ため、サイトと同じ順でプラグインを渡したパーサーを使う。
  */
 
 const CARD = '@[card](https://example.com/)'
@@ -30,44 +18,9 @@ const TWEET = '@[tweet](https://x.com/user/status/1234567890)'
 const YOUTUBE = '@[youtube](dQw4w9WgXcQ)'
 const GIST = '@[gist](https://gist.github.com/user/0123456789abcdef0123)'
 
-const failToFetchOgp: FetchOgpFn = async (url) => ({
-  ok: false,
-  url,
-  reason: 'no_network_fetch',
-})
-
-function parse(markdown: string, { convertsLineBreaks = true } = {}) {
-  return parseMarkdown(markdown, {
-    remark: {
-      plugins: {
-        'remark-zenn-container': { instance: remarkZennContainer },
-        'remark-zenn-embed': { instance: remarkZennEmbed },
-        'remark-zenn-card': {
-          instance: remarkZennCard,
-          options: { fetchOgp: failToFetchOgp },
-        },
-        'remark-zenn-tweet': { instance: remarkZennTweet },
-        'remark-zenn-gist': { instance: remarkZennGist },
-        'remark-zenn-mermaid': { instance: remarkZennMermaid },
-        'remark-zenn-image': { instance: remarkZennImage },
-        'remark-math': { instance: remarkMath },
-        ...(convertsLineBreaks
-          ? { 'remark-line-break': { instance: remarkLineBreak } }
-          : {}),
-      },
-    },
-    rehype: {
-      plugins: {
-        'rehype-katex': { instance: rehypeKatex },
-        'rehype-assert-no-zenn-leftovers': {
-          instance: rehypeAssertNoZennLeftovers,
-        },
-      },
-    },
-  })
-}
-
-type ParsedNode = Awaited<ReturnType<typeof parse>>['body']['children'][number]
+type ParsedNode = Awaited<
+  ReturnType<typeof parseArticleMarkdown>
+>['body']['children'][number]
 
 /** 画面に出ない改行文字と属性を除き、要素の並びと文章だけを文字列にする。 */
 function toOutline(nodes: readonly ParsedNode[]): string {
@@ -88,7 +41,7 @@ function toOutline(nodes: readonly ParsedNode[]): string {
 }
 
 async function renderOutline(markdown: string): Promise<string> {
-  const { body } = await parse(markdown)
+  const { body } = await parseArticleMarkdown(markdown)
   return toOutline(body.children)
 }
 
@@ -191,8 +144,8 @@ describe('remarkLineBreak contract', () => {
       ['mermaid', '```mermaid\ngraph TD\nA-->B\n```', '<zenn-mermaid>'],
       ['a table', '| a | b |\n| - | - |\n| c | d |', '<table>'],
     ])('leaves %s as it is', async (_, markdown, expectedTag) => {
-      const converted = await parse(markdown)
-      const original = await parse(markdown, { convertsLineBreaks: false })
+      const converted = await parseArticleMarkdown(markdown)
+      const original = await parseArticleMarkdown(markdown, { convertsLineBreaks: false })
       expect(toOutline(converted.body.children)).toContain(expectedTag)
       expect(converted.body).toEqual(original.body)
     })
@@ -230,7 +183,7 @@ describe('remarkLineBreak contract', () => {
   })
 
   it('keeps a space at the line ending in the description', async () => {
-    const { data } = await parse('あ\n`c`い')
+    const { data } = await parseArticleMarkdown('あ\n`c`い')
     expect(normalizeMetaContent(data.description)).toBe('あ cい')
   })
 })
