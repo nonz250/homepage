@@ -36,18 +36,6 @@ const GREEN_WEIGHT = 0.7152
 const BLUE_WEIGHT = 0.0722
 const CONTRAST_OFFSET = 0.05
 
-/** 記事で使っている言語と、ts、js のコードに出る色 */
-const ARTICLE_COLORS = [
-  '#24292e',
-  '#032f62',
-  '#6f42c1',
-  '#005cc5',
-  '#6a737d',
-  '#22863a',
-  '#d73a49',
-  '#e36209',
-]
-
 const LOW_CONTRAST_COLORS = ['#22863a', '#6a737d', '#d73a49', '#e36209']
 
 /**
@@ -203,8 +191,10 @@ describe('code theme contract', () => {
     [':::message alert', 'red'],
   ])('keeps code readable inside %s', (_syntax, colorName) => {
     const background = codeBackgroundOn(messageSurface(colorName))
-    const unreadable = ARTICLE_COLORS.filter(
-      (color) => !isReadable(replaceColor(color), background),
+    const unreadable = themeColors.filter(
+      (color) =>
+        !COLORS_FOR_DARK_BACKGROUND.includes(color) &&
+        !isReadable(replaceColor(color), background),
     )
 
     expect(unreadable).toEqual([])
