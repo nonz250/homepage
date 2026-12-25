@@ -178,4 +178,13 @@ describe('iframe of an embed', () => {
       expect(await renderIframe(component, id)).toBeNull()
     },
   )
+
+  it('Figma has a title without the percent-encoded file name', async () => {
+    const iframe = await renderIframe(
+      ZennEmbedFigma,
+      'https://embed.figma.com/design/nrPSsILSYjesyc5UHjYYa4/A-%E5%9B%B3?embed-host=nozomi-bike',
+    )
+
+    expect(iframe?.getAttribute('title')).toBe('Figma embed')
+  })
 })

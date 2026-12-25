@@ -5,7 +5,7 @@
       :src="id"
       :sandbox="policy.sandbox"
       :allow="policy.allow"
-      :title="iframeTitle"
+      :title="IFRAME_TITLE"
       :loading="loadingStrategy"
       :referrerpolicy="referrerPolicy"
     />
@@ -22,7 +22,7 @@ import {
 import { getIframePolicy } from '~/config/iframe-allowlist'
 import { validateFigmaUrl } from '~/utils/markdown/validateEmbedId'
 
-const IFRAME_TITLE_PREFIX = 'Figma embed'
+const IFRAME_TITLE = 'Figma embed'
 
 const props = defineProps<{
   id: string
@@ -35,10 +35,6 @@ const isValid = computed<boolean>(
   () =>
     validateFigmaUrl(props.id).valid &&
     new URL(props.id).origin === policy.origin,
-)
-
-const iframeTitle = computed<string>(
-  () => `${IFRAME_TITLE_PREFIX} ${new URL(props.id).pathname}`,
 )
 
 const loadingStrategy = IFRAME_LOADING_LAZY
