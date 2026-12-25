@@ -233,20 +233,29 @@ describe('remarkInlineFootnote contract', () => {
     })
 
     it.each([
-      ['a footnote after the URL', 'https://example.com/ ^[注]', 0],
-      ['a footnote in the next line', 'https://example.com/\n^[注]', 0],
-      ['a footnote in the next paragraph', 'https://example.com/\n\n^[注]', 1],
+      ['after the URL', 'https://example.com/ ^[注]'],
+      ['in the next line', 'https://example.com/\n^[注]'],
+    ])('leaves a URL as a link when a footnote is %s', async (_, markdown) => {
+      const { text, elements, numbers, footnotes } = await render(markdown)
+
+      expect(elements.map(({ tag }) => tag)).not.toContain('zenn-embed-card')
+      expect(text).toContain('<a>https://example.com/</a>')
+      expect(numbers).toEqual(['1'])
+      expect(footnotes).toEqual(['注'])
+    })
+
+    it.each([
+      ['in the next paragraph', 'https://example.com/\n\n^[注]'],
       [
-        'a footnote next to the URL in :::details',
+        'in the next paragraph in :::details',
         ':::details 題\nhttps://example.com/\n\n本文^[注]\n:::',
-        1,
       ],
-    ])('keeps %s and the card of a URL', async (_, markdown, cardCount) => {
+    ])('turns a URL into a card when a footnote is %s', async (_, markdown) => {
       const { elements, numbers, footnotes } = await render(markdown)
 
       expect(
         elements.filter(({ tag }) => tag === 'zenn-embed-card'),
-      ).toHaveLength(cardCount)
+      ).toHaveLength(1)
       expect(numbers).toEqual(['1'])
       expect(footnotes).toEqual(['注'])
     })
