@@ -46,7 +46,9 @@ export interface BuildArticleSeoMetaInput {
  * - 必須タグ (og:title / og:image / og:description / og:url / og:type /
  *   twitter:image / description) には PRE_STYLE_PRIORITY を付け、Slack の
  *   HTTP Range fetch でも先頭で拾えるよう <style> より前に押し上げる
- * - og:image は記事個別の OGP PNG (`/ogp/<slug>.png`) を絶対 URL で指す
+ * - og:image は記事個別の OGP PNG (`/ogp/<slug>.png`) を絶対 URL で指す。
+ *   og:image:secure_url も同じ URL にする。省くと `nuxt.config.ts` の共通の
+ *   画像が残り、og:image と違う画像を指す
  * - 寸法 / MIME / alt も Slack 等の unfurl で必要なため全部詰める
  * - Twitter Card 系列 (twitter:card / twitter:title / twitter:description /
  *   twitter:image:alt) も同じ画像/タイトル/description で再掲する
@@ -66,6 +68,7 @@ export function buildArticleSeoMeta(
   return [
     { property: 'og:title', content: input.title, tagPriority: PRE_STYLE_PRIORITY },
     { property: 'og:image', content: ogImageUrl, tagPriority: PRE_STYLE_PRIORITY },
+    { property: 'og:image:secure_url', content: ogImageUrl },
     { property: 'og:description', content: input.description, tagPriority: PRE_STYLE_PRIORITY },
     { property: 'og:url', content: canonicalUrl, tagPriority: PRE_STYLE_PRIORITY },
     { property: 'og:type', content: 'article', tagPriority: PRE_STYLE_PRIORITY },

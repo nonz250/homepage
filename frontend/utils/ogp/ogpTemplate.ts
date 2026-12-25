@@ -15,16 +15,24 @@
  *   - スタイルはインラインに固定。Satori は外部 CSS をサポートしない
  *
  * レイアウト (1200x630):
- *   - 背景: 白 (solid color)
- *   - 左端にアクセント縦線 (32px 幅)
- *   - 左上: 絵文字 (emoji があるときのみ)
- *   - 中央: タイトル (`wrapOgpTitle` で算出した行ごとに `<div>` を並べる)
+ *   - 背景: 方眼紙と、右上の角を折った白い紙 (`buildOgpBackgroundSvg`)
+ *   - 中央: 絵文字 (emoji があるときのみ) と、その右のタイトル
+ *     (`wrapOgpTitle` で算出した行ごとに `<div>` を並べる)
+ *   - タイトルの下: 黒い斜めの短い線
  *   - 左下: サイト名 (Nozomi Hosaka)
  *   - 右下: ロゴアイコン (square)
+ *
+ * 紙の上の要素は `padding` ではなく位置と大きさで置く。Satori では `padding`
+ * が幅と高さの外側に足され、サイト名とロゴが画像の外に出るため。
  */
 import { SITE_TITLE } from '../../constants/rss'
 import { OGP_IMAGE_HEIGHT, OGP_IMAGE_WIDTH } from '../../constants/ogp'
 import type { SafeOgpInput } from '../../types/ogp-input'
+import {
+  buildOgpBackgroundSvg,
+  OGP_PAPER_FOLD_SIZE,
+  OGP_PAPER_MARGIN,
+} from './buildOgpBackgroundSvg'
 import {
   wrapOgpTitle,
   OGP_TITLE_LINE_HEIGHT_RATIO,
@@ -40,39 +48,58 @@ export interface SatoriElement {
   }
 }
 
-/**
- * 左端アクセント線の色 (テーマカラー / nons-labo ブランドカラー)。
- *
- * 設計 v2 Step 22 で `#2563eb` から nons-labo の色 `#3d50b7` に切り替えた。
- */
-const ACCENT_COLOR = '#3d50b7'
+/** テキスト色 (タイトル) */
+const TEXT_COLOR = '#000000'
 
-/** 背景色 */
-const BACKGROUND_COLOR = '#ffffff'
+/** テキスト色 (サイト名) */
+const MUTED_TEXT_COLOR = '#5b5b5b'
 
-/** テキスト色 (本文) */
-const TEXT_COLOR = '#0f172a'
+/** タイトルの下の線の色 */
+const RULE_COLOR = '#000000'
 
-/** テキスト色 (補助) */
-const MUTED_TEXT_COLOR = '#64748b'
+/** 紙の内側の余白 (px) */
+const PAPER_PADDING_X = 56
+const PAPER_PADDING_Y = 40
 
-/** 左端アクセント線の幅 (px) */
-const ACCENT_WIDTH = 32
+/** 絵文字の大きさ (px) */
+const EMOJI_SIZE = 80
 
-/** 全体のパディング (px) */
-const CONTENT_PADDING = 80
+/** 絵文字とタイトルの間隔 (px) */
+const EMOJI_GAP = 24
 
-/** 絵文字のフォントサイズ (px) */
-const EMOJI_FONT_SIZE = 96
+/** タイトルの下の線の大きさ (px) */
+const RULE_WIDTH = 96
+const RULE_HEIGHT = 8
+
+const RULE_SKEW_DEG = 45
+
+const RADIANS_PER_DEGREE = Math.PI / 180
+
+/** 線を傾けたときに、左右それぞれに広がる幅 (px) */
+const RULE_SKEW_OVERHANG =
+  (RULE_HEIGHT / 2) * Math.tan(RULE_SKEW_DEG * RADIANS_PER_DEGREE)
+
+/** タイトルと下の線の間隔 (px) */
+const RULE_GAP = 24
 
 /** サイト名のフォントサイズ (px) */
-const FOOTER_FONT_SIZE = 28
+const FOOTER_FONT_SIZE = 32
 
-/** footer に焼き込むロゴ (`<img>`) の幅 (px)。square アイコン (1024x1024) を縮小 */
-const OGP_LOGO_WIDTH = 128
+/** footer に焼き込むロゴ (`<img>`) の一辺 (px)。square アイコン (1024x1024) を縮小 */
+const OGP_LOGO_SIZE = 72
 
-/** footer に焼き込むロゴの高さ (px)。square なので幅と同値 */
-const OGP_LOGO_HEIGHT = 128
+/** 紙の上に要素を置ける範囲 (px) */
+const CONTENT_LEFT = OGP_PAPER_MARGIN + PAPER_PADDING_X
+const CONTENT_TOP = OGP_PAPER_MARGIN + PAPER_PADDING_Y
+const CONTENT_WIDTH = OGP_IMAGE_WIDTH - CONTENT_LEFT * 2
+const FOOTER_TOP = OGP_IMAGE_HEIGHT - CONTENT_TOP - OGP_LOGO_SIZE
+
+/** タイトルの右端 (px)。縦の位置に関わらず折り目と重ならないよう、折り目の左端にする */
+const TITLE_RIGHT = OGP_IMAGE_WIDTH - OGP_PAPER_MARGIN - OGP_PAPER_FOLD_SIZE
+
+const BACKGROUND_DATA_URI = `data:image/svg+xml;base64,${Buffer.from(
+  buildOgpBackgroundSvg(),
+).toString('base64')}`
 
 /**
  * `createOgpElement` の任意オプション。
@@ -104,12 +131,28 @@ export function createOgpElement(
   input: SafeOgpInput,
   options?: CreateOgpElementOptions,
 ): SatoriElement {
+  const titleLeft = input.emoji
+    ? CONTENT_LEFT + EMOJI_SIZE + EMOJI_GAP
+    : CONTENT_LEFT
+  const wrapped = wrapOgpTitle(input.title, {
+    contentWidthPx: TITLE_RIGHT - titleLeft,
+  })
+  const titleLineHeightPx = Math.round(
+    wrapped.fontSizePx * OGP_TITLE_LINE_HEIGHT_RATIO,
+  )
+
   const emojiBlock: SatoriElement | null = input.emoji
     ? {
         type: 'div',
         props: {
           style: {
-            fontSize: `${EMOJI_FONT_SIZE}px`,
+            width: `${EMOJI_SIZE}px`,
+            height: `${EMOJI_SIZE}px`,
+            marginRight: `${EMOJI_GAP}px`,
+            // 1 行目の高さの中央にそろえる。行が絵文字より低いときは、
+            // 上にはみ出さないよう行の上端にそろえる。
+            marginTop: `${Math.max(0, (titleLineHeightPx - EMOJI_SIZE) / 2)}px`,
+            fontSize: `${EMOJI_SIZE}px`,
             lineHeight: 1,
           },
           children: input.emoji,
@@ -117,57 +160,89 @@ export function createOgpElement(
       }
     : null
 
-  const titleContentWidthPx =
-    OGP_IMAGE_WIDTH - ACCENT_WIDTH - CONTENT_PADDING * 2
-  const wrapped = wrapOgpTitle(input.title, {
-    contentWidthPx: titleContentWidthPx,
-  })
-  const titleLineHeightPx = Math.round(
-    wrapped.fontSizePx * OGP_TITLE_LINE_HEIGHT_RATIO,
-  )
   const titleLineElements: SatoriElement[] = wrapped.lines.map((line) => ({
     type: 'div',
     props: {
       style: {
         fontSize: `${wrapped.fontSizePx}px`,
-        fontWeight: 700,
         lineHeight: `${titleLineHeightPx}px`,
         color: TEXT_COLOR,
+        // Satori に改行させると、wrapOgpTitle が決めた行数を超えることがある。
+        whiteSpace: 'nowrap',
       },
       children: line,
     },
   }))
+  const titleRule: SatoriElement = {
+    type: 'div',
+    props: {
+      style: {
+        width: `${RULE_WIDTH}px`,
+        height: `${RULE_HEIGHT}px`,
+        marginTop: `${RULE_GAP}px`,
+        // 傾けると左にも広がるので、左端をタイトルにそろえる。
+        marginLeft: `${RULE_SKEW_OVERHANG}px`,
+        background: RULE_COLOR,
+        transform: `skewX(-${RULE_SKEW_DEG}deg)`,
+      },
+      children: '',
+    },
+  }
   const titleBlock: SatoriElement = {
     type: 'div',
     props: {
       style: {
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'flex-start',
       },
-      children: titleLineElements,
+      children: [...titleLineElements, titleRule],
     },
   }
 
-  const footerLeft: SatoriElement = {
+  const main: SatoriElement = {
+    type: 'div',
+    props: {
+      style: {
+        position: 'absolute',
+        left: `${CONTENT_LEFT}px`,
+        top: `${CONTENT_TOP}px`,
+        width: `${CONTENT_WIDTH}px`,
+        height: `${FOOTER_TOP - CONTENT_TOP}px`,
+        display: 'flex',
+        alignItems: 'center',
+      },
+      children: [
+        {
+          type: 'div',
+          props: {
+            style: { display: 'flex', alignItems: 'flex-start' },
+            children: emojiBlock ? [emojiBlock, titleBlock] : [titleBlock],
+          },
+        },
+      ],
+    },
+  }
+
+  const siteName: SatoriElement = {
     type: 'div',
     props: {
       style: {
         fontSize: `${FOOTER_FONT_SIZE}px`,
         color: MUTED_TEXT_COLOR,
-        fontWeight: 500,
       },
       children: SITE_TITLE,
     },
   }
 
   const logoDataUri = options?.logoDataUri ?? null
-  const footerLogo: SatoriElement | null = logoDataUri
+  const logo: SatoriElement | null = logoDataUri
     ? {
         type: 'img',
         props: {
           src: logoDataUri,
-          width: OGP_LOGO_WIDTH,
-          height: OGP_LOGO_HEIGHT,
+          width: OGP_LOGO_SIZE,
+          height: OGP_LOGO_SIZE,
           style: {
             // Satori の <img> は明示的に width/height を持たせると
             // 寸法を反映する。display flex 配下で歪まないよう
@@ -178,84 +253,43 @@ export function createOgpElement(
       }
     : null
 
-  const mainChildren: (SatoriElement | null)[] = [
-    emojiBlock,
-    titleBlock,
-  ]
-
-  const mainColumn: SatoriElement = {
+  const footer: SatoriElement = {
     type: 'div',
     props: {
       style: {
+        position: 'absolute',
+        left: `${CONTENT_LEFT}px`,
+        top: `${FOOTER_TOP}px`,
+        width: `${CONTENT_WIDTH}px`,
+        height: `${OGP_LOGO_SIZE}px`,
         display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        gap: '32px',
-        // title が伸びたときに footer を押し出さないよう min-height 0
-        minHeight: 0,
-      },
-      children: mainChildren.filter(
-        (child): child is SatoriElement => child !== null,
-      ),
-    },
-  }
-
-  const footerChildren: SatoriElement[] = footerLogo
-    ? [footerLeft, footerLogo]
-    : [footerLeft]
-
-  const footerRow: SatoriElement = {
-    type: 'div',
-    props: {
-      style: {
-        display: 'flex',
-        justifyContent: footerLogo ? 'space-between' : 'flex-start',
+        justifyContent: 'space-between',
         alignItems: 'center',
       },
-      children: footerChildren,
+      children: logo ? [siteName, logo] : [siteName],
     },
   }
 
-  const contentColumn: SatoriElement = {
-    type: 'div',
+  const background: SatoriElement = {
+    type: 'img',
     props: {
-      style: {
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        padding: `${CONTENT_PADDING}px`,
-        justifyContent: 'space-between',
-      },
-      children: [mainColumn, footerRow],
+      src: BACKGROUND_DATA_URI,
+      width: OGP_IMAGE_WIDTH,
+      height: OGP_IMAGE_HEIGHT,
+      style: { position: 'absolute', left: 0, top: 0 },
     },
   }
 
-  const accentBar: SatoriElement = {
-    type: 'div',
-    props: {
-      style: {
-        width: `${ACCENT_WIDTH}px`,
-        height: '100%',
-        background: ACCENT_COLOR,
-      },
-      children: '',
-    },
-  }
-
-  const root: SatoriElement = {
+  return {
     type: 'div',
     props: {
       style: {
         width: `${OGP_IMAGE_WIDTH}px`,
         height: `${OGP_IMAGE_HEIGHT}px`,
         display: 'flex',
-        flexDirection: 'row',
-        background: BACKGROUND_COLOR,
         fontFamily: 'Noto Sans JP',
       },
-      children: [accentBar, contentColumn],
+      children: [background, main, footer],
     },
   }
-
-  return root
 }

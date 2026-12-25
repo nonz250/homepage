@@ -9,8 +9,10 @@ import {
   Suspense,
   toValue,
   type App,
+  type MaybeRefOrGetter,
 } from 'vue'
 import ArticlePage from '../../pages/articles/[...slug].vue'
+import type { ArticleMetaEntry } from '../../types/seo-meta'
 import { toArticle } from '../../utils/article/articleVisibility'
 
 vi.mock('#imports', () => ({
@@ -24,6 +26,7 @@ vi.mock('~/composables/useContentPreview', () => ({
 const ARTICLE_SLUG = 'sample'
 const ARTICLE_TITLE = '公開中の記事'
 const ARTICLE_BODY = '記事の本文'
+const BASE_URL = 'https://example.com'
 const UNAVAILABLE_MESSAGE =
   'この記事は、公開されていないか削除されたため表示できません。'
 
@@ -40,6 +43,7 @@ type PageData = typeof PUBLISHED | null
 
 interface HeadInput {
   readonly title?: string | (() => string)
+  readonly meta?: MaybeRefOrGetter<readonly ArticleMetaEntry[]>
 }
 
 describe('article page contract', () => {
@@ -52,6 +56,14 @@ describe('article page contract', () => {
 
   const pageTitle = () =>
     heads.map(({ title }) => toValue(title)).find((title) => title !== undefined)
+
+  const metaContents = (key: string) =>
+    heads
+      .flatMap(({ meta }) => toValue(meta) ?? [])
+      .filter((entry) =>
+        'property' in entry ? entry.property === key : entry.name === key,
+      )
+      .map(({ content }) => content)
 
   async function openThenRefresh(...refreshed: PageData[]): Promise<void> {
     data.value = PUBLISHED
@@ -73,7 +85,7 @@ describe('article page contract', () => {
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useRoute', () => ({ params: { slug: slugParam } }))
     vi.stubGlobal('useRuntimeConfig', () => ({
-      public: { baseUrl: 'https://example.com' },
+      public: { baseUrl: BASE_URL },
     }))
     vi.stubGlobal('useHead', (head: HeadInput) => heads.push(head))
     vi.stubGlobal('useAsyncData', async (key: string) => {
@@ -96,6 +108,15 @@ describe('article page contract', () => {
 
     expect(dataKeys).toEqual([`article:${ARTICLE_SLUG}`])
   })
+
+  it.each(['og:image', 'og:image:secure_url', 'twitter:image'])(
+    'points %s to the image of the article',
+    async (key) => {
+      await openThenRefresh()
+
+      expect(metaContents(key)).toEqual([`${BASE_URL}/ogp/${ARTICLE_SLUG}.png`])
+    },
+  )
 
   it('tells that the article is unavailable when it is unpublished or deleted while open', async () => {
     await openThenRefresh(null)
