@@ -11,6 +11,7 @@
  * これは `buildPrerenderRoutes` と同じ方針 (PREVIEW_IN_PRODUCTION_ERROR_MESSAGE
  * を持ち出さず、独立にチェックしてもよいが、同じ純関数に依存させる)。
  */
+import { ARTICLE_TITLE_MAX_LENGTH } from '../../constants/article'
 import type { LoadedArticle } from '../prerender/loadArticlesFromFs'
 import { buildPrerenderRoutes } from '../prerender/buildPrerenderRoutes'
 import {
@@ -18,9 +19,6 @@ import {
   type SafeOgpInput,
   type SafeText,
 } from '../../types/ogp-input'
-
-/** タイトルの最大長 (OGP_TITLE_MAX_LENGTH と揃える余地もあるが、描画崩れ抑止のため短め) */
-const OGP_INPUT_TITLE_MAX = 120
 
 /** 1 個の tag 最大長 */
 const OGP_INPUT_TAG_MAX = 32
@@ -93,7 +91,7 @@ function articleToSafeInput(article: OgpSourceArticle): SafeOgpInput {
   }
   const title: SafeText = toSafeText(
     article.title || article.slug,
-    OGP_INPUT_TITLE_MAX,
+    ARTICLE_TITLE_MAX_LENGTH,
   )
   const emoji: SafeText | undefined =
     typeof article.emoji === 'string' && article.emoji.length > 0
