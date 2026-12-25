@@ -1872,6 +1872,221 @@ describe('Qiita 用の記事の、幅を指定した画像', () => {
   })
 })
 
+const quote = (content: string): string =>
+  content
+    .split('\n')
+    .map((line) => (line === '' ? '>' : `> ${line}`))
+    .join('\n')
+
+/** 空行と 1 行の文の後に置いた囲みの、`[!NOTE]` の行番号。 */
+const ALERT_LINE_NUMBER = 4
+
+describe('Zenn 用の記事の「> [!NOTE]」の囲み', () => {
+  function convertForZenn(body: string): string {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], qiita: false, body })
+    commitAll(repo)
+    generate(repo)
+    return matter(read(repo, ZENN_PATH)).content.replace(/^\n|\n$/g, '')
+  }
+
+  for (const { kind, opener } of [
+    { kind: 'NOTE', opener: ':::message' },
+    { kind: 'TIP', opener: ':::message' },
+    { kind: 'IMPORTANT', opener: ':::message' },
+    { kind: 'WARNING', opener: ':::message alert' },
+    { kind: 'CAUTION', opener: ':::message alert' },
+    { kind: 'note', opener: ':::message' },
+    { kind: 'Warning', opener: ':::message alert' },
+  ]) {
+    it(`[!${kind}] は ${opener} になる`, () => {
+      assert.equal(
+        convertForZenn(`> [!${kind}]\n> 内容`),
+        `${opener}\n内容\n:::`,
+      )
+    })
+  }
+
+  for (const { label, body } of [
+    { label: '種類の後ろに空白 2 つがある', body: '> [!NOTE]  \n> 内容' },
+    { label: '種類の前後に「>」だけの行がある', body: '>\n> [!NOTE]\n>\n> 内容\n>' },
+    { label: '「>」の後ろに空白が無い', body: '>[!NOTE]\n>内容' },
+    { label: '内容の行に「>」が無い', body: '> [!NOTE]\n内容' },
+  ]) {
+    it(`${label}囲みも、:::message になる`, () => {
+      assert.equal(convertForZenn(body), ':::message\n内容\n:::')
+    })
+  }
+
+  for (const { label, content } of [
+    { label: '複数の段落', content: '一つ目\n\n二つ目' },
+    {
+      label: 'リンク、太字、文の中のコード',
+      content: '[リンク](https://example.com/a_b) と **太字** と `code`',
+    },
+    { label: '入れ子の箇条書き', content: '* 一つ目\n    * 入れ子\n* 二つ目' },
+    {
+      label: '字下げと「>」のあるコードブロック',
+      content: '```js\nconst a = 1\n\n  > b\n\tc\n```',
+    },
+    { label: '表', content: '| a | b |\n| --- | --- |\n| 1 | 2 |' },
+    { label: '入れ子の引用', content: '> 引用\n>\n> 続き' },
+    { label: '脚注', content: '文^[脚注]と文[^1]\n\n[^1]: 脚注 です' },
+    {
+      label: '幅を指定した画像とキャプション',
+      content: `![](${FIRST_IMAGE} =250x)\n*説明*`,
+    },
+  ]) {
+    it(`${label}は、書いたとおりに入る`, () => {
+      assert.equal(
+        convertForZenn(`> [!NOTE]\n${quote(content)}`),
+        `:::message\n${content}\n:::`,
+      )
+    })
+  }
+
+  for (const { label, body, content } of [
+    {
+      label: '行の先頭',
+      body: '> [!NOTE]\n>\t- 項目',
+      content: '  - 項目',
+    },
+    {
+      label: '空白で字下げした行',
+      body: '> [!NOTE]\n  >\t- 項目',
+      content: '- 項目',
+    },
+  ]) {
+    it(`「>」の後ろのタブは、残りの幅の空白になる: ${label}`, () => {
+      assert.equal(convertForZenn(body), `:::message\n${content}\n:::`)
+    })
+  }
+
+  for (const { label, content, fence } of [
+    { label: ':::details', content: ':::details 題名\n中の文\n:::', fence: '::::' },
+    { label: ':::message alert', content: ':::message alert\n中の文\n:::', fence: '::::' },
+    { label: '::::details', content: '::::details 題名\n中の文\n::::', fence: ':::::' },
+    { label: 'コードブロックの中の :::', content: '```\n:::\n```', fence: '::::' },
+  ]) {
+    it(`${label} を書いた囲みは、: を 1 つ増やして囲む`, () => {
+      assert.equal(
+        convertForZenn(`> [!NOTE]\n${quote(content)}\n>\n> 最後の文`),
+        `${fence}message\n${content}\n\n最後の文\n${fence}`,
+      )
+    })
+  }
+
+  it('空行を挟んで続けた 2 つの囲みは、別々の :::message になる', () => {
+    assert.equal(
+      convertForZenn('> [!NOTE]\n> 一つ目\n\n> [!WARNING]\n> 二つ目'),
+      ':::message\n一つ目\n:::\n\n:::message alert\n二つ目\n:::',
+    )
+  })
+
+  it('空行を挟まずに続けた 2 つの囲みは、GitHub と同じく 1 つの囲みになる', () => {
+    assert.equal(
+      convertForZenn('> [!NOTE]\n> 一つ目\n> [!TIP]\n> 二つ目'),
+      ':::message\n一つ目\n[!TIP]\n二つ目\n:::',
+    )
+  })
+
+  it('囲みの外は、1 文字も変わらない', () => {
+    const before =
+      '* 項目\n+ 項目  \n\n\n| a |\n|---|\n\nTitle\n===\n\n文 _強調_ &amp; https://example.com/a_b\n'
+    const after = '\n\n\n1) 項目\n***\n:::message\n文\n:::\n文[^1]\n\n[^1]: 脚注  '
+
+    assert.equal(
+      convertForZenn(`${before}> [!NOTE]\n> 内容${after}`),
+      `${before}:::message\n内容\n:::${after}`,
+    )
+  })
+
+  it('改行が CRLF の原稿では、囲みの改行も CRLF になる', () => {
+    assert.equal(
+      convertForZenn('前の文\r\n\r\n> [!NOTE]\r\n> 一行目\r\n> 二行目\r\n\r\n後の文'),
+      '前の文\r\n\r\n:::message\r\n一行目\r\n二行目\r\n:::\r\n\r\n後の文',
+    )
+  })
+
+  for (const { label, body } of [
+    { label: '5 種類以外の名前', body: '> [!info]\n> 内容' },
+    { label: '種類の前に空白がある書き方', body: '> [! NOTE]\n> 内容' },
+    { label: '\\ を付けた書き方', body: '> \\[!NOTE]\n> 内容' },
+    { label: '普通の引用', body: '> 内容' },
+    { label: 'コードブロック', body: '```\n> [!NOTE]\n> 内容\n```' },
+    { label: '文の中のコード', body: '文 `> [!NOTE]` の文' },
+    { label: ':::message alert', body: ':::message alert\n内容\n:::' },
+  ]) {
+    it(`${label}は、原稿のまま出る`, () => {
+      assert.equal(convertForZenn(body), body)
+    })
+  }
+
+  for (const { label, alert, reason } of [
+    { label: '内容の無い囲み', alert: '> [!NOTE]', reason: '内容がありません' },
+    {
+      label: '「>」だけの行が続く囲み',
+      alert: '> [!NOTE]\n>\n>',
+      reason: '内容がありません',
+    },
+    {
+      label: '種類と同じ行に文がある囲み',
+      alert: '> [!NOTE] 内容',
+      reason: '同じ行に、文は書けません',
+    },
+    {
+      label: '見出しになる囲み',
+      alert: '> [!NOTE]\n> 内容\n> ---',
+      reason: '見出しか表になっています',
+    },
+    {
+      label: '箇条書きの中の囲み',
+      alert: '- > [!NOTE]\n  > 内容',
+      reason: '中には書けません',
+    },
+    {
+      label: '引用の中の囲み',
+      alert: '> > [!NOTE]\n> > 内容',
+      reason: '中には書けません',
+    },
+  ]) {
+    it(`${label}は、行番号と理由を示すエラーになる`, () => {
+      assert.throws(() => convertForZenn(`文\n\n${alert}`), {
+        message: new RegExp(`本文の ${ALERT_LINE_NUMBER} 行目: .*${reason}`),
+      })
+    })
+  }
+
+  for (const { container, body } of [
+    { container: ':::details', body: ':::details 題名\n\n> [!NOTE]\n> 内容\n\n:::' },
+    { container: ':::message', body: ':::message\n\n> [!NOTE]\n> 内容\n:::' },
+    {
+      container: '::::details',
+      body: '::::details 題名\n:::message\n文\n:::\n\n> [!NOTE]\n> 内容\n\n::::',
+    },
+  ]) {
+    it(`${container} の中の囲みは、エラーになる`, () => {
+      assert.throws(() => convertForZenn(body), { message: /中には書けません/ })
+    })
+  }
+
+  for (const { label, before } of [
+    { label: '閉じた :::details', before: ':::details 題名\n文\n:::' },
+    {
+      label: '最後に脚注を書いた :::message',
+      before: ':::message\n文[^1]\n\n[^1]: 脚注\n:::',
+    },
+    { label: 'コードブロックに書いた :::', before: '```\n:::message\n```' },
+  ]) {
+    it(`${label} の後ろの囲みは、:::message になる`, () => {
+      assert.equal(
+        convertForZenn(`${before}\n\n> [!NOTE]\n> 内容`),
+        `${before}\n\n:::message\n内容\n:::`,
+      )
+    })
+  }
+})
+
 describe('原稿の公開日時', () => {
   for (const { publishedAt, zennPublishedAt } of [
     { publishedAt: '2024-02-29 21:00', zennPublishedAt: '2024-02-29 21:00' },

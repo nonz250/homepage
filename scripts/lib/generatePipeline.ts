@@ -27,6 +27,7 @@ import {
   type QiitaMergeSource,
 } from './frontmatter/toQiitaFrontmatter'
 import { stringifyQiitaArticle } from './frontmatter/qiitaStringifier'
+import { convertAlertForZenn } from './syntax/convertAlertForZenn'
 import { createArticleParser } from './syntax/createArticleParser'
 import {
   applyZennToQiitaPipeline,
@@ -50,8 +51,9 @@ import { detectSlugCollisions, type SlugEntry } from './slug'
  *   1. site-articles/*.md を列挙
  *   2. 各記事を readArticleFile → zod 検証
  *   3. published !== true はスキップ (articles / public 共に新しく出さない)
- *   4. zenn: true の記事 → stringifyZennFrontmatter + 本文 (未加工) で
- *      articles/<zennSlug>.md に書き出す
+ *   4. zenn: true の記事 → stringifyZennFrontmatter + 本文で
+ *      articles/<zennSlug>.md に書き出す。本文は `> [!NOTE]` などの囲みだけを
+ *      変換する
  *   5. qiita: true の記事 → 本文に Zenn → Qiita pipeline を適用し、
  *      stringifyQiitaArticle で public/<qiitaSlug>.md に書き出す
  *      (未来日なら書き出さない)
@@ -320,12 +322,11 @@ export function runGenerator(options: GeneratorOptions): GeneratorResult {
     if (frontmatter.zenn === true && typeof frontmatter.zennSlug === 'string') {
       zennSlugEntries.push({ slug: frontmatter.zennSlug, source: src })
       const zennFm = toZennFrontmatter(frontmatter)
-      // Zenn 向け出力は本文を **加工しない**。frontmatter だけを再直列化し、
-      // body は gray-matter が parse した `parsed.content` をそのまま貼る。
+      // Zenn 向け出力の本文は、`> [!NOTE]` などの囲みのほかは加工しない。
       // body は先頭に `\n` が付く (frontmatter 末尾の --- の直後改行) ため、
       // stringifyZennFrontmatter の結果 `---\n` にそのまま連結するだけで
       // 既存ファイルと byte 一致になる。
-      const composed = stringifyZennFrontmatter(zennFm) + body
+      const composed = stringifyZennFrontmatter(zennFm) + convertAlertForZenn(body)
       const outPath = join(articlesDir, `${frontmatter.zennSlug}.md`)
       // expected frontmatter: byte-parity と独立 parse で一致確認
       writeArticleFile(outPath, composed, {
