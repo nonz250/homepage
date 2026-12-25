@@ -22,9 +22,8 @@
     "sourceMap": true,
     "outDir": "./dist-scripts",
     "rootDir": ".",
-    "baseUrl": ".",
     "paths": {
-      "@scripts/*": ["scripts/*"]
+      "@scripts/*": ["./scripts/*"]
     }
   },
   "include": ["scripts/**/*.ts"],
