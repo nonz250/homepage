@@ -61,6 +61,7 @@ const KNOWN_MDC_RESULT_TAGS: ReadonlySet<string> = new Set([
   'zenn-embed-slide-share',
   'zenn-embed-speaker-deck',
   'zenn-embed-docswell',
+  'zenn-embed-js-fiddle',
   'zenn-embed-card',
   'zenn-mermaid',
   'zenn-embed-tweet',

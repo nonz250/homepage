@@ -21,6 +21,7 @@ import {
   CODEPEN_EMBED_ORIGIN,
   CODESANDBOX_EMBED_ORIGIN,
   DOCSWELL_EMBED_ORIGIN,
+  JSFIDDLE_EMBED_ORIGIN,
   SLIDESHARE_EMBED_ORIGIN,
   SPEAKERDECK_EMBED_ORIGIN,
   STACKBLITZ_EMBED_ORIGIN,
@@ -39,6 +40,7 @@ export type IframeService =
   | 'slideshare'
   | 'speakerdeck'
   | 'docswell'
+  | 'jsfiddle'
 
 /**
  * iframe 1 件分のホストポリシー。`readonly` を徹底し、ポリシーテーブルが
@@ -102,6 +104,14 @@ const SPEAKERDECK_SANDBOX = 'allow-scripts allow-same-origin'
 const DOCSWELL_SANDBOX = 'allow-scripts allow-popups'
 
 /**
+ * `allow-same-origin` が無いと、アイコンと色分けが出ない。
+ *
+ * `allow-popups` は渡さない。渡しても、埋め込みの中の「Edit in JSFiddle」は
+ * エラーのページを開くため。
+ */
+const JSFIDDLE_SANDBOX = 'allow-scripts allow-same-origin'
+
+/**
  * ポリシーテーブル本体。`Record<IframeService, ...>` にしていないのは、
  * `as const` で immutable な構造化リテラルを保ちつつ `getIframePolicy`
  * 側で型安全な lookup を行うため。
@@ -149,6 +159,12 @@ const IFRAME_HOST_POLICIES: Readonly<Record<IframeService, IframeHostPolicy>> = 
     sandbox: DOCSWELL_SANDBOX,
     allow: FULLSCREEN_ALLOW,
   },
+  jsfiddle: {
+    service: 'jsfiddle',
+    origin: JSFIDDLE_EMBED_ORIGIN,
+    sandbox: JSFIDDLE_SANDBOX,
+    allow: '',
+  },
 } as const
 
 /**
@@ -162,6 +178,7 @@ const REGISTERED_SERVICES: readonly IframeService[] = Object.freeze([
   'slideshare',
   'speakerdeck',
   'docswell',
+  'jsfiddle',
 ])
 
 /**

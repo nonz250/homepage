@@ -22,6 +22,7 @@ import {
   GIST_ID_PATTERN,
   GIST_URL_HOST,
   GIST_USER_PATTERN,
+  JSFIDDLE_URL_PATTERN,
   SLIDESHARE_KEY_PATTERN,
   SPEAKERDECK_ID_PATTERN,
   STACKBLITZ_EMBED_PATH_PATTERN,
@@ -205,6 +206,22 @@ export function validateDocswellUrl(raw: string): EmbedIdValidationResult {
       label,
       raw,
       'https://www.docswell.com/s/<user>/<id>-<name>, optionally followed by /<number from 1> or #p<number from 1>, or https://www.docswell.com/slide/<id>/embed',
+    )
+  }
+  return { valid: true }
+}
+
+export function validateJsFiddleUrl(raw: string): EmbedIdValidationResult {
+  const label = 'JSFiddle URL'
+  const nilFailure = validateNonEmpty(raw, label)
+  if (nilFailure !== null) {
+    return nilFailure
+  }
+  if (!JSFIDDLE_URL_PATTERN.test(raw)) {
+    return createPatternFailure(
+      label,
+      raw,
+      'https://jsfiddle.net/<id>/ or https://jsfiddle.net/<user>/<id>/, optionally followed by <version>/ and embedded/<tabs>/<theme>/',
     )
   }
   return { valid: true }

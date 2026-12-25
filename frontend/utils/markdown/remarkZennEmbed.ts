@@ -11,6 +11,7 @@
  *   - `@[slideshare](...)`   → `zenn-embed-slide-share`
  *   - `@[speakerdeck](...)`  → `zenn-embed-speaker-deck`
  *   - `@[docswell](...)`     → `zenn-embed-docswell`
+ *   - `@[jsfiddle](...)`     → `zenn-embed-js-fiddle`
  *
  * 設計上の選択:
  *   - remark-parse 段階で `@[name](url)` は text(`@`) + link(text=`name`, url)
@@ -29,6 +30,8 @@ import {
   CODESANDBOX_EMBED_ORIGIN,
   DOCSWELL_EMBED_ORIGIN,
   DOCSWELL_PAGE_URL_PATTERN,
+  JSFIDDLE_EMBED_ORIGIN,
+  JSFIDDLE_URL_PATTERN,
   SLIDESHARE_EMBED_BASE_URL,
   SPEAKERDECK_EMBED_BASE_URL,
   STACKBLITZ_EMBED_ORIGIN,
@@ -38,6 +41,7 @@ import {
   ZENN_EMBED_CODEPEN_TAG,
   ZENN_EMBED_CODESANDBOX_TAG,
   ZENN_EMBED_DOCSWELL_TAG,
+  ZENN_EMBED_JSFIDDLE_TAG,
   ZENN_EMBED_SLIDESHARE_TAG,
   ZENN_EMBED_SPEAKERDECK_TAG,
   ZENN_EMBED_STACKBLITZ_TAG,
@@ -47,6 +51,7 @@ import {
   validateCodePenPath,
   validateCodeSandboxId,
   validateDocswellUrl,
+  validateJsFiddleUrl,
   validateSlideShareKey,
   validateSpeakerDeckId,
   validateStackBlitzPath,
@@ -93,6 +98,7 @@ const ZENN_EMBED_SERVICE_NAMES = {
   slideshare: 'slideshare',
   speakerdeck: 'speakerdeck',
   docswell: 'docswell',
+  jsfiddle: 'jsfiddle',
 } as const
 
 type EmbedService =
@@ -109,6 +115,7 @@ const SERVICE_TAG_MAP: Readonly<Record<EmbedService, string>> = {
   slideshare: ZENN_EMBED_SLIDESHARE_TAG,
   speakerdeck: ZENN_EMBED_SPEAKERDECK_TAG,
   docswell: ZENN_EMBED_DOCSWELL_TAG,
+  jsfiddle: ZENN_EMBED_JSFIDDLE_TAG,
 }
 
 /**
@@ -176,6 +183,12 @@ const SERVICE_RESOLVERS: Readonly<Record<
     normalize: normalizeDocswellUrl,
     validate: validateDocswellUrl,
     buildUrl: (embedUrl) => embedUrl,
+  },
+  jsfiddle: {
+    normalize: normalizeJsFiddleUrl,
+    validate: validateJsFiddleUrl,
+    buildUrl: buildJsFiddlePageUrl,
+    embedPathPattern: /^(?:\/[^/]+)+\/embedded(?:\/|$)/,
   },
 }
 
@@ -362,6 +375,20 @@ function normalizeDocswellUrl(raw: string): string {
   const page = hashPage ?? pathPage
   const hash = page === undefined ? '' : `#p${page}`
   return `${DOCSWELL_EMBED_ORIGIN}/slide/${id}/embed${hash}`
+}
+
+function normalizeJsFiddleUrl(raw: string): string {
+  const trimmed = raw.trim()
+  const match = trimmed.match(JSFIDDLE_URL_PATTERN)
+  if (match === null) {
+    return trimmed
+  }
+  const [, path, display = ''] = match
+  return `${JSFIDDLE_EMBED_ORIGIN}/${path}/embedded${display}/`
+}
+
+function buildJsFiddlePageUrl(embedUrl: string): string {
+  return embedUrl.replace(JSFIDDLE_URL_PATTERN, `${JSFIDDLE_EMBED_ORIGIN}/$1/`)
 }
 
 /**

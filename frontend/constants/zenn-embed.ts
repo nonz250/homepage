@@ -108,6 +108,17 @@ export const DOCSWELL_PAGE_URL_PATTERN =
 export const DOCSWELL_EMBED_URL_PATTERN =
   /^https:\/\/www\.docswell\.com\/slide\/[A-Za-z0-9_-]+\/embed(?:#p[1-9]\d*)?$/
 
+export const JSFIDDLE_EMBED_ORIGIN = 'https://jsfiddle.net'
+
+/**
+ * ページの URL と、`/embedded/<タブ>/<見た目>/` を付けた URL の両方に一致する。
+ *
+ * URL に `embed` が含まれるかどうかでは見分けない。ユーザー名に `embed` を含む
+ * ページの URL を、埋め込み用の URL と取り違えるため。
+ */
+export const JSFIDDLE_URL_PATTERN =
+  /^https?:\/\/jsfiddle\.net\/((?:[A-Za-z0-9_-]+\/)?(?!embed(?:ded)?(?:\/|$))[A-Za-z0-9]+(?:\/\d+)?)(?:\/embedded((?:\/[A-Za-z0-9_,-]+){0,2}))?\/?$/
+
 /**
  * `@[card](URL)` に渡す URL の最小長 (空文字拒否用)。
  *

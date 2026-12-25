@@ -5,6 +5,7 @@ import { renderToString } from 'vue/server-renderer'
 import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
+import ZennEmbedJsFiddle from '../../components/content/ZennEmbedJsFiddle.vue'
 import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
 import ZennEmbedSpeakerDeck from '../../components/content/ZennEmbedSpeakerDeck.vue'
 import ZennEmbedStackBlitz from '../../components/content/ZennEmbedStackBlitz.vue'
@@ -85,6 +86,15 @@ const CASES: readonly IframeCase[] = [
     src: 'https://www.docswell.com/slide/LK7J5V/embed#p13',
     sandbox: 'allow-scripts allow-popups',
     allow: 'fullscreen',
+  },
+  {
+    name: 'JSFiddle',
+    component: ZennEmbedJsFiddle,
+    id: 'https://jsfiddle.net/9wkngdue/embedded/',
+    invalidId: '9wkngdue',
+    src: 'https://jsfiddle.net/9wkngdue/embedded/',
+    sandbox: 'allow-scripts allow-same-origin',
+    allow: '',
   },
 ]
 

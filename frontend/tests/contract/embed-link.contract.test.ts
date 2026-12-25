@@ -6,6 +6,7 @@ import ZennEmbedCodePen from '../../components/content/ZennEmbedCodePen.vue'
 import ZennEmbedCodeSandbox from '../../components/content/ZennEmbedCodeSandbox.vue'
 import ZennEmbedDocswell from '../../components/content/ZennEmbedDocswell.vue'
 import ZennEmbedGist from '../../components/content/ZennEmbedGist.vue'
+import ZennEmbedJsFiddle from '../../components/content/ZennEmbedJsFiddle.vue'
 import ZennEmbedSlideShare from '../../components/content/ZennEmbedSlideShare.vue'
 import ZennEmbedSpeakerDeck from '../../components/content/ZennEmbedSpeakerDeck.vue'
 import ZennEmbedStackBlitz from '../../components/content/ZennEmbedStackBlitz.vue'
@@ -77,6 +78,14 @@ describe('links to the original page of an embed', () => {
       {
         id: 'https://www.docswell.com/slide/LK7J5V/embed#p13',
         url: 'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p13',
+      },
+    ],
+    [
+      'JSFiddle',
+      ZennEmbedJsFiddle,
+      {
+        id: 'https://jsfiddle.net/9wkngdue/embedded/',
+        url: 'https://jsfiddle.net/9wkngdue/',
       },
     ],
   ])('%s has a single link that opens in a new tab', async (name, component, props) => {
