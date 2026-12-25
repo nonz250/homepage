@@ -146,7 +146,7 @@ function readMarker(
   if (block === undefined || start === undefined || block.type === 'code') {
     return undefined
   }
-  const [line = ''] = source.slice(start.offset).split(LINE_ENDING_PATTERN, 1)
+  const [line = ''] = source.slice(start.offset).split(LINE_ENDING_PATTERN)
   const { kind, rest = '' } = line.match(MARKER_PATTERN)?.groups ?? {}
   return kind === undefined
     ? undefined
@@ -252,7 +252,7 @@ function readContentLines(
   const last = writtenLines.at(-1)
   return first === undefined || last === undefined
     ? []
-    : lines.slice(lines.indexOf(first), lines.indexOf(last) + 1)
+    : lines.slice(lines.indexOf(first), last.lineNumber - markerLineNumber)
 }
 
 function removeQuoteMarker(line: string): string {
