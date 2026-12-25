@@ -408,12 +408,13 @@ useHead({
     height: auto;
   }
 
-  :deep(p img) {
+  :deep(p img),
+  :deep(a > img) {
     display: block;
     margin: 0 auto;
   }
 
-  :deep(p a:has(> img)) {
+  :deep(a:has(> img)) {
     display: block;
     width: fit-content;
     max-width: 100%;
