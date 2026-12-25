@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { articleFrontmatterSchema } from '../../content/schema/article'
 import { isArticleVisibleNow } from '../../utils/article/articleVisibility'
 import { comparePublishedAtDesc } from '../../utils/article/comparePublishedAt'
+import { formatArticleDateTime } from '../../utils/article/formatArticleDate'
 import { buildRssFeed } from '../../utils/rss/buildRssFeed'
 
 /**
- * `published_at` を日時として読む処理の契約テスト。
+ * `published_at` と `updated_at` を日時として読む処理の契約テスト。
  *
  * タイムゾーンの無い日時は、実行する環境によって違う時刻に読まれうる。
  * ローカルの日本時間だけで確かめると CI の UTC での誤りに気付けないため、
@@ -94,6 +95,45 @@ describe.each([
       expect(parsed.published_at).toBe(dateTime)
       expect(parsed.updated_at).toBe(dateTime)
     })
+  })
+
+  describe('displayed date time', () => {
+    it.each(SAME_INSTANT_NOTATIONS)('shows %s in Japan time', (dateTime) => {
+      expect(formatArticleDateTime(dateTime)).toEqual({
+        text: '2026-01-01 21:00',
+        datetimeAttribute: '2026-01-01T21:00:00+09:00',
+      })
+    })
+
+    it.each([
+      {
+        boundary: 'the last second of a day',
+        value: '2026-04-23T14:59:59Z',
+        text: '2026-04-23 23:59',
+        datetimeAttribute: '2026-04-23T23:59:59+09:00',
+      },
+      {
+        boundary: 'midnight of the next day',
+        value: '2026-04-23T15:00:00Z',
+        text: '2026-04-24 00:00',
+        datetimeAttribute: '2026-04-24T00:00:00+09:00',
+      },
+      {
+        boundary: 'midnight of the next year',
+        value: '2025-12-31T15:00:00Z',
+        text: '2026-01-01 00:00',
+        datetimeAttribute: '2026-01-01T00:00:00+09:00',
+      },
+    ])('shows $boundary in Japan time', ({ value, text, datetimeAttribute }) => {
+      expect(formatArticleDateTime(value)).toEqual({ text, datetimeAttribute })
+    })
+
+    it.each([undefined, '', 'abc', '2026-04-23 25:00'])(
+      'returns null for a missing or unreadable value: %j',
+      (unreadable) => {
+        expect(formatArticleDateTime(unreadable)).toBeNull()
+      },
+    )
   })
 
   describe('RSS pubDate', () => {
