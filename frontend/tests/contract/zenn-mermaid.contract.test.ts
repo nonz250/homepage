@@ -143,6 +143,23 @@ describe('ZennMermaid rendering contract', () => {
     expect(lines).toContain(SHORT_JAPANESE_LABEL)
   })
 
+  it.each([
+    ['flowchart', 'flowchart TD\nA --> B[AIが質問を解釈]'],
+    ['state diagram', 'stateDiagram-v2\nA --> AIが質問を解釈'],
+  ])('fits each node to its label in a %s', async (_type, code) => {
+    vi.mocked(mermaid.render).mockRestore()
+    mountDiagrams([code])
+    await vi.waitFor(
+      () => expect(renderedSvgs()).toHaveLength(1),
+      RENDER_TIMEOUT,
+    )
+
+    const [shortNode, longNode] = [...host.querySelectorAll('.node rect')]
+      .map((rect) => Number(rect.getAttribute('width')))
+    expect(shortNode).toBeGreaterThan(0)
+    expect(shortNode).toBeLessThan(longNode! / 2)
+  })
+
   it('draws diagrams in the classic theme', async () => {
     mountDiagrams([FLOWCHART])
     await settleRendering()

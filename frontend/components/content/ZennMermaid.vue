@@ -27,6 +27,11 @@ const props = defineProps<Props>()
 const svg = ref('')
 
 const LABEL_WRAPPING_WIDTH_PX = 200
+const MIN_NODE_WIDTH_PX = 0
+const NODE_SIZE = {
+  wrappingWidth: LABEL_WRAPPING_WIDTH_PX,
+  minNodeWidth: MIN_NODE_WIDTH_PX,
+}
 
 /**
  * `mermaid.render(id, code)` で使う一意 ID を生成する。
@@ -70,8 +75,8 @@ onMounted(async () => {
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'classic',
-      flowchart: { wrappingWidth: LABEL_WRAPPING_WIDTH_PX },
-      state: { wrappingWidth: LABEL_WRAPPING_WIDTH_PX },
+      flowchart: NODE_SIZE,
+      state: NODE_SIZE,
     })
     const rendered = await mermaid.render(buildUniqueId(), props.code)
     svg.value = rendered.svg
