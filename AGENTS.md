@@ -20,7 +20,6 @@
 - コードブロックの言語指定の読み方は `frontend/utils/markdown/parseCodeFenceInfo.ts` と `scripts/lib/syntax/transforms/transformDiffCode.ts` の両方に書いている。Zenn の読み方に合わせてあるので、変えるときは両方を直す。
 - 色分けする言語と別の名前は `frontend/constants/codeLanguages.ts` で決めている。別の名前は Zenn で色が付くとは限らない。付かないものを足すときは、「記事の本文」にも書く。
 - 下書きかどうかは `published` で決まる。Qiita の `private` は限定共有を表す別の項目なので、下書きの代わりに使わない。`qiita.config.json` の `includePrivate` も限定共有の設定で、下書きの除外には関係しない。
-- `@[slideshare]`、`@[speakerdeck]`、`@[docswell]`、`@[jsfiddle]`、`@[figma]`、`@[blueprintue]` は、資料が非公開か削除済みのときや、スライドの番号が総数を超えたときも、ビルドが失敗しない。記事に書いたら、枠の中の表示をブラウザで確かめる。
 
 ## 記事の本文
 
@@ -30,6 +29,7 @@
 
 - サイトが対応している `:::` と `@[ ]` の名前は、`frontend/utils/markdown/rehypeAssertNoZennLeftovers.ts` の `SUPPORTED_CONTAINER_NAMES` と `SUPPORTED_EMBED_NAMES` にある。ほかの名前は使わない。`:::note` のように、サイトのビルドが失敗せずに表示だけが崩れるものがある。
 - `> [!NOTE]` などの囲みの前後には空行を入れる。空行なしで囲みを続けると、1 つの囲みにまとまって 2 つ目の `[!TIP]` が文字のまま表示されるが、エラーは出ない。
+- `@[slideshare]`、`@[speakerdeck]`、`@[docswell]`、`@[jsfiddle]`、`@[figma]`、`@[blueprintue]` は、資料が非公開か削除済みのときや、スライドの番号が総数を超えたときも、ビルドが失敗しない。記事に書いたら、枠の中の表示をブラウザで確かめる。
 - カードや埋め込みにする URL は、前後に空行を入れて 1 行に書く。空行が無いと、Zenn ではカードになるが、サイトではリンクのままになる。箇条書き、表、引用、`:::message` の中の URL も、サイトではリンクのままになる。
 - GitHub のファイルの URL は、ブランチ名ではなくコミットを含むものにする。ブランチ名の URL では、元のファイルが変わると、記事に表示されるコードも変わる。
 - `^[内容]` の中の、対になっていない `[` と `]` の前には `\` を付ける。URL のすぐ後ろに `^[内容]` を書くときは、間に空白を入れる。脚注の中に別の脚注を書かない。Zenn で番号が崩れる。
