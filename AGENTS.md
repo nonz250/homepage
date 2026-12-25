@@ -13,6 +13,7 @@
 
 - 原稿の項目は `scripts/lib/schema/article.ts` と `frontend/content/schema/article.ts` の両方で定義している。項目を変えるときは両方を直す。
 - コードブロックの言語指定の読み方は `frontend/utils/markdown/parseCodeFenceInfo.ts` と `scripts/lib/syntax/transforms/transformDiffCode.ts` の両方に書いている。Zenn の読み方に合わせてあるので、変えるときは両方を直す。
+- 色分けする言語と別の名前は `frontend/constants/codeLanguages.ts` で決めている。変えるときは README.md の表も直す。別の名前は Zenn で色が付くとは限らないので、付かないものは README.md に書く。
 - 下書きかどうかは `published` で決まる。Qiita の `private` は限定共有を表す別の項目なので、下書きの代わりに使わない。`qiita.config.json` の `includePrivate` も限定共有の設定で、下書きの除外には関係しない。
 
 ## Qiita
