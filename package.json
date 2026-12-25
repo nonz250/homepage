@@ -25,17 +25,17 @@
   },
   "homepage": "https://github.com/nonz250/homepage#readme",
   "dependencies": {
-    "zenn-cli": "^0.4.7"
+    "zenn-cli": "^0.5.20"
   },
   "devDependencies": {
-    "@qiita/qiita-cli": "^1.8.0",
+    "@qiita/qiita-cli": "^1.13.0",
     "@types/js-yaml": "^4.0.9",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.12",
     "gray-matter": "^4.0.3",
     "js-yaml": "^4.3.2",
     "remark-parse": "^11.0.0",
     "remark-stringify": "^11.0.0",
-    "tsx": "^4.22.4",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "unified": "^11.0.5",
     "zod": "^3.25.76"
