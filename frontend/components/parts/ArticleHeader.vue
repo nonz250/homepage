@@ -43,11 +43,6 @@ withDefaults(
 <style scoped lang="scss">
 @use "assets/scss/color";
 
-.v-ArticleHeader {
-  padding: 1.5rem 0 1rem 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-}
-
 .title-row {
   display: flex;
   justify-content: space-between;
@@ -114,7 +109,7 @@ withDefaults(
   padding: 0.15rem 0.55rem;
   font-size: 0.8rem;
   color: color.$lnk-black;
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: color.$white;
   border-radius: 0.25rem;
 }
 </style>
