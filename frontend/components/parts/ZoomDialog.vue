@@ -67,6 +67,7 @@ const OPEN_CLASS = 'is-zoom-open'
 const SCROLLBAR_CLASS = 'has-scrollbar'
 const PRESSABLE_SELECTOR = 'img, svg, button'
 const OPEN_KEYS: readonly string[] = ['Enter', ' ']
+const SINGLE_CLICK_DETAIL = 1
 
 const props = defineProps<{
   /** 記事の本文の要素 */
@@ -173,7 +174,7 @@ const isLeavingLink = (target: EventTarget | null) => {
 
 const closeUnlessLinkOrMove = ({ target, detail }: MouseEvent) => {
   // ダブルクリックで開いたときに、2 回目のクリックですぐに閉じるのを防ぐ。
-  const isRepeated = detail > 1
+  const isRepeated = detail > SINGLE_CLICK_DETAIL
   if (!isRepeated && !isLeavingLink(target) && !wasMoved()) {
     close()
   }
