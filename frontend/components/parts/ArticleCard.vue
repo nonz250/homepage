@@ -48,6 +48,7 @@ withDefaults(
 
 <style scoped lang="scss">
 @use "assets/scss/color";
+@use "assets/scss/fold";
 @use "assets/scss/size";
 
 .v-ArticleCard {
@@ -59,23 +60,30 @@ withDefaults(
 
 .card {
   width: 100%;
-  padding: 1.25rem 1.5rem;
-  background-color: color.$white;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 0.5rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 1.25rem calc(#{size.$card-fold} + 0.5rem) 1.25rem 1.5rem;
+  transition: transform 0.2s ease;
   display: flex;
   align-items: center;
   gap: 1.25rem;
+  @include fold.folded-corner(size.$card-fold, color.$white);
+
+  // 折った角に沿わせるため、枠線も影で描く。
+  &::before {
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));
+    transition: filter 0.2s ease;
+  }
 
   @media screen and (max-width: 600px) {
-    padding: 1rem 1.1rem;
+    padding: 1rem calc(#{size.$card-fold} + 0.25rem) 1rem 1.1rem;
     gap: 0.85rem;
   }
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+    &::before {
+      filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+    }
   }
 }
 
