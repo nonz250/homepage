@@ -175,6 +175,33 @@ describe('ogp image contract', () => {
   })
 
   it.each([
+    { bracket: '(', lines: ['Nuxtで作る個人サイト', '(前編)'] },
+    { bracket: '(', lines: ['個人サイトを作るNuxt', '(前編)'] },
+    { bracket: '【', lines: ['Nuxtで作る個人サイト', '【前編】'] },
+  ])('breaks before $bracket in $lines', async ({ lines }) => {
+    const { texts } = await layOut(toInput(lines.join(''), EMOJI))
+
+    expect(texts).toEqual(lines)
+  })
+
+  it.each([
+    {
+      name: 'a function call',
+      title: 'ReactではuseEffect()を使う',
+      lines: ['Reactでは', 'useEffect()を使う'],
+    },
+    {
+      name: 'a half-width bracket and the comma after it',
+      title: 'サイトを作り直した(v22),続編',
+      lines: ['サイトを作り直した', '(v22),続編'],
+    },
+  ])('does not break inside $name', async ({ title, lines }) => {
+    const { texts } = await layOut(toInput(title, EMOJI))
+
+    expect(texts).toEqual(lines)
+  })
+
+  it.each([
     { name: 'full-width characters', title: FULLWIDTH_TITLE },
     { name: 'a word of wide letters', title: WIDE_WORD_TITLE },
   ])('draws all characters of $name at the maximum length', async ({ title }) => {

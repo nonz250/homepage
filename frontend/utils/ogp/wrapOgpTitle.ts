@@ -14,8 +14,9 @@
  * 分割は atom 単位 (= 不可分な文字塊) で行う。atom 分割の break opportunity
  * は次のとおり:
  *   - `。、！？` の直後
- *   - `「『（[` の直前
- *   - `」』）]` の直後
+ *   - `「『（[【(` の直前。ただし `useEffect()` のような語を分けないため、
+ *     前後がどちらも半角の `[` と `(` の直前では切らない
+ *   - `」』）]】` の直後
  *   - 半角スペース (atom には含めず純粋な区切りとして消費)
  *   - 全角 ↔ 半角 (CJK ↔ ASCII) の境界
  *
@@ -70,10 +71,10 @@ const FORBIDDEN_LINE_START_CHARS = '」』）]】、。！？・…ー)!?'
 const BREAK_AFTER_CHARS = '。、！？'
 
 /** atom 分割の break-before 集合 (この文字の直前で切れる) */
-const BREAK_BEFORE_CHARS = '「『（['
+const BREAK_BEFORE_CHARS = '「『（[【('
 
 /** atom 分割の break-after 集合 (閉じ括弧。閉じた直後で切れる) */
-const CLOSING_BRACKET_CHARS = '」』）]'
+const CLOSING_BRACKET_CHARS = '」』）]】'
 
 /** 半角スペース。atom には含めず区切りとして消費する */
 const SPACE_CHAR = ' '
@@ -173,13 +174,19 @@ function splitIntoAtoms(text: string): string[] {
     }
   }
 
-  for (const ch of codepoints) {
+  for (const [i, ch] of codepoints.entries()) {
     if (ch === SPACE_CHAR) {
       flush()
       continue
     }
 
-    if (BREAK_BEFORE_CHARS.includes(ch)) {
+    const next = codepoints[i + 1]
+    const isInsideAsciiWord =
+      bufKind === 'ascii' &&
+      classifyChar(ch) === 'ascii' &&
+      next !== undefined &&
+      classifyChar(next) === 'ascii'
+    if (BREAK_BEFORE_CHARS.includes(ch) && !isInsideAsciiWord) {
       if (bufKind !== null) flush()
       buf += ch
       continue
