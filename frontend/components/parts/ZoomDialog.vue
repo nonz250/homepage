@@ -288,6 +288,7 @@ $motion-start-scale: 0.95;
   aspect-ratio: var(--ratio);
   // 透過の画像と黒い文字の図が、暗い背景で読めなくなるのを防ぐ。
   background-color: color.$white;
+  color: color.$black;
 
   :deep(svg) {
     display: block;
