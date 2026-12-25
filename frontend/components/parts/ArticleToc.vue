@@ -46,12 +46,11 @@ withDefaults(
 
 <style scoped lang="scss">
 @use "assets/scss/color";
+@use "assets/scss/size";
 
 .v-ArticleToc {
-  padding: 1rem 1.25rem;
-  background-color: rgba(0, 0, 0, 0.03);
-  border-left: 3px solid color.$lab-blue;
-  border-radius: 0.25rem;
+  padding: 0.125rem 0 0.125rem 1rem;
+  border-left: size.$toc-line-width solid color.$black;
 }
 
 .toc-title {

@@ -11,7 +11,7 @@
  *   - マッチする記事が preview 可視性フィルタ通過後に 0 件
  *   いずれも `createError({ statusCode: 404 })` で 404 ページに遷移する
  *
- * レイアウトは `/articles` 一覧と同じく parallax-bg ヘッダ + graph リスト
+ * レイアウトは `/articles` 一覧と同じく グレーの面のヘッダ + 方眼紙の上のリスト
  * の交互構造。UI コンポーネントは `ArticleCard` を流用し、タグページ固有の
  * 見た目差分は最小限に留める (DRY)。
  */
@@ -78,7 +78,7 @@ useHead({
 
 <template>
   <main>
-    <div class="parallax-bg">
+    <div class="slant-bg slant-bg--first">
       <section class="content tag-header">
         <h1 class="page-title">
           {{ pageTitle }}
@@ -88,7 +88,7 @@ useHead({
         </p>
       </section>
     </div>
-    <div class="graph">
+    <div class="section-block">
       <section class="content tag-articles-section">
         <ul class="article-list">
           <li v-for="article in articles" :key="article.slug" class="article-list-item">

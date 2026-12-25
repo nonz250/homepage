@@ -13,6 +13,7 @@
 import { queryCollection } from '#imports'
 import ArticleHeader from '~/components/parts/ArticleHeader.vue'
 import ArticleToc from '~/components/parts/ArticleToc.vue'
+import PaperPage from '~/components/parts/PaperPage.vue'
 import { useArticle } from '~/composables/useArticle'
 import { useContentPreview } from '~/composables/useContentPreview'
 import {
@@ -113,45 +114,41 @@ useHead({
 </script>
 
 <template>
-  <main class="article-detail content">
-    <article v-if="article && articleContent" class="article">
-      <article-header :article="article" :is-draft="isDraft" />
-      <article-toc v-if="tocHeadings.length > 0" :headings="tocHeadings" class="toc" />
-      <div class="body">
-        <ContentRenderer :value="articleContent" />
-      </div>
+  <main>
+    <article v-if="article && articleContent">
+      <paper-page>
+        <template #head>
+          <article-header :article="article" :is-draft="isDraft" />
+        </template>
+        <article-toc v-if="tocHeadings.length > 0" :headings="tocHeadings" class="toc" />
+        <div class="body">
+          <ContentRenderer :value="articleContent" />
+        </div>
+      </paper-page>
     </article>
-    <p v-else class="unavailable">
-      この記事は、公開されていないか削除されたため表示できません。
-    </p>
+    <paper-page v-else>
+      <p class="unavailable">
+        この記事は、公開されていないか削除されたため表示できません。
+      </p>
+    </paper-page>
   </main>
 </template>
 
 <style scoped lang="scss">
 @use "assets/scss/color";
+@use "assets/scss/fold";
+@use "assets/scss/size";
 @use "assets/scss/typography";
 
-.article-detail {
-  padding-bottom: 3rem;
-}
-
-.article {
-  max-width: 800px;
-  margin: 0 auto;
-}
-
 .unavailable {
-  max-width: 800px;
-  margin: 0 auto;
-  padding-top: 1.5rem;
+  margin: 0;
 }
 
 .toc {
-  margin: 1.5rem 0;
+  margin-bottom: 1.75rem;
 }
 
 .body {
-  margin-top: 1.5rem;
   line-height: 1.8;
   color: color.$black;
 
@@ -191,8 +188,16 @@ useHead({
   :deep(h2) {
     margin-top: typography.$article-heading-margin-top-h2;
     padding-bottom: typography.$article-heading-h2-padding-bottom;
-    border-bottom: 1px solid typography.$article-heading-h2-border-color;
+    border-bottom: 1px solid color.$rule;
     font-size: typography.$article-heading-font-size-h2;
+    position: relative;
+
+    &::after {
+      @include fold.slanted-line(size.$slanted-line-height);
+      bottom: calc(size.$slanted-line-height / -2);
+      left: typography.$article-heading-h2-line-offset;
+      width: typography.$article-heading-h2-line-width;
+    }
   }
 
   :deep(h3) {
@@ -303,6 +308,13 @@ useHead({
 
   :deep(th) {
     font-weight: 600;
+  }
+
+  // 長い数式は折り返せないので、紙の中で横にスクロールさせる。
+  :deep(.katex-display) {
+    padding: 0.5em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
 
   // 長い URL や外部リンクがモバイル幅で親要素を突き抜けないよう、

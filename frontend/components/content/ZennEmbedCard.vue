@@ -190,7 +190,7 @@ void props
   display: flex;
   gap: 0.5rem;
   font-size: 0.75rem;
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(0, 0, 0, 0.6);
 }
 
 .card__site-name {
