@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isValid" class="embed embed--youtube">
+  <embed-frame v-if="isValid" service-name="YouTube" :url="url">
     <iframe
       class="frame"
       :src="src"
@@ -10,7 +10,7 @@
       :referrerpolicy="referrerPolicy"
       allowfullscreen
     />
-  </div>
+  </embed-frame>
 </template>
 
 <script setup lang="ts">
@@ -27,6 +27,7 @@
  * 単一ソースとして参照し、CSP とも整合させる。
  */
 import { computed } from 'vue'
+import EmbedFrame from '~/components/parts/EmbedFrame.vue'
 import {
   IFRAME_LOADING_LAZY,
   IFRAME_REFERRER_POLICY,
@@ -51,6 +52,7 @@ const IFRAME_TITLE_PREFIX = 'YouTube video'
 
 const props = defineProps<{
   id: string
+  url: string
 }>()
 
 /**
@@ -75,22 +77,8 @@ const referrerPolicy = IFRAME_REFERRER_POLICY
 </script>
 
 <style scoped lang="scss">
-.embed {
-  margin: 1.25rem 0;
-  width: 100%;
-}
-
-.embed--youtube {
+.frame {
   aspect-ratio: 16 / 9;
   background-color: #000;
-  border-radius: 0.4rem;
-  overflow: hidden;
-}
-
-.frame {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
 }
 </style>

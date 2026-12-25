@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isValid" class="embed embed--codepen">
+  <embed-frame v-if="isValid" service-name="CodePen" :url="url">
     <iframe
       class="frame"
       :src="src"
@@ -9,7 +9,7 @@
       :loading="loadingStrategy"
       :referrerpolicy="referrerPolicy"
     />
-  </div>
+  </embed-frame>
 </template>
 
 <script setup lang="ts">
@@ -23,6 +23,7 @@
  * `codepen` ポリシーを参照する。
  */
 import { computed } from 'vue'
+import EmbedFrame from '~/components/parts/EmbedFrame.vue'
 import {
   CODEPEN_EMBED_ORIGIN,
   IFRAME_LOADING_LAZY,
@@ -38,6 +39,7 @@ const IFRAME_TITLE_PREFIX = 'CodePen embed'
 
 const props = defineProps<{
   id: string
+  url: string
 }>()
 
 const isValid = computed<boolean>(() => validateCodePenPath(props.id).valid)
@@ -53,22 +55,8 @@ const referrerPolicy = IFRAME_REFERRER_POLICY
 </script>
 
 <style scoped lang="scss">
-.embed {
-  margin: 1.25rem 0;
-  width: 100%;
-}
-
-.embed--codepen {
+.frame {
   aspect-ratio: 4 / 3;
   background-color: #f5f5f5;
-  border-radius: 0.4rem;
-  overflow: hidden;
-}
-
-.frame {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
 }
 </style>
