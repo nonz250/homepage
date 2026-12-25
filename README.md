@@ -84,6 +84,7 @@ qiitaSlug: "nonz250-example" # qiita が true なら必須。生成するファ�
 - `:::message`、`:::message alert`、`:::details`
 - `@[card]`、`@[tweet]`、`@[gist]`、`@[youtube]`、`@[codepen]`、`@[codesandbox]`、`@[stackblitz]`
 - `mermaid` のコードブロックと、`$` で囲む数式
+- `html-embed` のコードブロック。書いた HTML と CSS を図として表示する
 
 URL だけを書いた段落は、サイトで次のように表示されます。段落の前後には空行を入れます。
 
@@ -112,8 +113,16 @@ URL だけを書いた段落は、サイトで次のように表示されます�
 - 差分では、変えない行の先頭に空白を 1 つ入れます。入れないと、`<` か `>` で始まる行にも Zenn で差分の色が付きます。
 - サイトで色分けできる言語は、`js`、`jsx`、`ts`、`tsx`、`json`、`vue`、`html`、`css`、`scss`、`bash`、`yaml`、`yml`、`md`、`mdc` です。ほかの言語では、ファイル名と差分の色だけが付きます。
 
+`html-embed` には、サイトと Zenn に共通の制限があります。
+
+- JavaScript、リンク、フォーム、外部の CSS とフォントは使えません。入力欄は `checkbox` と `radio` だけ使えます。
+- 1 つ 50KB まで書けます。高さが 500px を超えた分は、枠の中でスクロールします。
+
+`html-embed` の画像は `data:image/` の URL で書きます。ほかの URL を書くと、サイトのビルドが失敗します。`<style data-theme="dark">` は、Zenn だけで使われます。
+
 Qiita にも出す記事では、次の点に気を付けます。
 
+- `html-embed` は使えません。書くと、Qiita 用の記事の生成が失敗します。
 - `:::details` の中には、装飾の無い文章を 1 段落だけ書きます。空行、リンク、コード、箇条書きなどを入れると、マージしたあとの検査で失敗し、記事が投稿されません。
 - `@[youtube]` には動画の URL を書きます。動画 ID を書くと、Qiita では ID の文字だけが表示されます。
 - YouTube の動画の URL は、`@[youtube]` で書いても URL だけの段落に書いても、Qiita では動画ではなくリンクカードになります。
