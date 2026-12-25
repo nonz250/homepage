@@ -51,6 +51,8 @@ withDefaults(
 @use "assets/scss/fold";
 @use "assets/scss/size";
 
+$card-outline: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));
+
 .v-ArticleCard {
   display: block;
   width: 100%;
@@ -69,7 +71,7 @@ withDefaults(
 
   // 折った角に沿わせるため、枠線も影で描く。
   &::before {
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));
+    filter: $card-outline;
     transition: filter 0.2s ease;
   }
 
@@ -82,7 +84,7 @@ withDefaults(
     transform: translateY(-2px);
 
     &::before {
-      filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+      filter: $card-outline drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
     }
   }
 }
