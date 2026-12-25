@@ -10,7 +10,13 @@
       </span>
     </p>
     <anchor :link="link">
-      <img :src="imagePath" alt="" class="image">
+      <img
+        :src="imagePath"
+        :width="imageWidth"
+        :height="imageHeight"
+        alt=""
+        class="image"
+      >
     </anchor>
   </div>
 </template>
@@ -19,6 +25,8 @@
 import Anchor from '~/components/atoms/Anchor.vue'
 withDefaults(defineProps<{
   imagePath: string,
+  imageWidth: number,
+  imageHeight: number,
   link: string,
   name: string,
   attention?: string
@@ -40,6 +48,7 @@ withDefaults(defineProps<{
 
 .image {
   width: 100%;
+  height: auto;
 }
 
 .attention {
