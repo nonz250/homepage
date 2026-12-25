@@ -1425,6 +1425,12 @@ describe('Qiita 用の記事の、幅を指定した画像', () => {
     })
   }
 
+  it('幅を指定した画像のパスの前に空白があれば、エラーになる', () => {
+    const { repo } = createImageRepo(`![]( ${FIRST_IMAGE} =250x)`)
+
+    assert.throws(() => generate(repo), { message: /invalid image width/ })
+  })
+
   it('幅を指定した画像のパスに _ で挟んだ名前があれば、エラーになる', () => {
     const { repo } = createImageRepo('![](/images/_sample_/a.png =250x)')
 

@@ -19,7 +19,7 @@ const SIZED_IMAGE_PATTERN =
 const VALID_SIZE_PATTERN = /^(?<width>[1-9]\d*)x$/
 
 // 対象を `/images/` に限らないと、`a[i](x =1)` のような普通の文章もエラーになる。
-const UNREADABLE_IMAGE_PATTERN = /\]\(<?\/images\/(?:[^)]*\s=[^)]*\)?|[^\s)]*$)/
+const UNREADABLE_IMAGE_PATTERN = /\]\(\s*<?\/images\/(?:[^)]*\s=[^)]*\)?|[^\s)]*$)/
 
 export function parseImageSize(value: string): (Text | Image)[] {
   const nodes: (Text | Image)[] = []
@@ -55,6 +55,7 @@ export function invalidImageWidthError(source: string): Error {
   return new Error(
     `${INVALID_IMAGE_WIDTH_ERROR_PREFIX} ${source} ` +
       '(幅は ![代替テキスト](/images/sample.png =250x) のように 1 以上の整数で書く。' +
+      '( の直後に空白と改行を入れない。' +
       '代替テキストの装飾と [ ]、画像の題名、_ で挟んだ画像のパスは、幅と一緒に使えない)',
   )
 }

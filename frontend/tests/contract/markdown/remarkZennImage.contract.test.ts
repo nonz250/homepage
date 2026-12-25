@@ -142,6 +142,8 @@ describe('remarkZennImage contract', () => {
         '![](/images/sample/_a_.png =250x)',
       ],
       ['no closing parenthesis', '![](/images/sample/a.png =250x'],
+      ['a space before the path', '![]( /images/sample/a.png =250x)'],
+      ['a line ending before the path', '![](\n/images/sample/a.png =250x)'],
     ])('fails when the image has %s', async (_, markdown) => {
       await expect(parseArticleMarkdown(markdown)).rejects.toThrow(
         INVALID_IMAGE_WIDTH_ERROR_PREFIX,
@@ -236,10 +238,13 @@ describe('remarkZennImage contract', () => {
       )
     })
 
-    it('leaves a sentence with brackets and an equals sign as written', async () => {
-      const { body } = await parseArticleMarkdown('a[i](x =1)')
-      expect(toText(body.children)).toBe('a[i](x =1)')
-    })
+    it.each(['a[i](x =1)', 'a[i]( x =1)', 'a[i]( /images/ に置く)'])(
+      'leaves the sentence with brackets %s as written',
+      async (markdown) => {
+        const { body } = await parseArticleMarkdown(markdown)
+        expect(toText(body.children)).toBe(markdown)
+      },
+    )
 
     it.each([
       ['a URL before an equals sign', 'https://example.com/ =250x'],
