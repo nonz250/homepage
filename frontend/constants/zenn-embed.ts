@@ -124,7 +124,7 @@ export const MERMAID_CODE_LANGUAGE = 'mermaid'
 /**
  * `mermaid.render` に渡す一意 ID の接頭辞。
  *
- * Mermaid は `render(id, code)` で渡された ID を内部 DOM の一時要素に付与する。
+ * Mermaid は `render(id, code)` で渡された ID を、返す SVG のルート要素に付ける。
  * 同一ページ内で複数の図が共存しても ID 衝突しないよう、コンポーネント側で
  * この接頭辞 + ランダム suffix で ID を生成する。接頭辞を named 定数として
  * 切り出すことで、運用ログやテストでの絞り込みを容易にする。

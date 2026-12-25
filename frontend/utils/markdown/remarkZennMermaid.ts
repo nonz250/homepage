@@ -7,8 +7,7 @@
  *   - ```mermaid\n<DSL>\n``` の ```code``` ノードを `<zenn-mermaid code="...">`
  *     に変換し、クライアント側の動的 import (`mermaid` パッケージ) で SVG
  *     描画する入り口を提供する
- *   - build 時に DSL のバリデーションや render は行わない (mermaid を build
- *     時に読み込むと SSR 経路で window 依存により失敗するため、クライアント
+ *   - build 時に DSL のバリデーションや render は行わない (描画はクライアント
  *     限定で扱う設計)
  *
  * 設計上の選択:
