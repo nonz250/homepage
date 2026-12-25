@@ -112,6 +112,7 @@ const SERVICE_RESOLVERS: Readonly<Record<
     normalize: EmbedIdNormalizer
     validate: (id: string) => EmbedIdValidationResult
     buildUrl: EmbedUrlBuilder
+    embedPathPattern?: RegExp
   }
 >> = {
   youtube: {
@@ -119,6 +120,7 @@ const SERVICE_RESOLVERS: Readonly<Record<
     validate: validateYouTubeVideoId,
     buildUrl: (id) =>
       `${YOUTUBE_WATCH_ORIGIN}/watch?${YOUTUBE_VIDEO_QUERY_KEY}=${id}`,
+    embedPathPattern: /^\/embed\//,
   },
   codepen: {
     normalize: normalizeCodePenPath,
@@ -457,10 +459,19 @@ function maybeMakeEmbed(
     )
   }
   // URL から取り出した id で組み立て直すと、再生位置のような指定が失われる。
-  const url = looksLikeAbsoluteUrl(raw.trim())
+  const url = isOriginalPageUrl(raw.trim(), resolver.embedPathPattern)
     ? raw.trim()
     : resolver.buildUrl(id)
   return buildEmbedContainer(service, { id, url })
+}
+
+/** 埋め込み用の URL は、直接開くとエラーになることがあるので、元のページとして扱わない。 */
+function isOriginalPageUrl(raw: string, embedPathPattern?: RegExp): boolean {
+  if (!looksLikeAbsoluteUrl(raw)) {
+    return false
+  }
+  const pathname = safeParseUrl(raw)?.pathname ?? ''
+  return embedPathPattern?.test(pathname) !== true
 }
 
 /**

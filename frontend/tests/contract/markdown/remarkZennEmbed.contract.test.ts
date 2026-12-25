@@ -27,7 +27,14 @@ describe('remarkZennEmbed contract', () => {
       'dQw4w9WgXcQ',
     ],
     ['youtube', 'https://youtu.be/dQw4w9WgXcQ?t=30', 'dQw4w9WgXcQ'],
+    ['youtube', 'https://youtu.be/dQw4w9WgXcQ/', 'dQw4w9WgXcQ'],
+    ['youtube', 'https://m.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
     ['youtube', 'https://www.youtube.com/shorts/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    [
+      'youtube',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ&next=/embed/',
+      'dQw4w9WgXcQ',
+    ],
     ['codepen', 'https://codepen.io/user/pen/abc123', 'user/pen/abc123'],
     ['codepen', 'http://codepen.io/user/pen/abc123', 'user/pen/abc123'],
     ['codesandbox', 'https://codesandbox.io/s/abc-123', 'abc-123'],
@@ -60,6 +67,29 @@ describe('remarkZennEmbed contract', () => {
   })
 
   it.each([
+    [
+      'youtube',
+      'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    ],
+    [
+      'youtube',
+      'https://www.youtube.com/embed/dQw4w9WgXcQ/?rel=0',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    ],
+    [
+      'youtube',
+      'http://m.youtube.com/embed/dQw4w9WgXcQ',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    ],
+  ])('links the embed URL @[%s](%s) to the original page', (service, raw, url) => {
+    expect(readEmbed(`@[${service}](${raw})`)?.url).toBe(url)
+  })
+
+  it.each([
+    ['youtube', 'https://www.youtube.com/embed/'],
+    ['youtube', 'https://www.youtube.com/embed/dQw4w9WgXc'],
+    ['youtube', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
     ['youtube', 'https://example.com/watch?v=dQw4w9WgXcQ'],
     ['youtube', 'dQw4w9WgXc'],
     ['youtube', 'dQw4w9WgXcQQ'],
