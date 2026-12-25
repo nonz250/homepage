@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { parseMarkdown } from '@nuxtjs/mdc/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { START_LOCATION, type RouteLocationNormalized } from 'vue-router'
 import routerOptions from '../../app/router.options'
@@ -16,12 +17,27 @@ const TARGET_HTML = `<section id="${TARGET_ID}" style="scroll-margin-top: ${SCRO
 const NEXT_TARGET_ID = 'contact'
 const PAGE_HTML = `${TARGET_HTML}<section id="${NEXT_TARGET_ID}" style="scroll-margin-top: ${SCROLL_MARGIN_PX}px"></section>`
 
+const NUMBERED_HEADING = '1. 見出し'
+const NUMBERED_LINK_ID = '1-見出し'
+const NUMBERED_ID = '_1-見出し'
+const REPEATED_LINK_ID = '1-見出し-1'
+const REPEATED_ID = '_1-見出し-1'
+
+const toHeadingsHtml = (...ids: string[]) =>
+  ids
+    .map(
+      (id) =>
+        `<h2 id="${id}" style="scroll-margin-top: ${SCROLL_MARGIN_PX}px"></h2>`,
+    )
+    .join('')
+
 type SavedPosition = typeof SAVED_POSITION | null
 
 describe('hash scroll contract', () => {
   const locationOf = (url: string) => {
     const { pathname, hash } = new URL(url, 'https://example.com')
-    return { path: pathname, hash } as RouteLocationNormalized
+    // vue-router は、デコードした hash を scrollBehavior に渡す。
+    return { path: pathname, hash: decodeURIComponent(hash) } as RouteLocationNormalized
   }
 
   const scrollTo = async (
@@ -165,9 +181,62 @@ describe('hash scroll contract', () => {
     )
   })
 
+  describe('to a heading that starts with a digit', () => {
+    it('is given an ID with an underscore by the parser of the site', async () => {
+      const { toc } = await parseMarkdown(
+        `## ${NUMBERED_HEADING}\n\n## ${NUMBERED_HEADING}`,
+      )
+
+      expect(toc?.links.map(({ id }) => id)).toEqual([NUMBERED_ID, REPEATED_ID])
+    })
+
+    it.each([
+      ['the heading', NUMBERED_LINK_ID, NUMBERED_ID],
+      ['the second of the same headings', REPEATED_LINK_ID, REPEATED_ID],
+      ['the heading by its actual ID', NUMBERED_ID, NUMBERED_ID],
+    ])('moves to %s from #%s', async (_, linkId, headingId) => {
+      document.body.innerHTML = toHeadingsHtml(NUMBERED_ID, REPEATED_ID)
+
+      expect(
+        await scrollTo(`/articles/sample#${linkId}`, '/articles/sample'),
+      ).toEqual({ el: `#${headingId}`, top: SCROLL_MARGIN_PX })
+    })
+
+    it('moves to the heading when the URL is opened directly', async () => {
+      document.body.innerHTML = toHeadingsHtml(NUMBERED_ID)
+
+      expect(
+        await scrollTo(`/articles/sample#${NUMBERED_LINK_ID}`, START_LOCATION),
+      ).toEqual({ el: `#${NUMBERED_ID}`, top: SCROLL_MARGIN_PX })
+    })
+
+    it('prefers the element whose ID is exactly as written', async () => {
+      document.body.innerHTML = toHeadingsHtml(NUMBERED_ID, NUMBERED_LINK_ID)
+
+      expect(
+        await scrollTo(
+          `/articles/sample#${NUMBERED_LINK_ID}`,
+          '/articles/sample',
+        ),
+      ).toEqual({ el: `#${NUMBERED_LINK_ID}`, top: SCROLL_MARGIN_PX })
+    })
+
+    it.each([
+      ['no heading matches', '9-無い', NUMBERED_ID],
+      ['the link does not start with a digit', '見出し', '_見出し'],
+      ['the link starts with a full-width digit', '１-見出し', '_１-見出し'],
+    ])('goes to the top of the page when %s', async (_, linkId, headingId) => {
+      document.body.innerHTML = toHeadingsHtml(headingId)
+
+      expect(
+        await scrollTo(`/articles/sample#${linkId}`, '/articles/sample'),
+      ).toEqual({ top: 0 })
+    })
+  })
+
   describe('from another page', () => {
-    function finishRendering() {
-      document.body.innerHTML = PAGE_HTML
+    function finishRendering(html: string) {
+      document.body.innerHTML = html
       expect(hookOnce).toHaveBeenCalledOnce()
       const [hookName, onFinish] = hookOnce.mock.lastCall ?? []
       expect(hookName).toBe('page:finish')
@@ -185,16 +254,32 @@ describe('hash scroll contract', () => {
       to: string,
       from: string,
       savedPosition: SavedPosition = null,
+      html = PAGE_HTML,
     ) {
       const position = scrollTo(to, from, savedPosition)
       await expectUndecided(position)
-      finishRendering()
+      finishRendering(html)
       return position
     }
 
     it('jumps to the target after the new page is rendered', async () => {
       expect(await scrollAfterRender(`/#${TARGET_ID}`, '/terms')).toEqual({
         el: `#${TARGET_ID}`,
+        top: SCROLL_MARGIN_PX,
+        behavior: 'instant',
+      })
+    })
+
+    it('jumps to a heading that starts with a digit after the article is rendered', async () => {
+      expect(
+        await scrollAfterRender(
+          `/articles/sample#${NUMBERED_LINK_ID}`,
+          '/articles',
+          null,
+          toHeadingsHtml(NUMBERED_ID),
+        ),
+      ).toEqual({
+        el: `#${NUMBERED_ID}`,
         top: SCROLL_MARGIN_PX,
         behavior: 'instant',
       })
@@ -222,7 +307,7 @@ describe('hash scroll contract', () => {
         void scrollTo(`/#${TARGET_ID}`, '/terms')
         const position = scrollTo(`/#${nextId}`, `/#${TARGET_ID}`)
         await expectUndecided(position)
-        finishRendering()
+        finishRendering(PAGE_HTML)
 
         expect(await position).toEqual({
           el: `#${nextId}`,

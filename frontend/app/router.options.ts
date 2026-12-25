@@ -8,6 +8,7 @@ import { useNuxtApp } from '#imports'
 import { HEADER_SHRINK_THRESHOLD_PX } from '../constants/timing'
 
 const HOME_PATH = '/'
+const DIGIT_ID_PREFIX = '_'
 
 const withoutTrailingSlash = (path: string) => path.replace(/\/$/, '')
 
@@ -18,6 +19,12 @@ const isPageChange = (
   from !== START_LOCATION &&
   withoutTrailingSlash(to.path) !== withoutTrailingSlash(from.path)
 
+// Nuxt Content は、数字で始まる見出しの ID の前に「_」を付ける。「_」の無い
+// 「#1-見出し」の形のリンクは、書いてあるとおりの ID だけでは見つからない。
+const findTarget = (id: string) =>
+  document.getElementById(id) ??
+  (/^\d/.test(id) ? document.getElementById(`${DIGIT_ID_PREFIX}${id}`) : null)
+
 const findPosition = (
   hash: string,
   savedPosition: Parameters<RouterScrollBehavior>[2],
@@ -26,12 +33,12 @@ const findPosition = (
     return savedPosition
   }
 
-  const target = document.getElementById(hash.slice(1))
+  const target = findTarget(hash.slice(1))
   if (target) {
     // behavior は指定しない。指定すると CSS の scroll-behavior より優先され、
     // 「視差効果を減らす」の設定が反映されなくなる。
     return {
-      el: hash,
+      el: `#${target.id}`,
       top: parseFloat(getComputedStyle(target).scrollMarginTop),
     }
   }
