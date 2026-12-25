@@ -46,9 +46,7 @@ function hasExistingDate(value: string): boolean {
  * 3 つの受理形式のうち少なくとも 1 つに match し、日付が実在する文字列のみ通す。
  * パース後の値は **入力文字列そのまま** とし、ISO 変換・正規化を行わない。
  *
- * これは Zenn Connect が現状 "YYYY-MM-DD HH:mm" を採用しているため、
- * byte 単位で入力を保持しないと、articles/ 側への書き戻し (PR-B 以降)
- * で表記が勝手に変わってしまう副作用を避ける狙い。
+ * Zenn 向けの形式への変換は `toZennFrontmatter` が行う。
  */
 export const publishedAtSchema = z
   .string({ error: PUBLISHED_AT_FORMAT_ERROR_MESSAGE })

@@ -55,6 +55,12 @@ export function fixedClock(isoString: string): Clock {
  */
 const JST_OFFSET_SUFFIX = '+09:00'
 
+/** JST と UTC の時差 (ミリ秒) */
+const JST_OFFSET_MILLIS = 9 * 60 * 60 * 1000
+
+/** `YYYY-MM-DDTHH:mm:ss.sssZ` のうち、分までの文字数 */
+const ISO_MINUTES_LENGTH = 'YYYY-MM-DDTHH:mm'.length
+
 /**
  * published_at 文字列を Date に変換する純関数。
  *
@@ -93,6 +99,18 @@ function parsePublishedAt(publishedAt: string): Date {
   throw new Error(
     `[parsePublishedAt] unrecognized published_at format: ${JSON.stringify(publishedAt)}`,
   )
+}
+
+/**
+ * published_at 文字列を、日本時間の `YYYY-MM-DD HH:mm` に直す純関数。
+ *
+ * Zenn は時差の付いた形式を受け付けない。秒は切り捨てる。
+ */
+export function toJstDateTime(publishedAt: string): string {
+  const jst = new Date(
+    parsePublishedAt(publishedAt).getTime() + JST_OFFSET_MILLIS,
+  )
+  return jst.toISOString().slice(0, ISO_MINUTES_LENGTH).replace('T', ' ')
 }
 
 /**
