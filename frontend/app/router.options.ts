@@ -28,10 +28,11 @@ const findPosition = (
 
   const target = document.getElementById(hash.slice(1))
   if (target) {
+    // behavior は指定しない。指定すると CSS の scroll-behavior より優先され、
+    // 「視差効果を減らす」の設定が反映されなくなる。
     return {
       el: hash,
       top: parseFloat(getComputedStyle(target).scrollMarginTop),
-      behavior: 'smooth' as const,
     }
   }
 
