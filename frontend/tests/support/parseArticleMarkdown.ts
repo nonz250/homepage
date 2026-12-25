@@ -3,6 +3,7 @@ import rehypeKatex from 'rehype-katex'
 import remarkMath from 'remark-math'
 import rehypeAssertNoZennLeftovers from '../../utils/markdown/rehypeAssertNoZennLeftovers'
 import rehypeFootnoteLabel from '../../utils/markdown/rehypeFootnoteLabel'
+import remarkImageCaption from '../../utils/markdown/remarkImageCaption'
 import remarkInlineFootnote from '../../utils/markdown/remarkInlineFootnote'
 import remarkLineBreak from '../../utils/markdown/remarkLineBreak'
 import remarkZennBareUrl from '../../utils/markdown/remarkZennBareUrl'
@@ -51,6 +52,7 @@ export function parseArticleMarkdown(
         'remark-zenn-mermaid': { instance: remarkZennMermaid },
         'remark-zenn-code-block': { instance: remarkZennCodeBlock },
         'remark-zenn-image': { instance: remarkZennImage },
+        'remark-image-caption': { instance: remarkImageCaption },
         'remark-math': { instance: remarkMath },
         ...(convertsLineBreaks
           ? { 'remark-line-break': { instance: remarkLineBreak } }

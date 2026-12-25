@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { CARD_URL_MAX_LENGTH } from '../../../constants/zenn-embed'
 import rehypeAssertNoZennLeftovers from '../../../utils/markdown/rehypeAssertNoZennLeftovers'
 import rehypeFootnoteLabel from '../../../utils/markdown/rehypeFootnoteLabel'
+import remarkImageCaption from '../../../utils/markdown/remarkImageCaption'
 import remarkLineBreak from '../../../utils/markdown/remarkLineBreak'
 import remarkZennBareUrl from '../../../utils/markdown/remarkZennBareUrl'
 import remarkZennCard, {
@@ -56,6 +57,7 @@ async function parseBody(markdown: string, { convertsBareUrls = true } = {}) {
         'remark-zenn-mermaid': { instance: remarkZennMermaid },
         'remark-zenn-code-block': { instance: remarkZennCodeBlock },
         'remark-zenn-image': { instance: remarkZennImage },
+        'remark-image-caption': { instance: remarkImageCaption },
         'remark-math': { instance: remarkMath },
         'remark-line-break': { instance: remarkLineBreak },
       },

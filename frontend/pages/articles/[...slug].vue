@@ -451,9 +451,22 @@ useHead({
 
   :deep(p img),
   :deep(a > img),
+  :deep(figure > img),
   :deep(img[width]) {
     display: block;
     margin: 0 auto;
+  }
+
+  :deep(figure) {
+    margin: typography.$article-figure-margin 0;
+  }
+
+  :deep(figcaption) {
+    margin-top: typography.$article-figcaption-gap;
+    font-size: typography.$article-figcaption-font-size;
+    line-height: typography.$article-figcaption-line-height;
+    text-align: center;
+    color: color.$lnk-black;
   }
 
   :deep(a:has(> img)) {
