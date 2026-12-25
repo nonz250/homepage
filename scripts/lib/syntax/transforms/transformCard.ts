@@ -13,7 +13,6 @@ import { EMBED_DIRECTIVE_SENTINEL } from '../../constants'
  *   - `@[codepen](url)`      — CodePen
  *   - `@[codesandbox](url)`  — CodeSandbox
  *   - `@[stackblitz](url)`   — StackBlitz
- *   - `@[jsfiddle](url)`     — JSFiddle
  *
  * Qiita は通常の裸 URL (前後空行に囲まれた単独行) を埋め込みカードに展開する
  * 動作を持つため、Zenn 独自の `@[service](url)` を剥がして URL だけを残すと
@@ -44,7 +43,6 @@ const SUPPORTED_EMBED_SERVICES = new Set([
   'codepen',
   'codesandbox',
   'stackblitz',
-  'jsfiddle',
 ])
 
 /**

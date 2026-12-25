@@ -682,6 +682,83 @@ describe('html-embed のコードブロックがある記事', () => {
   }
 })
 
+/** frontmatter のあとの空行を 1 行目と数えたときの、埋め込みの行。 */
+const SERVICE_EMBED_BODY_LINE = 4
+
+describe('スライドやデザインのサービスの埋め込みがある記事', () => {
+  function createArticleRepo(body: string): string {
+    const repo = createRepo()
+    writeSource(repo, { topics: ['ai'], images: [], body })
+    commitAll(repo)
+    return repo
+  }
+
+  const EMBEDS = [
+    { service: 'slideshare', value: 'EP6Yf9I2idPXCb' },
+    { service: 'speakerdeck', value: '4f926da9cb4cd0001f00a1ff?slide=24' },
+    {
+      service: 'docswell',
+      value: 'https://www.docswell.com/s/ku-suke/LK7J5V-hello-docswell#p13',
+    },
+    { service: 'jsfiddle', value: 'https://jsfiddle.net/9wkngdue/' },
+    {
+      service: 'figma',
+      value: 'https://www.figma.com/design/nrPSsILSYjesyc5UHjYYa4/Sample',
+    },
+    {
+      service: 'blueprintue',
+      value: 'https://blueprintue.com/render/xmdvzpam/',
+    },
+  ]
+
+  for (const { service, value } of EMBEDS) {
+    const embed = `@[${service}](${value})`
+
+    for (const { place, line } of [
+      { place: '段落', line: embed },
+      { place: '箇条書き', line: `- ${embed}` },
+      { place: '引用', line: `> ${embed}` },
+      { place: '見出し', line: `## ${embed}` },
+      { place: '脚注の内容', line: `[^1]: ${embed}` },
+    ]) {
+      it(`${place}に @[${service}] と書くと、記法、行番号、直し方を示すエラーになる`, () => {
+        const repo = createArticleRepo(`説明\n\n${line}`)
+
+        assert.throws(
+          () => generate(repo),
+          (error: Error) =>
+            error.message.includes(
+              `${embed} at line ${SERVICE_EMBED_BODY_LINE} of the body.`,
+            ) && error.message.includes('qiita を false にするか、リンクに'),
+        )
+        assert.equal(existsSync(join(repo, QIITA_PATH)), false)
+      })
+    }
+
+    it(`コードの中に書いた @[${service}] は、Qiita 用の記事にそのまま入る`, () => {
+      const body = `\`${embed}\`\n\n\`\`\`md\n${embed}\n\`\`\``
+      const repo = createArticleRepo(body)
+
+      generate(repo)
+
+      assert.ok(read(repo, QIITA_PATH).includes(body))
+    })
+  }
+
+  for (const { service, url } of [
+    { service: 'codepen', url: 'https://codepen.io/user/pen/abc123' },
+    { service: 'youtube', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+  ]) {
+    it(`@[${service}] は、URL だけの段落になる`, () => {
+      const repo = createArticleRepo(`@[${service}](${url})`)
+
+      generate(repo)
+
+      assert.equal(matter(read(repo, QIITA_PATH)).content.trim(), url)
+    })
+  }
+})
+
 describe('使わなくなった slug のファイル', () => {
   it('原稿を消しても public/ のファイルは変わらず、投稿前の検査が失敗する', () => {
     const repo = createRepo()

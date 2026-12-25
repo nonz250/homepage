@@ -206,13 +206,15 @@ export const IMAGE_PATH_PATTERN =
  * 配列の各要素は `@[<name>]` の `<name>` 部分。検出時は変換せず throw する
  * (`scripts/lib/syntax/rejectUnsupportedZennSyntax.ts` 参照)。
  *
- * - slideshare / speakerdeck / docswell / figma / blueprintue は Qiita では
- *   公式に対応するウィジェットが存在しないか、そのまま出すと崩れる。
+ * Qiita は jsfiddle 以外の 5 つに対応しているが、埋め込みに Qiita 用のタグが要り、
+ * この生成はタグへの変換に対応していない。jsfiddle は、Qiita が公開している
+ * 埋め込めるコンテンツの一覧に無い。
  */
 export const UNSUPPORTED_ZENN_EMBED_NAMES = [
   'slideshare',
   'speakerdeck',
   'docswell',
+  'jsfiddle',
   'figma',
   'blueprintue',
 ] as const
