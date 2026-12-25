@@ -10,6 +10,7 @@ import type { GitHubFile } from './parseGitHubFileUrl'
 const STATUS_OK = 200
 const TEXT_CONTENT_TYPE_PATTERN = /^text\/plain(?:;|$)/i
 const NUL = '\0'
+const LFS_POINTER_PREFIX = 'version https://git-lfs.github.com/spec/'
 const LINE_BREAK_PATTERN = /\r?\n/
 const LAST_LINE_BREAK_PATTERN = /\r?\n$/
 
@@ -61,6 +62,10 @@ export async function fetchGitHubFile(
   }
   if (text === '') {
     return fail('empty file')
+  }
+  // Git LFS で管理された画像なども、置き場所を書いた短いテキストとして返ってくる。
+  if (text.startsWith(LFS_POINTER_PREFIX)) {
+    return fail('stored in Git LFS')
   }
   const lines = text.replace(LAST_LINE_BREAK_PATTERN, '').split(LINE_BREAK_PATTERN)
   if (file.lines !== 'all' && file.lines.end > lines.length) {

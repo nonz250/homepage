@@ -180,6 +180,12 @@ describe('GitHub file contract', () => {
       ['a text that is not UTF-8', { body: INVALID_UTF8 }],
       ['a text with a NUL character', { body: 'a\0b' }],
       ['an empty file', { body: '' }],
+      [
+        'a file stored in Git LFS',
+        {
+          body: 'version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n',
+        },
+      ],
     ])('reports %s as a failure', async (_, file) => {
       expect(await fetchFile(file)).toEqual({
         ok: false,
