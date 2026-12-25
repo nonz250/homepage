@@ -83,6 +83,19 @@ describe('ZennMermaid rendering contract', () => {
     expect(renderedSvgs()).toHaveLength(validCodes.length)
   })
 
+  it('leaves no error drawing in the page for a broken diagram', async () => {
+    vi.mocked(mermaid.render).mockRestore()
+    const render = vi.spyOn(mermaid, 'render')
+    mountDiagrams([BROKEN_DIAGRAM])
+    await vi.waitFor(() => expect(render).toHaveBeenCalledOnce())
+    await expect(render.mock.results[0]?.value).rejects.toThrow()
+    await nextTick()
+
+    expect([...document.body.children]).toEqual([host])
+    expect(renderedSvgs()).toEqual([])
+    expect(shownCodes()).toEqual([BROKEN_DIAGRAM])
+  })
+
   it('keeps an empty code block without calling mermaid', async () => {
     mountDiagrams([''])
     await settleRendering()
@@ -131,15 +144,12 @@ describe('ZennMermaid rendering contract', () => {
     )
   })
 
-  it('initializes mermaid in strict mode without its own error drawing', async () => {
+  it('initializes mermaid in strict mode', async () => {
     mountDiagrams([FLOWCHART])
     await settleRendering()
 
     expect(mermaid.initialize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        securityLevel: 'strict',
-        suppressErrorRendering: true,
-      }),
+      expect.objectContaining({ securityLevel: 'strict' }),
     )
   })
 })

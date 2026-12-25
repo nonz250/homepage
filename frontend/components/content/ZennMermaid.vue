@@ -70,8 +70,6 @@ onMounted(async () => {
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'classic',
-      // 付けないと、構文に誤りがあるときに mermaid がエラーの絵を body の末尾に残す。
-      suppressErrorRendering: true,
       flowchart: { wrappingWidth: LABEL_WRAPPING_WIDTH_PX },
       state: { wrappingWidth: LABEL_WRAPPING_WIDTH_PX },
     })
