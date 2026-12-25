@@ -14,13 +14,19 @@
  *     に分解される。本プラグインは paragraph の children を走査し、この 2 連
  *     ノードパターンを検知する
  *   - URL/ID の正規化はこのプラグイン (rehype ではなく remark) 側に集約する。
- *     そうすることで MDC コンポーネント側は「既に正規化済みの id」だけを
- *     受け取ればよく、バリデーションが 1 箇所 (このファイル + validateEmbedId)
- *     に閉じる
+ *     そうすることで MDC コンポーネント側は「既に正規化済みの id」と
+ *     元のページの URL だけを受け取ればよく、バリデーションが 1 箇所
+ *     (このファイル + validateEmbedId) に閉じる
  *   - 不正な URL/ID は build fail。ここで throw することで静かな記事壊れを
  *     避ける
  */
 import type { Link, Paragraph, Parent, PhrasingContent, Root, RootContent, Text } from 'mdast'
+import {
+  CODEPEN_EMBED_ORIGIN,
+  CODESANDBOX_EMBED_ORIGIN,
+  STACKBLITZ_EMBED_ORIGIN,
+  YOUTUBE_WATCH_ORIGIN,
+} from '../../constants/zenn-embed'
 import {
   ZENN_EMBED_CODEPEN_TAG,
   ZENN_EMBED_CODESANDBOX_TAG,
@@ -95,6 +101,8 @@ const SERVICE_TAG_MAP: Readonly<Record<EmbedService, string>> = {
  */
 type EmbedIdNormalizer = (raw: string) => string
 
+type EmbedUrlBuilder = (id: string) => string
+
 /**
  * サービス名とその Normalizer / Validator の対応表。
  */
@@ -103,23 +111,29 @@ const SERVICE_RESOLVERS: Readonly<Record<
   {
     normalize: EmbedIdNormalizer
     validate: (id: string) => EmbedIdValidationResult
+    buildUrl: EmbedUrlBuilder
   }
 >> = {
   youtube: {
     normalize: normalizeYouTubeId,
     validate: validateYouTubeVideoId,
+    buildUrl: (id) =>
+      `${YOUTUBE_WATCH_ORIGIN}/watch?${YOUTUBE_VIDEO_QUERY_KEY}=${id}`,
   },
   codepen: {
     normalize: normalizeCodePenPath,
     validate: validateCodePenPath,
+    buildUrl: (path) => `${CODEPEN_EMBED_ORIGIN}/${path}`,
   },
   codesandbox: {
     normalize: normalizeCodeSandboxId,
     validate: validateCodeSandboxId,
+    buildUrl: buildCodeSandboxUrl,
   },
   stackblitz: {
     normalize: normalizeStackBlitzPath,
     validate: validateStackBlitzPath,
+    buildUrl: (path) => `${STACKBLITZ_EMBED_ORIGIN}/${path}`,
   },
 }
 
@@ -252,6 +266,14 @@ function normalizeCodeSandboxId(raw: string): string {
     return idPart.replace(/\/$/, '')
   }
   return pathWithoutLeadingSlash.replace(/\/$/, '')
+}
+
+/** 検査は `<id>` と `s/<id>` の両方を通すので、どちらも `s/<id>` の URL にそろえる。 */
+function buildCodeSandboxUrl(id: string): string {
+  const path = id.startsWith(CODESANDBOX_SHARE_PATH_PREFIX)
+    ? id
+    : `${CODESANDBOX_SHARE_PATH_PREFIX}${id}`
+  return `${CODESANDBOX_EMBED_ORIGIN}/${path}`
 }
 
 /**
@@ -434,7 +456,11 @@ function maybeMakeEmbed(
       `${INVALID_ZENN_EMBED_ERROR_PREFIX} @[${service}](${raw}) - ${result.reason ?? 'unknown reason'}`,
     )
   }
-  return buildEmbedContainer(service, id)
+  // URL から取り出した id で組み立て直すと、再生位置のような指定が失われる。
+  const url = looksLikeAbsoluteUrl(raw.trim())
+    ? raw.trim()
+    : resolver.buildUrl(id)
+  return buildEmbedContainer(service, { id, url })
 }
 
 /**
@@ -454,14 +480,13 @@ function extractServiceName(link: Link): EmbedService | null {
 }
 
 /**
- * サービス名と正規化済み id から containerComponent ノードを作る。
+ * サービス名、正規化済み id、元のページの URL から containerComponent ノードを作る。
  */
 function buildEmbedContainer(
   service: EmbedService,
-  id: string,
+  attributes: { id: string; url: string },
 ): ContainerComponentNode {
   const tagName = SERVICE_TAG_MAP[service]
-  const attributes = { id }
   return {
     type: 'containerComponent',
     name: tagName,
