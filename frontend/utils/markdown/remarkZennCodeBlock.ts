@@ -1,9 +1,11 @@
 /**
  * Zenn の書き方の言語指定を、言語名、ファイル名、差分かどうかに分ける remark
- * プラグイン。ファイル名があれば `ZennCodeBlock` で包む。
+ * プラグイン。ファイル名があれば `ZennCodeBlock` で包む。言語の別の名前は、
+ * 色分けできる名前に直す。
  */
 import { SKIP, visit } from 'unist-util-visit'
 import type { Code, Parent, Root } from 'mdast'
+import { normalizeCodeLanguage } from '../../constants/codeLanguages'
 import { ZENN_CODE_BLOCK_TAG } from '../../constants/zenn-mdc'
 import { FILENAME_SEPARATOR, parseCodeFenceInfo } from './parseCodeFenceInfo'
 import { DIFF_META } from './shikiDiffLines'
@@ -30,10 +32,12 @@ export default function remarkZennCodeBlock() {
   return (tree: Root): void => {
     visit(tree, 'code', (node: Code, index, parent) => {
       const info = [node.lang, node.meta].filter(Boolean).join(' ')
-      const { language, filename, isDiff } = parseCodeFenceInfo(info)
+      const { language: name, filename, isDiff } = parseCodeFenceInfo(info)
       if (!isDiff && !info.includes(FILENAME_SEPARATOR)) {
+        node.lang = node.lang && normalizeCodeLanguage(node.lang)
         return
       }
+      const language = name && normalizeCodeLanguage(name)
       node.lang = isDiff ? toDiffLanguage(language) : language
       node.meta = isDiff ? DIFF_META : null
       if (filename === null || parent === undefined || index === undefined) {

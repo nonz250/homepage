@@ -1,14 +1,9 @@
-import {
-  createShikiHighlighter,
-  parseMarkdown,
-  rehypeHighlight,
-} from '@nuxtjs/mdc/runtime'
-import { bundledLanguages } from 'shiki'
+import { parseMarkdown, rehypeHighlight } from '@nuxtjs/mdc/runtime'
 import { describe, expect, it } from 'vitest'
 import { CODE_THEME } from '../../../constants/codeTheme'
-import mdcConfig from '../../../mdc.config'
 import remarkZennCodeBlock from '../../../utils/markdown/remarkZennCodeBlock'
 import remarkZennMermaid from '../../../utils/markdown/remarkZennMermaid'
+import { createCodeHighlighter } from '../../support/codeHighlighter'
 
 /**
  * コードブロックのファイル名と差分の契約テスト。
@@ -18,13 +13,7 @@ import remarkZennMermaid from '../../../utils/markdown/remarkZennMermaid'
  */
 
 const JS_CODE = "const foo = bar(1) // 'baz'"
-
-const { js, ts, html, bash, yaml } = bundledLanguages
-
-const highlighter = createShikiHighlighter({
-  bundledLangs: { js, ts, html, bash, yaml },
-  getMdcConfigs: async () => [mdcConfig],
-})
+const PHP_CODE = '$a = foo(1); // 注釈'
 
 function parse(markdown: string, { convertsCodeBlocks = true } = {}) {
   return parseMarkdown(markdown, {
@@ -40,7 +29,7 @@ function parse(markdown: string, { convertsCodeBlocks = true } = {}) {
       plugins: {
         highlight: {
           instance: rehypeHighlight,
-          options: { highlighter, theme: CODE_THEME },
+          options: { highlighter: createCodeHighlighter(), theme: CODE_THEME },
         },
       },
     },
@@ -76,6 +65,7 @@ function readLines(pre: ParsedElement | undefined) {
     .filter(({ props }) => classesOf(props).includes('line'))
     .map((line) => ({
       kind: classesOf(line.props).find((name) => DIFF_CLASSES.includes(name)),
+      classes: classesOf(line.props),
       text: textOf(line.children).replace(/\n$/, ''),
       tokens: line.children,
     }))
@@ -131,6 +121,18 @@ describe('remarkZennCodeBlock contract', () => {
     })
 
     it.each([
+      ['php:index.php', 'php', PHP_CODE],
+      ['py:a.py', 'python', 'a = str(1)  # 注釈'],
+      ['C++:main.cpp', 'cpp', 'int a = 1; // 注釈'],
+    ])('of %j keeps the colors of %s', async (info, language, code) => {
+      const named = await render(info, code)
+      const plain = await render(language, code)
+
+      expect(JSON.stringify(plain.pre)).toContain('--shiki-default')
+      expect(named.pre).toEqual(plain.pre)
+    })
+
+    it.each([
       ['an unknown language', 'foo:bar.txt'],
       ['no language', ':bar.txt'],
       ['mermaid', 'mermaid:bar.txt'],
@@ -157,16 +159,19 @@ describe('remarkZennCodeBlock contract', () => {
 
   describe('diff', () => {
     it.each([
-      'diff js:fooBar.js',
-      'js diff:fooBar.js',
-    ])('of %j has the filename, the line colors and the highlighting', async (info) => {
-      const { filename, pre } = await render(info, `+${JS_CODE}`)
-      const plain = await render('js', JS_CODE)
+      ['diff js:fooBar.js', 'fooBar.js', 'js', JS_CODE],
+      ['js diff:fooBar.js', 'fooBar.js', 'js', JS_CODE],
+      ['diff php', undefined, 'php', PHP_CODE],
+      ['diff php:index.php', 'index.php', 'php', PHP_CODE],
+      ['diff c++:main.cpp', 'main.cpp', 'cpp', 'int a = 1; // 注釈'],
+    ])('of %j has the filename %j, the line colors and the highlighting of %s', async (info, expected, language, code) => {
+      const { filename, pre } = await render(info, `+${code}`)
+      const plain = await render(language, code)
       const [line] = readLines(pre)
       const [plainLine] = readLines(plain.pre)
       const [prefix, ...tokens] = line?.tokens ?? []
 
-      expect(filename).toBe('fooBar.js')
+      expect(filename).toBe(expected)
       expect(line?.kind).toBe('diff-add')
       expect(textOf(prefix ? [prefix] : [])).toBe('+')
       expect(tokens).toEqual(plainLine?.tokens)
@@ -264,6 +269,17 @@ describe('remarkZennCodeBlock contract', () => {
       ])
       expect(text).toBe('+a\n-b')
     })
+  })
+
+  it('keeps the highlighted lines of a language written with another name', async () => {
+    const code = 'a = 1\nb = 2'
+    const alias = await render('py {1}', code)
+    const original = await render('python {1}', code)
+
+    expect(
+      readLines(alias.pre).map(({ classes }) => classes.includes('highlight')),
+    ).toEqual([true, false])
+    expect(alias.pre).toEqual(original.pre)
   })
 
   it.each([
