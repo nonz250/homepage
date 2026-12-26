@@ -62,6 +62,7 @@ export const articleFrontmatterSchema = z
     zennSlug: z.string().optional(),
     /** Qiita 用 slug。generator 側で Qiita 記事ファイル名として利用 */
     qiitaSlug: z.string().optional(),
+    qiitaTags: z.array(z.string()).optional(),
   })
   // S-1: 未知キー (qiitaPayload や typo) を fail-closed で reject する。
   // scripts 側 schema は `.strict()` で揃っており、frontend 側だけ緩い
