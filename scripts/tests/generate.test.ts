@@ -147,7 +147,6 @@ function writeSource(
     qiita = true,
     zennSlug = SLUG,
     qiitaSlug = SLUG,
-    qiitaTags,
     body = '本文',
     path = SOURCE_PATH,
   }: {
@@ -161,7 +160,6 @@ function writeSource(
     qiita?: boolean
     zennSlug?: string
     qiitaSlug?: string
-    qiitaTags?: string
     body?: string
     path?: string
   },
@@ -182,7 +180,6 @@ function writeSource(
       `zennSlug: ${zennSlug}`,
       `qiita: ${qiita}`,
       `qiitaSlug: ${qiitaSlug}`,
-      ...(qiitaTags === undefined ? [] : [`qiitaTags: ${qiitaTags}`]),
       '---',
       '',
       body,
@@ -339,54 +336,26 @@ describe('Qiita のタグ', () => {
     assert.deepEqual(qiitaFrontmatter(repo).tags, ['TypeScript', 'AI'])
   })
 
-  it('原稿に qiitaTags を書くと、topics の代わりに qiitaTags がそのままタグになる', () => {
+  it('日本語のタグがあっても、違いが大文字・小文字と順序だけなら、Qiita の記事のタグをそのまま残す', () => {
     const repo = createRepo()
-    writeSource(repo, {
-      topics: ['twitter', 'laravel'],
-      images: [],
-      qiitaTags: '["Twitter", "Laravel", "Vue.js", "Webサービス", "個人開発"]',
-    })
+    writeSource(repo, { topics: ['vue', '個人開発'], images: [] })
+    writePublishedQiita(repo, { tags: ['個人開発', 'Vue'] })
     commitAll(repo)
 
     generate(repo)
 
-    assert.deepEqual(qiitaFrontmatter(repo).tags, [
-      'Twitter',
-      'Laravel',
-      'Vue.js',
-      'Webサービス',
-      '個人開発',
-    ])
+    assert.deepEqual(qiitaFrontmatter(repo).tags, ['個人開発', 'Vue'])
   })
 
-  it('qiitaTags との違いが大文字・小文字と順序だけのときは、Qiita の記事のタグをそのまま残す', () => {
+  it('大文字・小文字と順序のほかにも違いがあれば、原稿に書いた表記と順序に変わる', () => {
     const repo = createRepo()
-    writeSource(repo, {
-      topics: ['ai'],
-      images: [],
-      qiitaTags: '["vue.js", "個人開発"]',
-    })
-    writePublishedQiita(repo, { tags: ['個人開発', 'Vue.js'] })
+    writeSource(repo, { topics: ['vue', '個人開発', 'ai'], images: [] })
+    writePublishedQiita(repo, { tags: ['個人開発', 'Vue'] })
     commitAll(repo)
 
     generate(repo)
 
-    assert.deepEqual(qiitaFrontmatter(repo).tags, ['個人開発', 'Vue.js'])
-  })
-
-  it('qiitaTags にタグを足すと、Qiita の記事のタグが qiitaTags と同じになる', () => {
-    const repo = createRepo()
-    writeSource(repo, {
-      topics: ['ai'],
-      images: [],
-      qiitaTags: '["Vue.js", "個人開発"]',
-    })
-    writePublishedQiita(repo, { tags: ['Vue.js'] })
-    commitAll(repo)
-
-    generate(repo)
-
-    assert.deepEqual(qiitaFrontmatter(repo).tags, ['Vue.js', '個人開発'])
+    assert.deepEqual(qiitaFrontmatter(repo).tags, ['vue', '個人開発', 'ai'])
   })
 })
 
@@ -437,7 +406,12 @@ describe('原稿の archived', () => {
 describe('原稿の topics', () => {
   const generateWithTopics = (
     topics: readonly string[],
-    source: { zenn?: boolean; published?: boolean; publishedAt?: string } = {},
+    source: {
+      zenn?: boolean
+      qiita?: boolean
+      published?: boolean
+      publishedAt?: string
+    } = {},
   ): string => {
     const repo = createRepo()
     writeSource(repo, { topics, images: [], ...source })
@@ -528,66 +502,48 @@ describe('原稿の topics', () => {
       })
     })
   }
-})
 
-describe('原稿の qiitaTags', () => {
-  const article = { topics: ['ai'], images: [] }
-
-  for (const { label, qiitaTags } of [
-    { label: '1 個', qiitaTags: '["Vue.js"]' },
-    { label: '5 個', qiitaTags: '["A", "B", "C", "D", "E"]' },
-  ]) {
-    it(`${label}なら、生成が成功する`, () => {
-      const repo = createRepo()
-      writeSource(repo, { ...article, qiitaTags })
-      commitAll(repo)
-
-      assert.doesNotThrow(() => generate(repo))
-    })
-  }
-
-  for (const { label, qiitaTags } of [
-    { label: '0 個', qiitaTags: '[]' },
-    { label: '6 個', qiitaTags: '["A", "B", "C", "D", "E", "F"]' },
-    { label: '空文字のタグ', qiitaTags: '["Vue.js", ""]' },
-    { label: '半角の空白を含むタグ', qiitaTags: '["Vue js"]' },
-    { label: '全角の空白を含むタグ', qiitaTags: '["Vue　js"]' },
-    { label: '空白で始まるタグ', qiitaTags: '[" Vue"]' },
-    { label: '改行で終わるタグ', qiitaTags: '["Vue\\n"]' },
-    { label: '値の無い項目', qiitaTags: '' },
-    { label: '引用符で囲まない数字', qiitaTags: '[2024]' },
-  ]) {
-    it(`${label}は、qiitaTags を示すエラーになる`, () => {
-      const repo = createRepo()
-      writeSource(repo, { ...article, qiitaTags })
-      commitAll(repo)
-
-      assert.throws(() => generate(repo), { message: /"qiitaTags"/ })
-    })
-  }
-
-  for (const { state, source } of UNPUBLISHED_STATES) {
-    it(`${state}でも、0 個ならエラーになる`, () => {
-      const repo = createRepo()
-      writeSource(repo, { ...article, ...source, qiitaTags: '[]' })
-      commitAll(repo)
-
-      assert.throws(() => generate(repo), { message: /"qiitaTags"/ })
-    })
-  }
-
-  it('書いても、Zenn 用の記事は書かないときと 1 バイトも変わらない', () => {
-    const repo = createRepo()
-    writeSource(repo, article)
-    commitAll(repo)
-    generate(repo)
-    const withoutQiitaTags = read(repo, ZENN_PATH)
-
-    writeSource(repo, { ...article, qiitaTags: '["Vue.js", "個人開発"]' })
-    generate(repo)
-
-    assert.equal(read(repo, ZENN_PATH), withoutQiitaTags)
+  it('Qiita に出す記事では、1 個も書かないとエラーになる', () => {
+    assert.throws(() => generateWithTopics([]), { message: /"topics"/ })
+    assert.doesNotThrow(() => generateWithTopics(['ai']))
   })
+
+  it('Qiita に出さない記事では、1 個も書かなくてよい', () => {
+    assert.doesNotThrow(() => generateWithTopics([], { qiita: false }))
+  })
+
+  for (const { state, source } of UNPUBLISHED_STATES.filter(
+    ({ source }) => !('qiita' in source),
+  )) {
+    it(`${state}でも、Qiita に出す記事に 1 個も書かないとエラーになる`, () => {
+      assert.throws(() => generateWithTopics([], source), {
+        message: /"topics"/,
+      })
+    })
+  }
+
+  for (const { label, line, field } of [
+    { label: '項目ごと書かない原稿', line: '', field: 'topics' },
+    { label: '値の無い項目', line: 'topics:\n', field: 'topics' },
+    { label: '引用符で囲まない数字', line: 'topics: [2024]\n', field: 'topics' },
+    {
+      label: 'qiitaTags の項目',
+      line: 'topics: ["ai"]\nqiitaTags: ["Vue.js"]\n',
+      field: 'qiitaTags',
+    },
+  ]) {
+    it(`${label}は、${field} を示すエラーになる`, () => {
+      const repo = createRepo()
+      writeSource(repo, { topics: ['ai'], images: [] })
+      const source = read(repo, SOURCE_PATH)
+      write(repo, SOURCE_PATH, source.replace('topics: ["ai"]\n', line))
+      commitAll(repo)
+
+      assert.throws(() => generate(repo), {
+        message: new RegExp(`"${field}"`),
+      })
+    })
+  }
 })
 
 describe('Qiita に公開しない記事', () => {

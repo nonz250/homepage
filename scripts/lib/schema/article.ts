@@ -4,9 +4,7 @@ import {
   ARTICLE_TITLE_MIN_LENGTH,
   ARTICLE_TOPIC_MAX_COUNT,
   ARTICLE_TOPIC_PATTERN,
-  QIITA_TAG_MAX_COUNT,
-  QIITA_TAG_MIN_COUNT,
-  QIITA_TAG_PATTERN,
+  QIITA_TOPIC_MIN_COUNT,
   ZENN_SLUG_PATTERN,
   ZENN_TOPIC_FORBIDDEN_PATTERN,
   ZENN_TOPIC_MAX_LENGTH,
@@ -39,11 +37,6 @@ const qiitaSlugSchema = z
   .min(1)
   .regex(/^[A-Za-z0-9_-]+$/)
 
-const qiitaTagsSchema = z
-  .array(z.string().regex(QIITA_TAG_PATTERN))
-  .min(QIITA_TAG_MIN_COUNT)
-  .max(QIITA_TAG_MAX_COUNT)
-
 /**
  * `qiita-cli` の sync が書き戻す可能性のある補助 frontmatter。
  *
@@ -74,7 +67,6 @@ const qiitaPayloadSchema = z
  *   - 表示: archived (default false。サイトだけで使い、Zenn / Qiita には出力しない)
  *   - 配信フラグ: site (default true) / zenn (default false) / qiita (default false)
  *   - slug: zennSlug / qiitaSlug (フラグと紐づく .refine で必須判定)
- *   - qiitaTags: Qiita のタグ (省略可。Qiita だけで使い、サイト / Zenn には出力しない)
  *   - qiitaPayload: qiita-cli が sync で差し込む補助 frontmatter
  *
  * 方針:
@@ -102,7 +94,6 @@ export const articleFrontmatterSchema = z
     qiita: z.boolean().default(false),
     zennSlug: z.string().regex(ZENN_SLUG_PATTERN).optional(),
     qiitaSlug: qiitaSlugSchema.optional(),
-    qiitaTags: qiitaTagsSchema.optional(),
     qiitaPayload: qiitaPayloadSchema,
   })
   .strict()
@@ -139,6 +130,14 @@ export const articleFrontmatterSchema = z
     {
       message: 'qiita: true のときは qiitaSlug を指定してください',
       path: ['qiitaSlug'],
+    },
+  )
+  .refine(
+    (value) =>
+      value.qiita === false || value.topics.length >= QIITA_TOPIC_MIN_COUNT,
+    {
+      message: `qiita: true のときは topics を ${QIITA_TOPIC_MIN_COUNT} 個以上指定してください`,
+      path: ['topics'],
     },
   )
 
