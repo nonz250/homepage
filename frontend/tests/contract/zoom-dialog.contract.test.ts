@@ -646,6 +646,26 @@ describe('zoom dialog contract', () => {
         expect(shownName()).toBe('2枚目')
       })
 
+      it('lets the keyboard follow a footnote after a swipe', async () => {
+        await openArticle(`${imageNamed('1枚目')}\n\n${FOOTNOTED_IMAGE}`)
+        await openImageNamed('1枚目')
+        layOutDialog()
+        await drag(-SWIPE)
+        await pressKey(inDialog('figcaption a')!, 'Enter')
+        await press(inDialog('figcaption a'))
+
+        expect(dialog()).toBeNull()
+      })
+
+      it('closes with one tap on the background after a swipe', async () => {
+        await openMiddleImage()
+        await drag(-SWIPE)
+        await drag(0)
+        await press(dialog())
+
+        expect(dialog()).toBeNull()
+      })
+
       it('stays open on the click after a swipe', async () => {
         await openMiddleImage()
         await drag(-SWIPE)
@@ -714,11 +734,14 @@ describe('zoom dialog contract', () => {
       expect(dialog()).not.toBeNull()
     })
 
-    it('closes when a link to a footnote is pressed with a key after dragging', async () => {
+    it.each([
+      ['dragging', () => drag(TAP_TOLERANCE_PX + 1)],
+      ['spreading fingers', spreadFingers],
+    ])('closes when a link to a footnote is pressed with a key after %s', async (_, operate) => {
       await openArticle(FOOTNOTED_IMAGE)
       await press(imageInArticle())
       layOutDialog()
-      await drag(TAP_TOLERANCE_PX + 1)
+      await operate()
       await pressKey(inDialog('figcaption a')!, 'Enter')
       await press(inDialog('figcaption a'))
 
