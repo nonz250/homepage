@@ -55,10 +55,10 @@
           <span class="my-name-en">Nozomi Hosaka</span>
 
           <div>
-            <anchor link="https://github.com/nonz250" :shine="false">
+            <anchor link="https://github.com/nonz250">
               <font-awesome-icon :icon="faGithub" class="sns-icon github" />
             </anchor>
-            <anchor link="https://twitter.com/nonz250" :shine="false">
+            <anchor link="https://twitter.com/nonz250">
               <font-awesome-icon :icon="faXTwitter" class="sns-icon twitter" />
             </anchor>
           </div>
@@ -206,7 +206,7 @@
             </a>
           </p>
 
-          <anchor link="https://twitter.com/nonz250" :shine="false">
+          <anchor link="https://twitter.com/nonz250">
             <font-awesome-icon :icon="faXTwitter" class="sns-icon twitter" />
           </anchor>
 

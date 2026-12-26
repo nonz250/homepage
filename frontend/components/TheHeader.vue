@@ -21,7 +21,7 @@
     </div>
 
     <div class="scrolling-actions" :class="{ hide: hideScrollingActions }">
-      <anchor link="https://github.com/nonz250" :shine="false">
+      <anchor link="https://github.com/nonz250">
         <font-awesome-icon :icon="faGithub" class="sns-icon github" />
       </anchor>
     </div>
