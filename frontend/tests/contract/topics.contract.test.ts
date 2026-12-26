@@ -99,8 +99,8 @@ describe('tag pages of the site', () => {
     expect(buildTagRoutes([topic])).toEqual([`/articles/tags/${topic}`])
   })
 
-  it.each(['C#', '100%', 'CI/CD', 'Why?', '#', '%', '/', '?'])(
-    'skips only the page of %j, which cannot be built',
+  it.each(['C#', '100%', 'CI/CD', 'Why?', 'A\\B', '#', '%', '/', '?', '\\'])(
+    'skips only the page of %j, which cannot be built at its URL',
     (topic) => {
       expect(buildTagRoutes(['vue', topic, '個人開発'])).toEqual([
         '/articles/tags/vue',
