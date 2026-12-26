@@ -70,6 +70,9 @@ const CLOCK = fixedClock(NOW)
 /** frontmatter の後の空行を 1 行目と数えたときの、2 つ目の段落の行番号。 */
 const FOOTNOTE_LINE_NUMBER = 4
 
+const TOPIC_MAX_COUNT = 5
+const ZENN_TOPIC_MAX_LENGTH = 18
+
 const UNPUBLISHED_STATES = [
   { state: 'published を false にした状態', source: { published: false } },
   { state: 'qiita を false にした状態', source: { qiita: false } },
@@ -140,6 +143,7 @@ function writeSource(
     published = true,
     publishedAt = DEFAULT_PUBLISHED_AT,
     archived,
+    zenn = true,
     qiita = true,
     zennSlug = SLUG,
     qiitaSlug = SLUG,
@@ -153,6 +157,7 @@ function writeSource(
     published?: boolean
     publishedAt?: string
     archived?: string
+    zenn?: boolean
     qiita?: boolean
     zennSlug?: string
     qiitaSlug?: string
@@ -173,7 +178,7 @@ function writeSource(
       `published: ${published}`,
       `published_at: '${publishedAt}'`,
       ...(archived === undefined ? [] : [`archived: ${archived}`]),
-      'zenn: true',
+      `zenn: ${zenn}`,
       `zennSlug: ${zennSlug}`,
       `qiita: ${qiita}`,
       `qiitaSlug: ${qiitaSlug}`,
@@ -425,6 +430,102 @@ describe('原稿の archived', () => {
       commitAll(repo)
 
       assert.throws(() => generate(repo), { message: /"archived"/ })
+    })
+  }
+})
+
+describe('原稿の topics', () => {
+  const generateWithTopics = (
+    topics: readonly string[],
+    source: { zenn?: boolean; published?: boolean; publishedAt?: string } = {},
+  ): string => {
+    const repo = createRepo()
+    writeSource(repo, { topics, images: [], ...source })
+    commitAll(repo)
+    generate(repo)
+    return repo
+  }
+
+  it('Zenn に出さない記事では、日本語、大文字、記号を書いたとおりに Qiita のタグにする', () => {
+    const topics = ['Twitter', 'Laravel', 'Vue.js', 'Webサービス', '個人開発']
+
+    const repo = generateWithTopics(topics, { zenn: false })
+
+    assert.deepEqual(qiitaFrontmatter(repo).tags, topics)
+  })
+
+  it('Zenn に出す記事では、日本語を書いたとおりに Zenn と Qiita のタグにする', () => {
+    const topics = ['vue', '個人開発']
+
+    const repo = generateWithTopics(topics)
+
+    assert.deepEqual(matter(read(repo, ZENN_PATH)).data.topics, topics)
+    assert.deepEqual(qiitaFrontmatter(repo).tags, topics)
+  })
+
+  for (const topic of ['Vue.js', 'my-topic', 'a_b', 'C#']) {
+    it(`半角の記号を含む ${topic} は、Zenn に出す記事だけでエラーになる`, () => {
+      assert.throws(() => generateWithTopics(['ai', topic]), {
+        message: /"topics"/,
+      })
+      assert.doesNotThrow(() =>
+        generateWithTopics(['ai', topic], { zenn: false }),
+      )
+    })
+  }
+
+  for (const { label, letter } of [
+    { label: '日本語', letter: 'あ' },
+    { label: '英字', letter: 'a' },
+  ]) {
+    const longest = letter.repeat(ZENN_TOPIC_MAX_LENGTH)
+    const tooLong = `${longest}${letter}`
+
+    it(`${label}の ${longest.length} 文字は、Zenn に出す記事に書ける`, () => {
+      assert.doesNotThrow(() => generateWithTopics([longest]))
+    })
+
+    it(`${label}の ${tooLong.length} 文字は、Zenn に出す記事だけでエラーになる`, () => {
+      assert.throws(() => generateWithTopics([tooLong]), {
+        message: /"topics"/,
+      })
+      assert.doesNotThrow(() => generateWithTopics([tooLong], { zenn: false }))
+    })
+  }
+
+  for (const zenn of [true, false]) {
+    for (const { label, topic } of [
+      { label: '空文字', topic: '' },
+      { label: '半角の空白を含むトピック', topic: 'Vue js' },
+      { label: '全角の空白を含むトピック', topic: 'Vue　js' },
+      { label: '空白で始まるトピック', topic: ' Vue' },
+      { label: '改行で終わるトピック', topic: 'Vue\n' },
+    ]) {
+      it(`zenn が ${zenn} の記事では、${label}はエラーになる`, () => {
+        assert.throws(() => generateWithTopics(['ai', topic], { zenn }), {
+          message: /"topics"/,
+        })
+      })
+    }
+  }
+
+  it(`${TOPIC_MAX_COUNT} 個まで書けて、1 個増やすとエラーになる`, () => {
+    const topics = Array.from(
+      { length: TOPIC_MAX_COUNT },
+      (_, index) => `topic${index}`,
+    )
+
+    assert.doesNotThrow(() => generateWithTopics(topics))
+    assert.throws(() => generateWithTopics([...topics, 'extra']), {
+      message: /"topics"/,
+    })
+  })
+
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    it(`${state}でも、Zenn に出す記事に半角の記号を書くとエラーになる`, () => {
+      assert.throws(() => generateWithTopics(['Vue.js'], source), {
+        message: /"topics"/,
+      })
     })
   }
 })

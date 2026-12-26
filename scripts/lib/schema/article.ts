@@ -8,6 +8,8 @@ import {
   QIITA_TAG_MIN_COUNT,
   QIITA_TAG_PATTERN,
   ZENN_SLUG_PATTERN,
+  ZENN_TOPIC_FORBIDDEN_PATTERN,
+  ZENN_TOPIC_MAX_LENGTH,
 } from '../constants'
 import { publishedAtSchema, updatedAtSchema } from './publishedAt'
 
@@ -117,6 +119,19 @@ export const articleFrontmatterSchema = z
     {
       message: 'zenn: true のときは zennSlug を指定してください',
       path: ['zennSlug'],
+    },
+  )
+  .refine(
+    (value) =>
+      value.zenn === false ||
+      value.topics.every(
+        (topic) =>
+          topic.length <= ZENN_TOPIC_MAX_LENGTH &&
+          !ZENN_TOPIC_FORBIDDEN_PATTERN.test(topic),
+      ),
+    {
+      message: `zenn: true のときは、topics に半角の記号を使わず、1 個 ${ZENN_TOPIC_MAX_LENGTH} 文字以内にしてください`,
+      path: ['topics'],
     },
   )
   .refine(
