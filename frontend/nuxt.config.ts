@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs'
 import { normalizePreviewFlag } from './utils/env/isPreview'
 import { loadArticlesFromFs } from './utils/prerender/loadArticlesFromFs'
 import { buildPrerenderRoutes } from './utils/prerender/buildPrerenderRoutes'
+import { buildTagRoutes } from './utils/prerender/buildTagRoutes'
 import { buildTagsIndex } from './utils/prerender/buildTagsIndex'
 import { collectSlugEntriesFromDirs } from './utils/prerender/collectSlugEntriesFromDirs'
 import {
   detectSlugCollisions,
   formatSlugCollisionError,
 } from './utils/prerender/detectSlugCollisions'
-import { ARTICLES_TAG_ROUTE_PREFIX } from './constants/tags'
 import { RSS_FEED_PATH } from './constants/rss'
 import { CODE_LANGUAGES } from './constants/codeLanguages'
 import { CODE_THEME } from './constants/codeTheme'
@@ -607,9 +607,7 @@ export default defineNuxtConfig({
         preview,
         nodeEnv,
       })
-      const tagRoutes = Object.keys(tagsIndex).map(
-        (tag) => `${ARTICLES_TAG_ROUTE_PREFIX}${tag}`,
-      )
+      const tagRoutes = buildTagRoutes(Object.keys(tagsIndex))
       nitroConfig.prerender = nitroConfig.prerender ?? {}
       nitroConfig.prerender.routes = [
         ...(nitroConfig.prerender.routes ?? []),
