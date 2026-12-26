@@ -137,6 +137,12 @@ export const ARTICLE_TOPIC_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/
  */
 export const ARTICLE_TOPIC_MAX_COUNT = 5
 
+export const QIITA_TAG_PATTERN = /^\S+$/
+
+export const QIITA_TAG_MIN_COUNT = 1
+
+export const QIITA_TAG_MAX_COUNT = 5
+
 /**
  * Zenn の slug (articles/<slug>.md のベース) として許容する形式。
  *
