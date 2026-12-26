@@ -1,16 +1,25 @@
 <template>
-  <div class="mermaid-wrapper">
-    <div
-      v-if="svg"
-      class="mermaid-rendered"
-      aria-label="Mermaid diagram"
-      v-html="svg"
-    />
+  <div class="mermaid-wrapper" :data-zoomable="svg ? '' : undefined">
+    <template v-if="svg">
+      <div
+        class="mermaid-rendered"
+        aria-label="Mermaid diagram"
+        v-html="svg"
+      />
+      <button
+        type="button"
+        aria-label="図を拡大する"
+        aria-haspopup="dialog"
+        class="zoom-button"
+      />
+    </template>
     <pre v-else class="mermaid-fallback"><code>{{ code }}</code></pre>
   </div>
 </template>
 
 <script setup lang="ts">
+// 図に role="button" を付けない。付けると、図の中の文字が読み上げられなくなる。
+// 代わりに、キーボードと読み上げのための透明なボタンを図に重ねる。
 import { onMounted, ref, watch } from 'vue'
 import { MERMAID_THEME_VARIABLES } from '../../constants/mermaidTheme'
 import { MERMAID_UNIQUE_ID_PREFIX } from '../../constants/zenn-embed'
@@ -100,7 +109,11 @@ watch(() => props.code, renderDiagram)
 </script>
 
 <style scoped lang="scss">
+@use "assets/scss/color";
+@use "assets/scss/size";
+
 .mermaid-wrapper {
+  position: relative;
   margin: 1rem 0;
 }
 
@@ -110,6 +123,22 @@ watch(() => props.code, renderDiagram)
     max-width: 100%;
     height: auto;
     margin: 0 auto;
+    cursor: zoom-in;
+  }
+}
+
+.zoom-button {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  // 図の横の余白を押しても開かないように、マウスと指では図そのものを押させる。
+  pointer-events: none;
+
+  &:focus-visible {
+    outline: size.$focus-outline-width solid color.$lab-blue;
+    outline-offset: size.$focus-outline-offset;
   }
 }
 
