@@ -143,6 +143,7 @@ function writeSource(
     qiita = true,
     zennSlug = SLUG,
     qiitaSlug = SLUG,
+    qiitaTags,
     body = '本文',
     path = SOURCE_PATH,
   }: {
@@ -155,6 +156,7 @@ function writeSource(
     qiita?: boolean
     zennSlug?: string
     qiitaSlug?: string
+    qiitaTags?: string
     body?: string
     path?: string
   },
@@ -175,6 +177,7 @@ function writeSource(
       `zennSlug: ${zennSlug}`,
       `qiita: ${qiita}`,
       `qiitaSlug: ${qiitaSlug}`,
+      ...(qiitaTags === undefined ? [] : [`qiitaTags: ${qiitaTags}`]),
       '---',
       '',
       body,
@@ -330,6 +333,56 @@ describe('Qiita のタグ', () => {
 
     assert.deepEqual(qiitaFrontmatter(repo).tags, ['TypeScript', 'AI'])
   })
+
+  it('原稿に qiitaTags を書くと、topics の代わりに qiitaTags がそのままタグになる', () => {
+    const repo = createRepo()
+    writeSource(repo, {
+      topics: ['twitter', 'laravel'],
+      images: [],
+      qiitaTags: '["Twitter", "Laravel", "Vue.js", "Webサービス", "個人開発"]',
+    })
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.deepEqual(qiitaFrontmatter(repo).tags, [
+      'Twitter',
+      'Laravel',
+      'Vue.js',
+      'Webサービス',
+      '個人開発',
+    ])
+  })
+
+  it('qiitaTags との違いが大文字・小文字と順序だけのときは、Qiita の記事のタグをそのまま残す', () => {
+    const repo = createRepo()
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [],
+      qiitaTags: '["vue.js", "個人開発"]',
+    })
+    writePublishedQiita(repo, { tags: ['個人開発', 'Vue.js'] })
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.deepEqual(qiitaFrontmatter(repo).tags, ['個人開発', 'Vue.js'])
+  })
+
+  it('qiitaTags にタグを足すと、Qiita の記事のタグが qiitaTags と同じになる', () => {
+    const repo = createRepo()
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [],
+      qiitaTags: '["Vue.js", "個人開発"]',
+    })
+    writePublishedQiita(repo, { tags: ['Vue.js'] })
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.deepEqual(qiitaFrontmatter(repo).tags, ['Vue.js', '個人開発'])
+  })
 })
 
 describe('まだ Qiita に投稿していない記事', () => {
@@ -374,6 +427,66 @@ describe('原稿の archived', () => {
       assert.throws(() => generate(repo), { message: /"archived"/ })
     })
   }
+})
+
+describe('原稿の qiitaTags', () => {
+  const article = { topics: ['ai'], images: [] }
+
+  for (const { label, qiitaTags } of [
+    { label: '1 個', qiitaTags: '["Vue.js"]' },
+    { label: '5 個', qiitaTags: '["A", "B", "C", "D", "E"]' },
+  ]) {
+    it(`${label}なら、生成が成功する`, () => {
+      const repo = createRepo()
+      writeSource(repo, { ...article, qiitaTags })
+      commitAll(repo)
+
+      assert.doesNotThrow(() => generate(repo))
+    })
+  }
+
+  for (const { label, qiitaTags } of [
+    { label: '0 個', qiitaTags: '[]' },
+    { label: '6 個', qiitaTags: '["A", "B", "C", "D", "E", "F"]' },
+    { label: '空文字のタグ', qiitaTags: '["Vue.js", ""]' },
+    { label: '半角の空白を含むタグ', qiitaTags: '["Vue js"]' },
+    { label: '全角の空白を含むタグ', qiitaTags: '["Vue　js"]' },
+    { label: '空白で始まるタグ', qiitaTags: '[" Vue"]' },
+    { label: '改行で終わるタグ', qiitaTags: '["Vue\\n"]' },
+    { label: '値の無い項目', qiitaTags: '' },
+    { label: '引用符で囲まない数字', qiitaTags: '[2024]' },
+  ]) {
+    it(`${label}は、qiitaTags を示すエラーになる`, () => {
+      const repo = createRepo()
+      writeSource(repo, { ...article, qiitaTags })
+      commitAll(repo)
+
+      assert.throws(() => generate(repo), { message: /"qiitaTags"/ })
+    })
+  }
+
+  for (const { state, source } of UNPUBLISHED_STATES) {
+    it(`${state}でも、0 個ならエラーになる`, () => {
+      const repo = createRepo()
+      writeSource(repo, { ...article, ...source, qiitaTags: '[]' })
+      commitAll(repo)
+
+      assert.throws(() => generate(repo), { message: /"qiitaTags"/ })
+    })
+  }
+
+  it('書いても、Zenn 用の記事は書かないときと 1 バイトも変わらない', () => {
+    const repo = createRepo()
+    writeSource(repo, article)
+    commitAll(repo)
+    generate(repo)
+    const withoutQiitaTags = read(repo, ZENN_PATH)
+
+    writeSource(repo, { ...article, qiitaTags: '["Vue.js", "個人開発"]' })
+    generate(repo)
+
+    assert.equal(read(repo, ZENN_PATH), withoutQiitaTags)
+  })
 })
 
 describe('Qiita に公開しない記事', () => {

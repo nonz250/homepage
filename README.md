@@ -59,6 +59,7 @@ zenn: true # Zenn に出す
 zennSlug: "nonz250-example" # zenn が true なら必須。小文字の英数字とハイフンで 12〜50 文字
 qiita: true # Qiita に出す
 qiitaSlug: "nonz250-example" # qiita が true なら必須。生成するファイルの名前になる
+qiitaTags: ["Vue.js", "個人開発"] # Qiita のタグ。1〜5 個で、空白は使えない。書かなければ topics と同じになる
 ---
 ```
 
