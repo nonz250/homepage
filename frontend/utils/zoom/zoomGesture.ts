@@ -1,4 +1,8 @@
-import { MAX_ZOOM_SCALE, MIN_ZOOM_SCALE } from '~/constants/zoom'
+import {
+  MAX_ZOOM_SCALE,
+  MIN_ZOOM_SCALE,
+  SWIPE_DISTANCE_PX,
+} from '~/constants/zoom'
 
 export interface Point {
   readonly x: number
@@ -109,4 +113,16 @@ export function moveByFingers(
   }
 
   return clampTransform({ scale, x: follow('x'), y: follow('y') }, layout)
+}
+
+export type SwipeDirection = 'left' | 'right'
+
+/** 指を置いた位置と離した位置から、スワイプの向きを返す。スワイプでなければ null を返す。 */
+export function readSwipe(from: Point, to: Point): SwipeDirection | null {
+  const x = to.x - from.x
+  const y = to.y - from.y
+  if (Math.abs(x) <= SWIPE_DISTANCE_PX || Math.abs(x) <= Math.abs(y)) {
+    return null
+  }
+  return x < 0 ? 'left' : 'right'
 }

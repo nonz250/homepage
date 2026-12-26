@@ -6,6 +6,8 @@ import ZoomDialog from '../../components/parts/ZoomDialog.vue'
 import {
   DOUBLE_TAP_DISTANCE_PX,
   DOUBLE_TAP_INTERVAL_MS,
+  SNAP_ZOOM_SCALE,
+  SWIPE_DISTANCE_PX,
   TAP_TOLERANCE_PX,
 } from '../../constants/zoom'
 import { loadImages } from '../support/articleImages'
@@ -25,6 +27,8 @@ const DIAGRAM_SIZE = { width: 300, height: 100 }
 const DIAGRAM_LINK_URL = 'https://example.com/diagram'
 const DIAGRAM_BUTTON_LABEL = '図を拡大する'
 const diagram = (code: string) => ['```mermaid', code, '```'].join('\n')
+const imageNamed = (alt: string) => `![${alt}](${IMAGE_SRC})`
+const THREE_IMAGES = ['1枚目', '2枚目', '3枚目'].map(imageNamed).join('\n\n')
 // キーボードで押したときの detail。Firefox は、リンクを押したときだけ 1 にする。
 const KEYBOARD_CLICK_DETAIL = 0
 const MOUSE_CLICK_DETAIL = 1
@@ -32,6 +36,9 @@ const MOUSE_CLICK_DETAIL = 1
 const PAUSE_MS = 1000
 const DOUBLE_TAP_MS = DOUBLE_TAP_INTERVAL_MS - 1
 const CLOSE_LABEL = '閉じる'
+const PREVIOUS_LABEL = '前へ'
+const NEXT_LABEL = '次へ'
+const SCROLLED_CAPTION_TOP = 100
 const VIEWPORT = new DOMRect(0, 0, 400, 800)
 const CENTER = { x: VIEWPORT.width / 2, y: VIEWPORT.height / 2 }
 // 画面の中央から、置いた指までの距離。
@@ -134,12 +141,18 @@ describe('zoom dialog contract', () => {
     return event
   }
 
-  function touch(type: string, pointerId: number, x: number, y = CENTER.y) {
+  function touch(
+    type: string,
+    pointerId: number,
+    x: number,
+    y = CENTER.y,
+    pointerType = 'touch',
+  ) {
     inDialog('.media')!.dispatchEvent(
       new PointerEvent(type, {
         pointerId,
         isPrimary: pointerId === 1,
-        pointerType: 'touch',
+        pointerType,
         clientX: x,
         clientY: y,
         bubbles: true,
@@ -183,10 +196,15 @@ describe('zoom dialog contract', () => {
     await nextTick()
   }
 
-  async function drag(distanceX: number, distanceY = 0): Promise<void> {
-    touch('pointerdown', 1, CENTER.x)
-    touch('pointermove', 1, CENTER.x + distanceX, CENTER.y + distanceY)
-    touch('pointerup', 1, CENTER.x + distanceX, CENTER.y + distanceY)
+  async function drag(
+    distanceX: number,
+    distanceY = 0,
+    pointerType = 'touch',
+  ): Promise<void> {
+    const end = [CENTER.x + distanceX, CENTER.y + distanceY] as const
+    touch('pointerdown', 1, CENTER.x, CENTER.y, pointerType)
+    touch('pointermove', 1, ...end, pointerType)
+    touch('pointerup', 1, ...end, pointerType)
     await nextTick()
   }
 
@@ -423,6 +441,310 @@ describe('zoom dialog contract', () => {
     })
   })
 
+  describe('moving between images and diagrams', () => {
+    const shownName = () =>
+      inDialog('.media svg') ? '図' : (inDialog('img')?.getAttribute('alt') ?? null)
+    const position = () => inDialog('[role="status"]')?.textContent?.trim()
+    const openImageNamed = (alt: string) =>
+      press(host.querySelector(`img[alt="${alt}"][role="button"]`))
+
+    it.each([
+      ['1枚目', { previous: false, next: true, position: '1 / 3' }],
+      ['2枚目', { previous: true, next: true, position: '2 / 3' }],
+      ['3枚目', { previous: true, next: false, position: '3 / 3' }],
+    ])('shows the buttons and the position for %s', async (alt, expected) => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed(alt)
+
+      expect({
+        previous: buttonNamed(PREVIOUS_LABEL) !== null,
+        next: buttonNamed(NEXT_LABEL) !== null,
+        position: position(),
+      }).toEqual(expected)
+    })
+
+    it('shows neither buttons nor the position for a single image', async () => {
+      await openArticle(`${IMAGE}\n\n${LINKED_IMAGE}`)
+      await press(imageInArticle())
+
+      expect(buttonNamed(PREVIOUS_LABEL)).toBeNull()
+      expect(buttonNamed(NEXT_LABEL)).toBeNull()
+      expect(position()).toBeUndefined()
+    })
+
+    it('moves with the buttons without closing', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await press(buttonNamed(NEXT_LABEL))
+      expect(shownName()).toBe('2枚目')
+
+      await press(buttonNamed(PREVIOUS_LABEL))
+      expect(shownName()).toBe('1枚目')
+    })
+
+    it.each([NEXT_LABEL, PREVIOUS_LABEL])(
+      'stays on the opened image when a double tap to open it lands on %s',
+      async (label) => {
+        await openArticle(THREE_IMAGES)
+        await openImageNamed('2枚目')
+        await press(buttonNamed(label), MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS)
+
+        expect(shownName()).toBe('2枚目')
+      },
+    )
+
+    it('moves with a button pressed a while after opening', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await press(
+        buttonNamed(NEXT_LABEL),
+        MOUSE_CLICK_DETAIL,
+        DOUBLE_TAP_INTERVAL_MS,
+      )
+
+      expect(shownName()).toBe('2枚目')
+    })
+
+    it('moves as many times as the button is pressed in a row', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await press(buttonNamed(NEXT_LABEL))
+      await press(buttonNamed(NEXT_LABEL), MOUSE_CLICK_DETAIL, 0)
+
+      expect(shownName()).toBe('3枚目')
+    })
+
+    it('moves with a button pressed with a key right after opening', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await pressKey(buttonNamed(NEXT_LABEL)!, 'Enter')
+      await press(buttonNamed(NEXT_LABEL), KEYBOARD_CLICK_DETAIL, 0)
+
+      expect(shownName()).toBe('2枚目')
+    })
+
+    it.each([
+      ['the next image', '2枚目', 'ArrowRight', '3枚目'],
+      ['the previous image', '2枚目', 'ArrowLeft', '1枚目'],
+      ['nowhere from the last image', '3枚目', 'ArrowRight', '3枚目'],
+      ['nowhere from the first image', '1枚目', 'ArrowLeft', '1枚目'],
+    ])('moves to %s with an arrow key', async (_, from, key, to) => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed(from)
+      await pressKey(document.body, key)
+
+      expect(shownName()).toBe(to)
+    })
+
+    it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])(
+      'leaves an arrow key pressed with %s to the browser',
+      async (modifier) => {
+        await openArticle(THREE_IMAGES)
+        await openImageNamed('2枚目')
+        await pressKey(document.body, 'ArrowLeft', { [modifier]: true })
+
+        expect(shownName()).toBe('2枚目')
+      },
+    )
+
+    it('does not open with an arrow key', async () => {
+      await openArticle(THREE_IMAGES)
+      await pressKey(imageInArticle(), 'ArrowRight')
+
+      expect(dialog()).toBeNull()
+    })
+
+    it('follows the order of the article and skips linked images', async () => {
+      await openArticle(
+        [
+          imageNamed('最初'),
+          `[${imageNamed('リンク付き')}](https://example.com/)`,
+          diagram(FLOWCHART),
+          `:::details 補足\n${imageNamed('補足の中')}\n:::`,
+        ].join('\n\n'),
+      )
+      await vi.dynamicImportSettled()
+      await nextTick()
+      await openImageNamed('最初')
+
+      const names = [shownName()]
+      while (buttonNamed(NEXT_LABEL)) {
+        await press(buttonNamed(NEXT_LABEL))
+        names.push(shownName())
+      }
+      expect(names).toEqual(['最初', '図', '補足の中'])
+    })
+
+    it.each([
+      ['last', NEXT_LABEL, '3枚目'],
+      ['first', PREVIOUS_LABEL, '1枚目'],
+    ])('stays open when the button is pressed once more at the %s image', async (_, label, end) => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('2枚目')
+      const place = buttonNamed(label)!.parentElement
+      await press(buttonNamed(label))
+      await press(place)
+
+      expect(shownName()).toBe(end)
+    })
+
+    it('shows the next caption from its beginning', async () => {
+      await openArticle(`${CAPTIONED_IMAGE}\n\n${CAPTIONED_IMAGE}`)
+      await press(imageInArticle())
+      inDialog('figcaption')!.scrollTop = SCROLLED_CAPTION_TOP
+      await press(buttonNamed(NEXT_LABEL))
+
+      expect(inDialog('figcaption')!.scrollTop).toBe(0)
+    })
+
+    it('returns to the image pressed first when closed after moving', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await press(buttonNamed(NEXT_LABEL))
+      await press(buttonNamed(CLOSE_LABEL))
+
+      expect(document.activeElement?.getAttribute('alt')).toBe('1枚目')
+    })
+
+    it('keeps the focus on the button until it disappears at the end', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      buttonNamed(NEXT_LABEL)!.focus()
+      await press(buttonNamed(NEXT_LABEL))
+      expect(document.activeElement).toBe(buttonNamed(NEXT_LABEL))
+
+      await press(buttonNamed(NEXT_LABEL))
+      await nextTick()
+      expect(buttonNamed(NEXT_LABEL)).toBeNull()
+      expect(document.activeElement).toBe(inDialog('figure'))
+    })
+
+    describe('with a swipe', () => {
+      const SWIPE = SWIPE_DISTANCE_PX + 1
+
+      async function openMiddleImage(): Promise<void> {
+        await openArticle(THREE_IMAGES)
+        await openImageNamed('2枚目')
+        layOutDialog()
+      }
+
+      it.each([
+        ['the next image to the left', -SWIPE, '3枚目'],
+        ['the previous image to the right', SWIPE, '1枚目'],
+      ])('moves to %s', async (_, distance, to) => {
+        await openMiddleImage()
+        await drag(distance)
+
+        expect(shownName()).toBe(to)
+      })
+
+      it.each([
+        ['last', '3枚目', -SWIPE],
+        ['first', '1枚目', SWIPE],
+      ])('does not go past the %s image', async (_, alt, distance) => {
+        await openArticle(THREE_IMAGES)
+        await openImageNamed(alt)
+        layOutDialog()
+        await drag(distance)
+
+        expect(shownName()).toBe(alt)
+      })
+
+      it('moves the enlarged image instead of changing it', async () => {
+        await openMiddleImage()
+        await spreadFingers()
+        await drag(-SWIPE)
+
+        expect(shownName()).toBe('2枚目')
+        expect(shownTransform().x).toBe(-SWIPE)
+      })
+
+      it('stays on the image while lifting two fingers one by one', async () => {
+        await openMiddleImage()
+        touch('pointerdown', 1, CENTER.x)
+        touch('pointerdown', 2, CENTER.x + FINGER_DISTANCE)
+        touch('pointerup', 2, CENTER.x + FINGER_DISTANCE)
+        touch('pointermove', 1, CENTER.x - SWIPE)
+        touch('pointerup', 1, CENTER.x - SWIPE)
+        await nextTick()
+
+        expect(shownName()).toBe('2枚目')
+      })
+
+      it('ignores a gesture taken over by the browser', async () => {
+        await openMiddleImage()
+        touch('pointerdown', 1, CENTER.x)
+        touch('pointermove', 1, CENTER.x - SWIPE)
+        touch('pointercancel', 1, CENTER.x - SWIPE)
+        await nextTick()
+
+        expect(shownName()).toBe('2枚目')
+      })
+
+      it('leaves a drag with a mouse for selecting text', async () => {
+        await openMiddleImage()
+        await drag(-SWIPE, 0, 'mouse')
+
+        expect(shownName()).toBe('2枚目')
+      })
+
+      it('lets the keyboard follow a footnote after a swipe', async () => {
+        await openArticle(`${imageNamed('1枚目')}\n\n${FOOTNOTED_IMAGE}`)
+        await openImageNamed('1枚目')
+        layOutDialog()
+        await drag(-SWIPE)
+        await pressKey(inDialog('figcaption a')!, 'Enter')
+        await press(inDialog('figcaption a'))
+
+        expect(dialog()).toBeNull()
+      })
+
+      it('closes with one tap on the background after a swipe', async () => {
+        await openMiddleImage()
+        await drag(-SWIPE)
+        await drag(0)
+        await press(dialog())
+
+        expect(dialog()).toBeNull()
+      })
+
+      it('works after the image is pinched back to nearly its size', async () => {
+        await openMiddleImage()
+        touch('pointerdown', 1, CENTER.x)
+        touch('pointerdown', 2, CENTER.x + FINGER_DISTANCE)
+        touch('pointermove', 2, CENTER.x + FINGER_DISTANCE * SNAP_ZOOM_SCALE)
+        await nextTick()
+        expect(shownTransform().scale).toBeCloseTo(SNAP_ZOOM_SCALE)
+
+        touch('pointerup', 2, CENTER.x + FINGER_DISTANCE * SNAP_ZOOM_SCALE)
+        touch('pointerup', 1, CENTER.x)
+        await nextTick()
+        expect(shownTransform().scale).toBe(1)
+
+        await drag(-SWIPE)
+        expect(shownName()).toBe('3枚目')
+      })
+
+      it('stays open on the click after a swipe', async () => {
+        await openMiddleImage()
+        await drag(-SWIPE)
+        await press(inDialog('.media'))
+
+        expect(shownName()).toBe('3枚目')
+      })
+    })
+
+    it('shows the next image at its original size', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      layOutDialog()
+      await spreadFingers()
+      await press(buttonNamed(NEXT_LABEL))
+
+      expect(shownTransform()).toEqual({ scale: 1, x: 0, y: 0 })
+    })
+  })
+
   describe('zooming with fingers', () => {
     async function openImage(): Promise<void> {
       await openArticle(IMAGE)
@@ -471,11 +793,14 @@ describe('zoom dialog contract', () => {
       expect(dialog()).not.toBeNull()
     })
 
-    it('closes when a link to a footnote is pressed with a key after dragging', async () => {
+    it.each([
+      ['dragging', () => drag(TAP_TOLERANCE_PX + 1)],
+      ['spreading fingers', spreadFingers],
+    ])('closes when a link to a footnote is pressed with a key after %s', async (_, operate) => {
       await openArticle(FOOTNOTED_IMAGE)
       await press(imageInArticle())
       layOutDialog()
-      await drag(TAP_TOLERANCE_PX + 1)
+      await operate()
       await pressKey(inDialog('figcaption a')!, 'Enter')
       await press(inDialog('figcaption a'))
 
