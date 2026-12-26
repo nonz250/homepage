@@ -333,6 +333,56 @@ describe('Qiita のタグ', () => {
 
     assert.deepEqual(qiitaFrontmatter(repo).tags, ['TypeScript', 'AI'])
   })
+
+  it('原稿に qiitaTags を書くと、topics の代わりに qiitaTags がそのままタグになる', () => {
+    const repo = createRepo()
+    writeSource(repo, {
+      topics: ['twitter', 'laravel'],
+      images: [],
+      qiitaTags: '["Twitter", "Laravel", "Vue.js", "Webサービス", "個人開発"]',
+    })
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.deepEqual(qiitaFrontmatter(repo).tags, [
+      'Twitter',
+      'Laravel',
+      'Vue.js',
+      'Webサービス',
+      '個人開発',
+    ])
+  })
+
+  it('qiitaTags との違いが大文字・小文字と順序だけのときは、Qiita の記事のタグをそのまま残す', () => {
+    const repo = createRepo()
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [],
+      qiitaTags: '["vue.js", "個人開発"]',
+    })
+    writePublishedQiita(repo, { tags: ['個人開発', 'Vue.js'] })
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.deepEqual(qiitaFrontmatter(repo).tags, ['個人開発', 'Vue.js'])
+  })
+
+  it('qiitaTags にタグを足すと、Qiita の記事のタグが qiitaTags と同じになる', () => {
+    const repo = createRepo()
+    writeSource(repo, {
+      topics: ['ai'],
+      images: [],
+      qiitaTags: '["Vue.js", "個人開発"]',
+    })
+    writePublishedQiita(repo, { tags: ['Vue.js'] })
+    commitAll(repo)
+
+    generate(repo)
+
+    assert.deepEqual(qiitaFrontmatter(repo).tags, ['Vue.js', '個人開発'])
+  })
 })
 
 describe('まだ Qiita に投稿していない記事', () => {
