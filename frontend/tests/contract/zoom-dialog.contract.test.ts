@@ -482,6 +482,47 @@ describe('zoom dialog contract', () => {
       expect(shownName()).toBe('1枚目')
     })
 
+    it.each([NEXT_LABEL, PREVIOUS_LABEL])(
+      'stays on the opened image when a double tap to open it lands on %s',
+      async (label) => {
+        await openArticle(THREE_IMAGES)
+        await openImageNamed('2枚目')
+        await press(buttonNamed(label), MOUSE_CLICK_DETAIL, DOUBLE_TAP_MS)
+
+        expect(shownName()).toBe('2枚目')
+      },
+    )
+
+    it('moves with a button pressed a while after opening', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await press(
+        buttonNamed(NEXT_LABEL),
+        MOUSE_CLICK_DETAIL,
+        DOUBLE_TAP_INTERVAL_MS,
+      )
+
+      expect(shownName()).toBe('2枚目')
+    })
+
+    it('moves as many times as the button is pressed in a row', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await press(buttonNamed(NEXT_LABEL))
+      await press(buttonNamed(NEXT_LABEL), MOUSE_CLICK_DETAIL, 0)
+
+      expect(shownName()).toBe('3枚目')
+    })
+
+    it('moves with a button pressed with a key right after opening', async () => {
+      await openArticle(THREE_IMAGES)
+      await openImageNamed('1枚目')
+      await pressKey(buttonNamed(NEXT_LABEL)!, 'Enter')
+      await press(buttonNamed(NEXT_LABEL), KEYBOARD_CLICK_DETAIL, 0)
+
+      expect(shownName()).toBe('2枚目')
+    })
+
     it.each([
       ['the next image', '2枚目', 'ArrowRight', '3枚目'],
       ['the previous image', '2枚目', 'ArrowLeft', '1枚目'],
