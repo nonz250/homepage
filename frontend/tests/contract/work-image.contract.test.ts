@@ -1,17 +1,7 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, type App } from 'vue'
 import Work from '../../components/parts/Work.vue'
-
-// Anchor は Nuxt の自動 import に頼っていて、Vitest ではそのまま描画できない。
-vi.mock('~/components/atoms/Anchor.vue', async () => {
-  const { defineComponent } = await import('vue')
-  return {
-    default: defineComponent({
-      setup: (_, { slots }) => () => slots.default?.(),
-    }),
-  }
-})
 
 const IMAGE_WIDTH_PX = 500
 const IMAGE_HEIGHT_PX = 263

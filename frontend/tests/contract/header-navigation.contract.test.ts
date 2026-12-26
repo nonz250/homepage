@@ -4,11 +4,6 @@ import { createApp, type App } from 'vue'
 import { createMemoryHistory, createRouter, RouterLink, useRoute } from 'vue-router'
 import TheHeader from '../../components/TheHeader.vue'
 
-// Anchor は Nuxt の自動 import に頼っていて、Vitest ではそのまま描画できない。
-vi.mock('~/components/atoms/Anchor.vue', () => ({
-  default: { render: () => null },
-}))
-
 describe('header navigation contract', () => {
   let app: App
 
