@@ -11,9 +11,8 @@ import { isFuturePublish, systemClock, type Clock } from '../clock'
  *
  * qiita-cli (`@qiita/qiita-cli`) との互換性:
  *   - title:    原典 title をそのまま
- *   - tags:     原典 qiitaTags を tags に写す (string[])。qiitaTags が無ければ
- *               topics を写す。既存のタグと大文字・小文字か順序だけが違うときは、
- *               既存のタグを残す
+ *   - tags:     原典 topics を tags に写す (string[])。既存のタグと大文字・小文字か
+ *               順序だけが違うときは、既存のタグを残す
  *   - private:  原典 published === true なら false、published === false なら
  *               true (= 限定共有 = 未公開)
  *   - updated_at / id / organization_url_name: 既存 public/<slug>.md が
@@ -126,7 +125,7 @@ export function toQiitaFrontmatter(
   // 経由で保持される。
   return {
     title: source.title,
-    tags: resolveTags(source.qiitaTags ?? source.topics, existing.tags),
+    tags: resolveTags(source.topics, existing.tags),
     private: !source.published,
     updated_at: existing.updated_at ?? '',
     id: existing.id ?? '',
