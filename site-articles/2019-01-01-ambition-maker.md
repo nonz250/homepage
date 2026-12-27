@@ -2,7 +2,7 @@
 title: "【個人開発】新年早々、今年の抱負をつぶやくWEBアプリをつくってみた"
 emoji: "🎍"
 type: "tech"
-topics: ["twitter", "laravel", "vuejs"]
+topics: ["Twitter", "Laravel", "Vue.js", "Webサービス", "個人開発"]
 published: true
 published_at: "2019-01-01 01:07"
 updated_at: "2019-01-03 06:25"
@@ -11,7 +11,6 @@ site: true
 zenn: false
 qiita: true
 qiitaSlug: "nonz250-ambition-maker"
-qiitaTags: ["Twitter", "Laravel", "Vue.js", "Webサービス", "個人開発"]
 ---
 
 # 【個人開発】新年早々、今年の抱負をつぶやくWEBアプリをつくってみた
