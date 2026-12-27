@@ -49,7 +49,7 @@ CONTENT_PREVIEW=1 npm --prefix frontend run dev
 title: "記事のタイトル"
 emoji: "📝"
 type: "tech" # tech か idea
-topics: ["nuxt", "typescript"] # 小文字の英数字で 1〜5 個。Zenn に出す記事では、ハイフンを使わず 1 個 18 文字まで
+topics: ["nuxt", "個人開発"] # サイト、Zenn、Qiita のタグ。5 個まで。空白は使えない。Qiita に出す記事では 1 個以上。Zenn に出す記事では、半角の記号を使わず 1 個 18 文字まで
 published: false # false の間は下書き
 published_at: "2026-01-01 21:00" # 公開日時。日本時間
 updated_at: "2026-02-01 21:00" # 更新日時。日本時間。記事を直したときに自分で書く。直していなければ書かない
@@ -59,7 +59,6 @@ zenn: true # Zenn に出す
 zennSlug: "nonz250-example" # zenn が true なら必須。小文字の英数字とハイフンで 12〜50 文字
 qiita: true # Qiita に出す
 qiitaSlug: "nonz250-example" # qiita が true なら必須。生成するファイルの名前になる
-qiitaTags: ["Vue.js", "個人開発"] # Qiita のタグ。1〜5 個で、空白は使えない。書かなければ topics と同じになる
 ---
 ```
 

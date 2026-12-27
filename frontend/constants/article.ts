@@ -16,14 +16,11 @@ export const ARTICLE_TITLE_MAX_LENGTH = 140
 /**
  * 記事 topic (タグ) のフォーマットを規定する正規表現。
  *
- * - 先頭は英小文字または数字
- * - 以降は英小文字・数字・ハイフンのみ
- * - 全体で 1〜32 文字
- *
- * これは Zenn のタグ仕様に揃えており、`-xxx` のようにハイフンで始まる値や
- * 大文字を含む値は拒否する。
+ * scripts/lib/constants.ts の `ARTICLE_TOPIC_PATTERN` と同一パターン。Zenn に
+ * 出す記事だけの決まりは、`scripts/` の記事の生成だけで検査する。サイトの
+ * ビルドは原稿が検査に反しても失敗しないため、ここに足しても誤りに気づけない。
  */
-export const ARTICLE_TOPIC_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/
+export const ARTICLE_TOPIC_PATTERN = /^\S+$/
 
 /** 1 記事あたりに設定可能な topic の最大数 */
 export const ARTICLE_TOPIC_MAX_COUNT = 5
