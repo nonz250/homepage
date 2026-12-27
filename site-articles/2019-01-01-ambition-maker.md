@@ -6,7 +6,7 @@ topics: ["Twitter", "Laravel", "Vue.js", "Webサービス", "個人開発"]
 published: true
 published_at: "2019-01-01 01:07"
 updated_at: "2019-01-03 06:25"
-archived: false
+archived: true
 site: true
 zenn: false
 qiita: true
