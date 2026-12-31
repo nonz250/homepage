@@ -23,6 +23,7 @@
 - `published` か `qiita` を `false` にするか、`published_at` を未来の日時に設定すると、Qiita への投稿と更新が止まる。公開に戻すと、Qiita の同じ記事が更新される。
 - Qiita への投稿を止めている間も、原稿の `qiitaSlug` は削除しない。削除すると「Publish to Qiita」が失敗し、他の記事も投稿されなくなる。
 - Qiita で記事を削除した後に新しい記事として投稿し直すときは、公開に戻す PR で `public/<qiitaSlug>.md` も削除する。消し忘れると「Publish to Qiita」が失敗する。Qiita に記事が残っている状態で削除すると、同じ記事が二重に投稿される。
+- `zennSlug` を変更すると、Zenn では別の記事になる。元の記事は引き継がれず、Zenn に残る。
 - `qiitaSlug` に合わせて `public/` のファイル名を変更すると、GitHub Actions の「Test」の実行結果に出る Qiita の記事一覧に「新規」と「削除」が並ぶ。新しい名前のファイルに `id` が残っている場合、新しい記事としては投稿されない。
 
 ## 記事の設定
