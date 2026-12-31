@@ -10,7 +10,9 @@
 #   - @[xxx](...)        : 変換漏れの Zenn 埋め込み (card/tweet/slideshare 等)
 #   - :::message         : Qiita では :::note info/warn に変換されるべき
 #   - :::details         : <details>/<summary> 展開されるべき
-#   - <script            : スクリプトインジェクション (コードブロックの外だけ)
+#   - <script            : スクリプトインジェクション (コードブロックの外だけ)。
+#                          これだけは grep ではなく remark-parse で検査するため、
+#                          先に npm ci が必要
 #
 # 注意:
 #   articles/ 配下は **Zenn 向け** のため、@[card] や :::message は正常記法
