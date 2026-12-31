@@ -10,7 +10,9 @@
 #   - @[xxx](...)        : 変換漏れの Zenn 埋め込み (card/tweet/slideshare 等)
 #   - :::message         : Qiita では :::note info/warn に変換されるべき
 #   - :::details         : <details>/<summary> 展開されるべき
-#   - <script            : スクリプトインジェクション (originalで書いてあっても NG)
+#   - <script            : スクリプトインジェクション (コードブロックの外だけ)。
+#                          これだけは grep ではなく remark-parse で検査するため、
+#                          先に npm ci が必要
 #
 # 注意:
 #   articles/ 配下は **Zenn 向け** のため、@[card] や :::message は正常記法
@@ -49,15 +51,28 @@ fi
 # - @[xxx](...)   : 埋め込み残存
 # - :::message    : Qiita 未対応
 # - :::details    : Qiita 未対応 (変換前の素の形)
-# - <script       : XSS 警戒
 readonly FORBIDDEN_PATTERNS=(
   '@\[[a-z]+\]\('
   ':::message( alert)?(\s|$)'
   ':::details '
-  '<script[[:space:]>]'
 )
 
+# XSS 警戒。コードブロックの中は文字として表示されるため、外だけを検査する。
+readonly SCRIPT_TAG_LABEL='<script'
+readonly PRINT_SCRIPT_TAGS="$(dirname "${BASH_SOURCE[0]}")/print-script-tags-outside-code-blocks.mjs"
+
 leaked=0
+
+report_leak() {
+  local pattern="$1"
+  local matches="$2"
+  if [[ -z "${matches}" ]]; then
+    return
+  fi
+  echo "grep-forbidden-patterns: forbidden pattern ${pattern} found:" >&2
+  echo "${matches}" | head -n 20 >&2
+  leaked=1
+}
 
 for pattern in "${FORBIDDEN_PATTERNS[@]}"; do
   # grep -R は対象がファイルで絞り込めないため、find + grep に分解する。
@@ -67,12 +82,14 @@ for pattern in "${FORBIDDEN_PATTERNS[@]}"; do
       | xargs -0 grep -n -H -E -- "${pattern}" 2>/dev/null \
       || true
   )"
-  if [[ -n "${matches}" ]]; then
-    echo "grep-forbidden-patterns: forbidden pattern ${pattern} found:" >&2
-    echo "${matches}" | head -n 20 >&2
-    leaked=1
-  fi
+  report_leak "${pattern}" "${matches}"
 done
+
+# 検査の失敗を「一致なし」と取り違えないよう、grep と違って終了コードを無視しない。
+script_matches="$(
+  find "${targets[@]}" -type f -name '*.md' -exec node "${PRINT_SCRIPT_TAGS}" {} +
+)"
+report_leak "${SCRIPT_TAG_LABEL}" "${script_matches}"
 
 if [[ ${leaked} -ne 0 ]]; then
   exit "${EXIT_LEAKED}"

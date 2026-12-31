@@ -2128,6 +2128,106 @@ const quote = (content: string): string =>
 /** 空行と 1 行の文の後に置いた囲みの、`[!NOTE]` の行番号。 */
 const ALERT_LINE_NUMBER = 4
 
+describe('投稿前の検査の、script タグの扱い', () => {
+  const FORBIDDEN_PATTERNS_CHECK = [
+    'bash',
+    'scripts/grep-forbidden-patterns.sh',
+    'public',
+  ] as const
+  const EXIT_LEAKED = 1
+  const SCRIPT_TAG = '<script src="a.js"></script>'
+
+  function checkQiitaBody(body: string): number | null {
+    const repo = createTempDir()
+    write(repo, QIITA_PATH, `---\ntitle: ${DEFAULT_TITLE}\n---\n\n${body}\n`)
+    return runInRepo(repo, FORBIDDEN_PATTERNS_CHECK).exitCode
+  }
+
+  for (const { place, body } of [
+    { place: 'コードブロックの中', body: `\`\`\`html:a.html\n${SCRIPT_TAG}\n\`\`\`` },
+    {
+      place: '4 つの ` で囲み、``` の行を含むコードブロックの中',
+      body: `\`\`\`\`html\n\`\`\`\n${SCRIPT_TAG}\n\`\`\`\``,
+    },
+    {
+      place: ':::note の中のコードブロックの中',
+      body: `:::note info\n\`\`\`html\n${SCRIPT_TAG}\n\`\`\`\n:::`,
+    },
+  ]) {
+    it(`${place}にあれば成功する`, () => {
+      assert.equal(checkQiitaBody(body), EXIT_SUCCESS)
+    })
+  }
+
+  for (const { place, body } of [
+    { place: '本文', body: SCRIPT_TAG },
+    { place: 'コードブロックの前', body: `${SCRIPT_TAG}\n\n\`\`\`js\na\n\`\`\`` },
+    { place: 'コードブロックの後', body: `\`\`\`js\na\n\`\`\`\n\n${SCRIPT_TAG}` },
+    {
+      place: '閉じる行を字下げしたコードブロックの後',
+      body: `\`\`\`js\na\n   \`\`\`\n\n${SCRIPT_TAG}`,
+    },
+    {
+      place: '``` の行を含む HTML の後',
+      body: `<div>\n\`\`\`\n</div>\n\n${SCRIPT_TAG}`,
+    },
+    {
+      place: '開始行を字下げしたコードブロックの後',
+      body: `  \`\`\`js\na\n\`\`\`\n\n${SCRIPT_TAG}`,
+    },
+    {
+      place: '~~~ で囲み、``` の行を含むコードブロックの後',
+      body: `~~~\n\`\`\`\n~~~\n\n${SCRIPT_TAG}`,
+    },
+    {
+      place: '箇条書きの中のコードブロック',
+      body: `- a\n\n  \`\`\`html\n  ${SCRIPT_TAG}\n  \`\`\``,
+    },
+    { place: '文の中のコード', body: `\`${SCRIPT_TAG}\`` },
+    { place: '1 行に書いた ``` の後', body: `\`\`\`a\`\`\`\n${SCRIPT_TAG}` },
+    { place: 'コードブロックのファイル名', body: '```html:<script>\na\n```' },
+    {
+      place: '::: の行を含むコードブロックの中',
+      body: `\`\`\`md\n:::\n${SCRIPT_TAG}\n\`\`\``,
+    },
+    {
+      place: '::: の行を含むコードブロックより前のコードブロックの中',
+      body: `\`\`\`\n${SCRIPT_TAG}\n\`\`\`\n\n\`\`\`md\n:::\n\`\`\``,
+    },
+    {
+      place: '::: の行を含むコードブロックより後のコードブロックの中',
+      body: `\`\`\`md\n:::\n\`\`\`\n\n\`\`\`\n${SCRIPT_TAG}\n\`\`\``,
+    },
+    {
+      place: '箇条書きの中で ::: の行を含むコードブロックより後のコードブロックの中',
+      body: `- a\n  \`\`\`md\n  :::\n  \`\`\`\n\n\`\`\`\n${SCRIPT_TAG}\n\`\`\``,
+    },
+    {
+      place: '::: の行を含む HTML より後のコードブロックの中',
+      body: `<div>\n:::\n</div>\n\n\`\`\`\n${SCRIPT_TAG}\n\`\`\``,
+    },
+  ]) {
+    it(`${place}にあれば失敗する`, () => {
+      assert.equal(checkQiitaBody(body), EXIT_LEAKED)
+    })
+  }
+
+  it('前のファイルのコードブロックが閉じていなくても、次のファイルの本文にあれば失敗する', () => {
+    const repo = createTempDir()
+    write(repo, 'public/a.md', '```js\na\n')
+    write(repo, 'public/b.md', `${SCRIPT_TAG}\n`)
+
+    assert.equal(runInRepo(repo, FORBIDDEN_PATTERNS_CHECK).exitCode, EXIT_LEAKED)
+  })
+
+  it('コードブロックの中でも、Zenn の埋め込みの記法があれば失敗する', () => {
+    assert.equal(
+      checkQiitaBody('```md\n@[card](https://example.com/)\n```'),
+      EXIT_LEAKED,
+    )
+  })
+})
+
 describe('Zenn 用の記事の「> [!NOTE]」の囲み', () => {
   function convertForZenn(body: string): string {
     const repo = createRepo()
