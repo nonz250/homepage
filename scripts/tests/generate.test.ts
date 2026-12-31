@@ -2149,6 +2149,18 @@ describe('投稿前の検査の、script タグの扱い', () => {
       place: '4 つの ` で囲み、``` の行を含むコードブロックの中',
       body: `\`\`\`\`html\n\`\`\`\n${SCRIPT_TAG}\n\`\`\`\``,
     },
+    {
+      place: ':::note の中のコードブロックの中',
+      body: `:::note info\n\`\`\`html\n${SCRIPT_TAG}\n\`\`\`\n:::`,
+    },
+    {
+      place: ':::note の外で、::: の行を含むコードブロックの中',
+      body: `\`\`\`md\n:::\n${SCRIPT_TAG}\n\`\`\``,
+    },
+    {
+      place: ':::note を使わない記事で、::: の行を含む 2 つ目のコードブロックの中',
+      body: `\`\`\`md\n:::\n\`\`\`\n\n\`\`\`md\n:::\n${SCRIPT_TAG}\n\`\`\``,
+    },
   ]) {
     it(`${place}にあれば成功する`, () => {
       assert.equal(checkQiitaBody(body), EXIT_SUCCESS)
@@ -2182,6 +2194,22 @@ describe('投稿前の検査の、script タグの扱い', () => {
     { place: '文の中のコード', body: `\`${SCRIPT_TAG}\`` },
     { place: '1 行に書いた ``` の後', body: `\`\`\`a\`\`\`\n${SCRIPT_TAG}` },
     { place: 'コードブロックのファイル名', body: '```html:<script>\na\n```' },
+    {
+      place: ':::note の中で、::: の行を含むコードブロックの中',
+      body: `:::note info\n\`\`\`md\n:::\n${SCRIPT_TAG}\n\`\`\`\n:::`,
+    },
+    {
+      place: ':::note の中で、::: の行を含むコードブロックより後のコードブロックの中',
+      body: `:::note info\n\`\`\`md\n:::\n\`\`\`\n\n\`\`\`\n${SCRIPT_TAG}\n\`\`\`\n:::`,
+    },
+    {
+      place: ':::note の箇条書きの中で、::: の行を含むコードブロックより後のコードブロックの中',
+      body: `:::note info\n- a\n  \`\`\`md\n  :::\n  \`\`\`\n\n\`\`\`\n${SCRIPT_TAG}\n\`\`\`\n:::`,
+    },
+    {
+      place: ':::note の中で、::: の行を含む HTML より後のコードブロックの中',
+      body: `:::note info\n<div>\n:::\n\`\`\`\n\n\`\`\`\n${SCRIPT_TAG}\n\`\`\``,
+    },
   ]) {
     it(`${place}にあれば失敗する`, () => {
       assert.equal(checkQiitaBody(body), EXIT_LEAKED)
