@@ -100,8 +100,8 @@
         </p>
 
         <p>
-          ✉️&nbsp;&nbsp;<anchor link="mailto:hosaka.non.work@gmail.com">
-            hosaka.non.work@gmail.com
+          ✉️&nbsp;&nbsp;<anchor link="mailto:nozomi.hosaka@connectory.co.jp">
+            nozomi.hosaka@connectory.co.jp
           </anchor>
         </p>
       </div>
@@ -118,8 +118,8 @@
             <p>開発支援だけでなく、アプリ制作も承っております。</p>
             <p>ご依頼は直接DMで承っております。</p>
             <p>
-              <anchor link="mailto:hosaka.non.work@gmail.com">
-                hosaka.non.work@gmail.com
+              <anchor link="mailto:nozomi.hosaka@connectory.co.jp">
+                nozomi.hosaka@connectory.co.jp
               </anchor>
             </p>
           </service>
@@ -142,8 +142,8 @@
               <small>※現在、ココナラでの出品を取りやめております。</small>
             </p>
             <p>
-              <anchor link="mailto:hosaka.non.work@gmail.com">
-                hosaka.non.work@gmail.com
+              <anchor link="mailto:nozomi.hosaka@connectory.co.jp">
+                nozomi.hosaka@connectory.co.jp
               </anchor>
             </p>
           </service>
@@ -210,8 +210,8 @@
             <font-awesome-icon :icon="faXTwitter" class="sns-icon twitter" />
           </anchor>
 
-          <anchor link="mailto:hosaka.non.work@gmail.com">
-            hosaka.non.work@gmail.com
+          <anchor link="mailto:nozomi.hosaka@connectory.co.jp">
+            nozomi.hosaka@connectory.co.jp
           </anchor>
         </div>
       </section>

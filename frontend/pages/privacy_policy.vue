@@ -93,9 +93,9 @@
     <p>本ポリシーに関するお問い合わせは、下記の窓口までお願いいたします。</p>
     <p>
       <a
-          href="mailto:hosaka.non.work@gmail.com"
+          href="mailto:nozomi.hosaka@connectory.co.jp"
           target="_blank"
-      >hosaka.non.work@gmail.com</a>
+      >nozomi.hosaka@connectory.co.jp</a>
     </p>
     <p/>
     <p/>
