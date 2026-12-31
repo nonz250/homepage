@@ -9,10 +9,20 @@
 
 ## 記事と生成
 
-- 記事を変えるときは `site-articles/` と `images/` だけを編集する。`articles/` と `public/` を手で変えるのは、README.md の「公開した記事を消す、slug を変える」と、`publish-qiita.yml` の「失敗したときの直し方」に従うときだけにする。
+- 記事を変えるときは `site-articles/` と `images/` だけを編集する。`articles/` と `public/` を手で変えるのは、README.md の「公開した記事を消す、slug を変える」、このファイルの「記事の取り下げと slug の変更」、`publish-qiita.yml` の「失敗したときの直し方」に従うときだけにする。
 - `public/` の記事の `id` を消さない。消すと、次の投稿で同じ記事が Qiita に二重に作られる。
 - `npm run generate` は、ルートと `frontend/` で別の処理をする。ルートは Zenn 用と Qiita 用の記事を作り、`frontend/` はサイトをビルドする。
 - 原稿も画像も変えていない記事は、ルートの generate を実行しても差分が出ないように保つ。差分が出ると、変えていない Qiita の記事まで更新される。
+
+## 記事の取り下げと slug の変更
+
+- 生成プロセスでは、使用しなくなった slug のファイルは削除されない。原稿を変更する PR で、生成済みのファイルも変更する。
+- 公開済みの記事は、`published`、`zenn`、`qiita` を `false` に戻しても Zenn と Qiita には残る。`published` を `false` にするか `published_at` を未来の日時に設定すると、サイトには表示されなくなる。
+- Zenn の記事を取り下げる際は、`published` か `zenn` を `false` にする PR で `articles/<zennSlug>.md` も削除し、マージした後に Zenn のダッシュボードで削除する。ファイルが残っていると、次のデプロイで記事が復活する。`published` と `zenn` がどちらも `true` のままだと、削除したファイルは次の生成で作り直される。
+- `published` か `qiita` を `false` にするか、`published_at` を未来の日時に設定すると、Qiita への投稿と更新が止まる。公開に戻すと、Qiita の同じ記事が更新される。
+- Qiita への投稿を止めている間も、原稿の `qiitaSlug` は削除しない。削除すると「Publish to Qiita」が失敗し、他の記事も投稿されなくなる。
+- Qiita で記事を削除した後に新しい記事として投稿し直すときは、公開に戻す PR で `public/<qiitaSlug>.md` も削除する。消し忘れると「Publish to Qiita」が失敗する。Qiita に記事が残っている状態で削除すると、同じ記事が二重に投稿される。
+- `qiitaSlug` に合わせて `public/` のファイル名を変更すると、GitHub Actions の「Test」の実行結果に出る Qiita の記事一覧に「新規」と「削除」が並ぶ。新しい名前のファイルに `id` が残っている場合、新しい記事としては投稿されない。
 
 ## 記事の設定
 
