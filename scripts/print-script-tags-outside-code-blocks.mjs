@@ -7,56 +7,44 @@
  *
  * 箇条書きや引用の中のコードブロックは除外せず、これまでどおり検査する。
  *
- * `:::` の囲みの中では、コードブロックか HTML の途中に `:::` の行があると、
- * Qiita と remark-parse でコードブロックの範囲が食い違う。食い違いは後ろの
- * コードブロックにも続くため、その行を含むコードブロックか HTML から後ろは、
- * コードブロックの中も除外しない。
+ * コードブロックか HTML に `:::` で始まる行がある記事では、コードブロックの範囲が
+ * Qiita と remark-parse で食い違うことがあるため、どのコードブロックも除外しない。
  */
 import { readFileSync } from 'node:fs'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
-import { EXIT, visit } from 'unist-util-visit'
+import { visit } from 'unist-util-visit'
 
 const SCRIPT_TAG_PATTERN = /<script[\s>]/
 const LINE_BREAK_PATTERN = /\r\n|\r|\n/
 const FENCE_PATTERN = /^(?:`{3}|~{3})/
-const CONTAINER_FENCE_PATTERN = /^\s*:{3}/
-/** 最後の行の `:::` では、後ろの範囲が食い違わない。 */
-const CONTAINER_FENCE_BEFORE_LAST_LINE_PATTERN = /^\s*:{3}.*[\r\n]/m
+const CONTAINER_FENCE_PATTERN = /^\s*:{3}/m
 
 const parser = unified().use(remarkParse)
 
 function findCodeLineNumbers(markdown) {
-  const lines = markdown.split(LINE_BREAK_PATTERN)
   const lineNumbers = new Set()
-  const hasContainerBefore = (lineNumber) =>
-    lines
-      .slice(0, lineNumber - 1)
-      .some(
-        (text, index) =>
-          !lineNumbers.has(index + 1) && CONTAINER_FENCE_PATTERN.test(text),
-      )
-  visit(parser.parse(markdown), ['code', 'html'], (node, _index, parent) => {
-    const { start, end } = node.position
-    const source = markdown.slice(start.offset, end.offset)
+  const tree = parser.parse(markdown)
+  let hasContainerFence = false
+  visit(tree, ['code', 'html'], ({ position }) => {
+    const source = markdown.slice(position.start.offset, position.end.offset)
+    hasContainerFence ||= CONTAINER_FENCE_PATTERN.test(source)
+  })
+  if (hasContainerFence) {
+    return lineNumbers
+  }
+  for (const { type, position } of tree.children) {
     if (
-      CONTAINER_FENCE_BEFORE_LAST_LINE_PATTERN.test(source) &&
-      hasContainerBefore(start.line)
+      type !== 'code' ||
+      !FENCE_PATTERN.test(markdown.slice(position.start.offset))
     ) {
-      return EXIT
-    }
-    if (
-      parent.type !== 'root' ||
-      node.type !== 'code' ||
-      !FENCE_PATTERN.test(source)
-    ) {
-      return
+      continue
     }
     // 開始行のファイル名は、コードではなく見出しとして表示されるため、除外しない。
-    for (let line = start.line + 1; line <= end.line; line++) {
+    for (let line = position.start.line + 1; line <= position.end.line; line++) {
       lineNumbers.add(line)
     }
-  })
+  }
   return lineNumbers
 }
 
