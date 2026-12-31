@@ -263,7 +263,7 @@ describe('hash scroll contract', () => {
     }
 
     it('jumps to the target after the new page is rendered', async () => {
-      expect(await scrollAfterRender(`/#${TARGET_ID}`, '/terms')).toEqual({
+      expect(await scrollAfterRender(`/#${TARGET_ID}`, '/articles')).toEqual({
         el: `#${TARGET_ID}`,
         top: SCROLL_MARGIN_PX,
         behavior: 'instant',
@@ -287,14 +287,14 @@ describe('hash scroll contract', () => {
 
     it('restores the saved position after the previous page is rendered', async () => {
       expect(
-        await scrollAfterRender('/terms', `/#${TARGET_ID}`, SAVED_POSITION),
+        await scrollAfterRender('/articles', `/#${TARGET_ID}`, SAVED_POSITION),
       ).toEqual({ ...SAVED_POSITION, behavior: 'instant' })
     })
 
     it.each(['/articles', '/#nothing'])(
       'jumps to the top of the page at %s',
       async (to) => {
-        expect(await scrollAfterRender(to, '/terms')).toEqual({
+        expect(await scrollAfterRender(to, '/articles/sample')).toEqual({
           top: 0,
           behavior: 'instant',
         })
@@ -304,7 +304,7 @@ describe('hash scroll contract', () => {
     it.each([TARGET_ID, NEXT_TARGET_ID])(
       'jumps to #%s when it is chosen again before the new page is rendered',
       async (nextId) => {
-        void scrollTo(`/#${TARGET_ID}`, '/terms')
+        void scrollTo(`/#${TARGET_ID}`, '/articles')
         const position = scrollTo(`/#${nextId}`, `/#${TARGET_ID}`)
         await expectUndecided(position)
         finishRendering(PAGE_HTML)
@@ -318,7 +318,7 @@ describe('hash scroll contract', () => {
     )
 
     it('leaves the motion to CSS from the top of the new page after it is rendered', async () => {
-      await scrollAfterRender(`/#${TARGET_ID}`, '/terms')
+      await scrollAfterRender(`/#${TARGET_ID}`, '/articles')
 
       expect(
         await scrollTo(`/#${NEXT_TARGET_ID}`, `/#${TARGET_ID}`),
