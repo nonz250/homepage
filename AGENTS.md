@@ -19,6 +19,7 @@
 - 生成プロセスでは、使用しなくなった slug のファイルは削除されない。原稿を変更する PR で、生成済みのファイルも変更する。
 - 公開済みの記事は、`published`、`zenn`、`qiita` を `false` に戻しても Zenn と Qiita には残る。`published` を `false` にするか `published_at` を未来の日時に設定すると、サイトには表示されなくなる。
 - Zenn の記事を取り下げる際は、`published` か `zenn` を `false` にする PR で `articles/<zennSlug>.md` も削除し、マージした後に Zenn のダッシュボードで削除する。ファイルが残っていると、次のデプロイで記事が復活する。`published` と `zenn` がどちらも `true` のままだと、削除したファイルは次の生成で作り直される。
+- Qiita の記事を取り下げる際は、`published` か `qiita` を `false` にする PR をマージした後に、Qiita の画面で削除する。`public/<qiitaSlug>.md` は削除しない。
 - `published` か `qiita` を `false` にするか、`published_at` を未来の日時に設定すると、Qiita への投稿と更新が止まる。公開に戻すと、Qiita の同じ記事が更新される。
 - Qiita への投稿を止めている間も、原稿の `qiitaSlug` は削除しない。削除すると「Publish to Qiita」が失敗し、他の記事も投稿されなくなる。
 - Qiita で記事を削除した後に新しい記事として投稿し直すときは、公開に戻す PR で `public/<qiitaSlug>.md` も削除する。消し忘れると「Publish to Qiita」が失敗する。Qiita に記事が残っている状態で削除すると、同じ記事が二重に投稿される。
