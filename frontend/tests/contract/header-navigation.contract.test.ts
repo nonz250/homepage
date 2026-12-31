@@ -44,7 +44,7 @@ describe('header navigation contract', () => {
     },
   )
 
-  it.each(['/', '/#about', '/terms', '/articles-archive'])(
+  it.each(['/', '/#about', '/#contact', '/articles-archive'])(
     'marks no menu item outside the articles at %s',
     async (path) => {
       expect(await currentLinksAt(path)).toEqual([])
